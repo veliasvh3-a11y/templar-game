@@ -97,3 +97,34 @@ footer { margin-top: 8px; }
 #summary dl { display: flex; flex-wrap: wrap; gap: 12px 25px; margin: 8px 0 0; }
 #summary dt { color: var(--dim); }
 #summary dd { margin: 2px 0 0; font-weight: 750; color: var(--amber); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sound-caption {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90%;
+  border: 1px solid #6d594d;
+  border-radius: 4px;
+  background: #171219ed;
+  color: #ffe4c5;
+  padding: .25em .6em;
+  text-align: center;
+}
+#bootMessage { color: var(--amber); }
+@media (max-width: 520px) {
+  .masthead { align-items: flex-start; }
+  .system { flex-wrap: wrap; justify-content: flex-end; }
+  .control-group { min-width: 0; }
+  .controls button { min-width: 48px; }
+  .command-order button { flex: 1 1 130px; }
+}

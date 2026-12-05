@@ -29,7 +29,7 @@
   let paused = false;
   let ambience = false;
   let ambienceEnabled = true;
-  let volume = 1;
+  let volume = .8;
   let city = 0;
   let scene = 'travel';
 

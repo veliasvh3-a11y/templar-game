@@ -17,12 +17,14 @@
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.20</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.21</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
-      <canvas width="640" height="360" aria-label="Vista del juego">El juego requiere un navegador compatible con Canvas.</canvas>
-      <div class="overlay" id="pauseMenu" hidden>
-        <div><h2>En pausa</h2><button id="resume" type="button">Continuar</button><button id="restart" type="button">Reiniciar desde cero</button><button id="return" type="button">Volver a campaña</button><button id="testaudio" type="button">Probar audio</button><output id="audioStatus"></output></div>
+      <canvas width="640" height="360" aria-label="Vista del juego" aria-describedby="battleReadout">El juego requiere un navegador compatible con Canvas.</canvas>
+      <p id="battleReadout" class="sr-only"></p>
+      <output id="soundCaption" class="sound-caption" aria-live="off" hidden></output>
+      <div class="overlay" id="pauseMenu" role="dialog" aria-labelledby="pauseTitle" hidden>
+        <div><h2 id="pauseTitle">En pausa</h2><button id="resume" type="button">Continuar</button><button id="restart" type="button">Reiniciar desde cero</button><button id="return" type="button">Volver a campaña</button><button id="testaudio" type="button">Probar audio</button><output id="audioStatus"></output></div>
       </div>
     </section>
     <section class="command" aria-label="Controles">
@@ -36,7 +38,7 @@
       <div class="command-order">
         <p id="status" role="status"></p>
         <button id="continueCheckpoint" type="button" class="primary" hidden>Retomar misión</button>
-        <button id="start" type="button" class="primary">Iniciar misión</button>
+        <button id="start" type="button" class="primary" disabled>Iniciar misión</button>
       </div>
     </section>
     <section id="deployment" class="panel" hidden>
@@ -82,12 +84,22 @@
       <div class="settings-grid">
         <label for="volume">Volumen <output id="volumeValue"></output><input id="volume" type="range" min="0" max="100" step="5"></label>
         <label><input id="ambient" type="checkbox"> Ambiente sonoro</label>
+        <label><input id="captions" type="checkbox"> Subtítulos de alertas sonoras</label>
         <label><input id="reducedEffects" type="checkbox"> Reducir efectos visuales</label>
         <label><input id="gamepadEnabled" type="checkbox"> Activar mando estándar</label>
       </div>
       <p id="gamepadStatus" hidden></p>
     </details>
-    <footer><span>Teclado: ← → · ↑ para saltar · espacio para disparar · Esc para pausar</span><p id="error" role="alert"></p></footer>
+    <footer><span>Teclado: ← → · ↑ para saltar · espacio para disparar · Esc para pausar · 1/2/3 para apoyo</span><p id="error" role="alert"></p>
+      <p id="bootMessage" role="status">Cargando el juego…</p>
+      <noscript>Activa JavaScript para jugar.</noscript></footer>
   </main>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (document.documentElement.dataset.ready !== 'true') {
+        document.querySelector('#bootMessage').textContent = 'El juego no pudo cargar. Recarga la página para volver a intentar.';
+      }
+    });
+  </script>
 </body>
 </html>

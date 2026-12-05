@@ -27,6 +27,10 @@
   const s = {};
   let balanceWarning = '';
   let lastView = '';
+  let profileRevision = 0;
+  let previousFocus;
+  let paintDirty = true;
+  let captionTimer;
   let selectedCell = null;
   let unitSelect = 0;
   let weaponSelect = 0;
@@ -41,7 +45,10 @@
   const down = action => keys.has(action) || padActions.has(action) || [...pointers.values()].includes(action);
   const fighting = () => active.includes(s.phase) && !s.paused && s.clear === 0;
   const waveSize = () => 28 + s.wave * 8 + Math.min(20, city() * 2 + localMission() - 1);
-  const cash = () => { balanceWarning = store.persist(profile) ? '' : 'El navegador no pudo guardar los cambios.'; };
+  const cash = () => {
+    profileRevision++;
+    balanceWarning = store.persist(profile) ? '' : 'El navegador no pudo guardar los cambios.';
+  };
   const clearInputs = () => { keys.clear(); pointers.clear(); padActions.clear(); };
 
   function reset(mission = s.mission ?? profile.unlocked) {
@@ -68,6 +75,7 @@
     const { attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated } = s;
     profile.checkpoints[s.mission] = { attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated };
     cash();
+    if (!balanceWarning) audio.play('checkpoint');
   }
 
   function resumeCheckpoint() {
@@ -91,10 +99,17 @@
   }
 
   function setPause(value) {
+    if (s.paused === value) return;
+    if (value) previousFocus = document.activeElement;
     s.paused = value;
+    paintDirty = true;
     clearInputs();
     audio.setPaused(value);
     ui();
+    if (document.hasFocus()) {
+      if (value) $('resume').focus({ preventScroll: true });
+      else if (previousFocus && !previousFocus.closest('[hidden]')) previousFocus.focus({ preventScroll: true });
+    }
   }
 
   function say(message) {
@@ -548,9 +563,10 @@
     const canFight = fighting();
     const powerState = Object.keys(costs).map(type => canFight && s.coins >= costs[type] && !s.powerCooldown &&
       (type === 'shield' || (s.enemies.length > 0 && (type !== 'air' || s.phase === 'combat'))));
+    const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de 7. ' + s.coins + ' monedas.';
     const signature = JSON.stringify([
-      status, s.phase, s.paused, s.mission, s.slots, selectedCell, profile, unitSelect, weaponSelect,
-      powerState, audio.muted, balanceWarning, padName
+      status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
+      powerState, audio.muted, audio.volume, audio.ambienceEnabled, balanceWarning, padName
     ]);
     if (signature === lastView) return;
     lastView = signature;
@@ -582,9 +598,12 @@
       }
     }
     $('settings').hidden = !inShop && !s.paused;
-    $('volume').value = profile.settings.volume;
-    $('volumeValue').textContent = profile.settings.volume + '%';
-    $('ambient').checked = profile.settings.ambient;
+    $('battleReadout').textContent = readout;
+    $('captions').checked = profile.settings.captions;
+    const volumePercent = Math.round(audio.volume * 100);
+    $('volume').value = volumePercent;
+    $('volumeValue').textContent = volumePercent + '%';
+    $('ambient').checked = audio.ambienceEnabled;
     $('gamepadEnabled').checked = profile.settings.gamepad;
     $('reducedEffects').checked = profile.settings.reduced;
     $('gamepadStatus').hidden = !profile.settings.gamepad;
@@ -595,6 +614,7 @@
     $('controls').hidden = !active.includes(s.phase);
     $('abilities').hidden = !active.includes(s.phase);
     $('pauseMenu').hidden = !s.paused;
+    if (s.paused) $('soundCaption').hidden = true;
     $('pause').setAttribute('aria-pressed', String(s.paused));
     $('mute').setAttribute('aria-pressed', String(audio.muted));
     $('mute').textContent = audio.muted ? 'Activar sonido' : 'Silenciar';
@@ -701,7 +721,7 @@
     if (s.phase === 'travel') {
       for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
     }
-    for (const drop of s.drops) art.collectible(g, drop.x, drop.y, s.clock);
+    for (const drop of s.drops) art.collectible(g, drop.x, drop.y, profile.settings.reduced ? 0 : s.clock);
     const p = s.player;
     const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
     for (const ally of s.allies) {
@@ -721,7 +741,7 @@
         rect(e.x - 25, e.y - 85, 50 * Math.max(0, e.h) / e.maxHp, 2, '#d27565');
       }
     }
-    if (s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
+    if (profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
       art.knight(g, p.x, p.y, { dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: profile.equipped[0] });
     }
     if (s.shield > 0) art.shield(g, p.x, p.y, s.shield, s.clock);
@@ -824,6 +844,8 @@
   const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ' ': 'fire', a: 'left', d: 'right', w: 'jump' };
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.repeat) setPause(!s.paused);
+    const ability = { 1: 'shield', 2: 'drone', 3: 'air' }[event.key];
+    if (ability && fighting() && !event.repeat) power(ability);
     const action = map[event.key];
     if (action && active.includes(s.phase) && !s.paused) {
       event.preventDefault();
@@ -849,14 +871,15 @@
   });
 
   function applySettings() {
-    audio.setVolume?.(profile.settings.volume / 100);
-    audio.setAmbienceEnabled?.(profile.settings.ambient);
     document.documentElement.classList.toggle('reduced-effects', profile.settings.reduced);
+    if (!profile.settings.captions) $('soundCaption').hidden = true;
   }
 
-  for (const [id, field] of [['volume', 'volume'], ['ambient', 'ambient'], ['reducedEffects', 'reduced'], ['gamepadEnabled', 'gamepad']]) {
+  $('volume').addEventListener('change', event => { audio.setVolume(Number(event.target.value) / 100); ui(); });
+  $('ambient').addEventListener('change', event => { audio.setAmbienceEnabled(event.target.checked); ui(); });
+  for (const [id, field] of [['reducedEffects', 'reduced'], ['gamepadEnabled', 'gamepad'], ['captions', 'captions']]) {
     $(id).addEventListener('change', event => {
-      profile.settings[field] = field === 'volume' ? Number(event.target.value) : event.target.checked;
+      profile.settings[field] = event.target.checked;
       if (field === 'gamepad') {
         padActions.clear();
         padButtons = [];
@@ -869,6 +892,7 @@
   }
 
   function pollController() {
+    padActions.clear();
     if (!profile.settings.gamepad || !navigator.getGamepads || !document.hasFocus()) return;
     let pad;
     try {
@@ -879,7 +903,6 @@
     const previous = padButtons;
     padButtons = pad ? pad.buttons.map(button => button.pressed) : [];
     padName = pad?.id || '';
-    padActions.clear();
     if (!pad) return;
     const edge = index => padButtons[index] && !previous[index];
     if (edge(9)) setPause(!s.paused);
@@ -925,8 +948,18 @@
       }
     };
   }
+  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint']);
+  audio.onCue?.(({ event, label }) => {
+    if (!profile.settings.captions || !captionEvents.has(event) || !label) return;
+    $('soundCaption').textContent = label;
+    $('soundCaption').hidden = false;
+    clearTimeout(captionTimer);
+    captionTimer = setTimeout(() => { $('soundCaption').hidden = true; }, 1800);
+  });
   applySettings();
   reset();
+  document.documentElement.dataset.ready = 'true';
+  $('bootMessage').hidden = true;
   let last = performance.now();
   let lag = 0;
   let uiTime = 0;
@@ -939,7 +972,10 @@
       advance(1 / 60);
       lag -= 1 / 60;
     }
-    draw();
+    if (!s.paused || paintDirty) {
+      draw();
+      paintDirty = false;
+    }
     uiTime += elapsed;
     if (uiTime >= .1) {
       ui();

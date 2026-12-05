@@ -12,7 +12,7 @@ const TemplarProfile = (() => {
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
     weapons: owned.map(() => [0]), equipped: owned.map(() => 0),
     slots: Array(cells).fill(null), checkpoints: {}, records: {},
-    settings: { volume: 80, ambient: true, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false }
+    settings: { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false, captions: false }
   });
 
   function repairSlots(profile, candidate) {
@@ -109,8 +109,7 @@ const TemplarProfile = (() => {
       profile.slots = repairSlots(profile, old.slots);
       const settings = old.settings;
       if (settings && typeof settings === 'object') {
-        profile.settings.volume = number(settings.volume, 0, 100, profile.settings.volume);
-        for (const field of ['ambient', 'reduced', 'gamepad']) {
+        for (const field of ['reduced', 'gamepad', 'captions']) {
           if (typeof settings[field] === 'boolean') profile.settings[field] = settings[field];
         }
       }
