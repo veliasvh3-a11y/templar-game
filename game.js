@@ -34,7 +34,7 @@
   const city = () => Math.floor((s.mission - 1) / 10);
   const localMission = () => (s.mission - 1) % 10 + 1;
   const difficulty = () => Math.min(6, 1 + (s.mission - 1) * .044 + (s.wave - 1) * .11);
-  const coinCap = () => 100 + city() * 5 + Math.floor((localMission() - 1) / 3) * 5;
+  const coinCap = () => store.capForMission(s.mission);
   const down = action => keys.has(action) || [...pointers.values()].includes(action);
   const fighting = () => active.includes(s.phase) && !s.paused && s.clear === 0;
   const waveSize = () => 28 + s.wave * 8 + Math.min(20, city() * 2 + localMission() - 1);
@@ -52,11 +52,39 @@
       spawn: 0, fired: 0, encounter: 0, invulnerable: 0, grounded: true,
       player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [],
       projectiles: [], hostile: [], drops: [], allies: [], banner: 0,
-      notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {}
+      notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {},
+      attempt: '', runTime: 0, defeated: 0
     });
     audio.setPaused(false);
     audio.setAmbience(false);
     ui();
+  }
+
+  function saveCheckpoint() {
+    if (!s.attempt || !['travel', 'deploy'].includes(s.phase)) return;
+    const { attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated } = s;
+    profile.checkpoints[s.mission] = { attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated };
+    cash();
+  }
+
+  function resumeCheckpoint() {
+    const checkpoint = profile.checkpoints[s.mission];
+    if (s.paused || !checkpoint || !['shop', 'defeat'].includes(s.phase)) return;
+    reset(s.mission);
+    const { phase, ...data } = checkpoint;
+    Object.assign(s, data);
+    startRoad();
+    if (phase === 'deploy') {
+      s.world = travelEnd;
+      prepareDefense();
+    }
+    ui();
+  }
+
+  function discardCheckpoint() {
+    if (!profile.checkpoints[s.mission]) return;
+    delete profile.checkpoints[s.mission];
+    cash();
   }
 
   function setPause(value) {
@@ -113,6 +141,7 @@
     selectedCell = null;
     audio.setAmbience(false);
     audio.play('deploy');
+    saveCheckpoint();
   }
 
   const bossMission = () => localMission() % 5 === 0;
@@ -141,6 +170,7 @@
     s.banner = 0;
     s.payout = s.coins;
     profile.bank = Math.min(1000000, profile.bank + s.payout);
+    if (profile.checkpoints[s.mission]?.attempt === s.attempt) delete profile.checkpoints[s.mission];
     s.coins = 0;
     if (s.mission === profile.unlocked) {
       if (s.mission === store.total) profile.complete = true;
@@ -349,6 +379,7 @@
     s.clock += dt;
     if (s.phase === 'victory') s.banner = Math.min(1, s.banner + dt * .64);
     if (!active.includes(s.phase)) return;
+    s.runTime += dt;
     s.noticeTime = Math.max(0, s.noticeTime - dt);
     s.shield = Math.max(0, s.shield - dt);
     s.invulnerable = Math.max(0, s.invulnerable - dt);
@@ -371,6 +402,7 @@
       for (const e of s.enemies) {
         if (e.h > 0) contacts(e, dt);
         if (e.h <= 0) {
+          if (!e.stolen) s.defeated++;
           if (!e.stolen && s.earned < coinCap()) s.drops.push({ x: clamp(e.x, 16, 625) + offset, y: floor - 5, age: 0, value: e.kind === 'boss' ? 12 : e.kind === 'titan' ? 7 : 4 });
           burst(e.x, e.y - 16, '#ceaa7e', 9);
           audio.play('kill');
@@ -400,6 +432,7 @@
           s.wave++;
           s.hp = Math.min(100, s.hp + 16);
           startRoad();
+          saveCheckpoint();
         }
       }
     }
@@ -467,7 +500,9 @@
   function deploy() {
     if (s.paused) return;
     if (s.phase === 'shop') {
-      s.runSeed = seed || Math.floor(Math.random() * 1000000);
+      discardCheckpoint();
+      s.attempt = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      s.runSeed = seed || 1 + Math.floor(Math.random() * 1000000);
       startRoad();
     } else if (s.phase === 'deploy') startWave();
     else if (s.phase === 'victory' && s.mission === store.total) reset(s.mission);
@@ -509,6 +544,7 @@
     lastView = signature;
     const inShop = s.phase === 'shop';
     const inDeploy = s.phase === 'deploy';
+    const checkpoint = profile.checkpoints[s.mission];
     $('sector').textContent = world.cities[city()].name + ' · MISIÓN ' + String(localMission()).padStart(2, '0') + '/10';
     $('status').textContent = status || '';
     $('error').textContent = balanceWarning;
@@ -529,8 +565,14 @@
     $('mute').textContent = audio.muted ? 'Activar sonido' : 'Silenciar';
     $('start').hidden = active.includes(s.phase);
     $('start').disabled = s.paused;
+    $('continueCheckpoint').hidden = !checkpoint || (!inShop && s.phase !== 'defeat');
+    $('continueCheckpoint').disabled = s.paused;
+    $('continueCheckpoint').textContent = checkpoint ? 'Retomar horda ' + checkpoint.wave : 'Retomar misión';
+    $('checkpointNote').hidden = !checkpoint;
+    $('checkpointNote').textContent = checkpoint ? 'Punto guardado · horda ' + checkpoint.wave + ' · ' +
+      (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') : '';
     $('start').textContent = {
-      shop: 'Iniciar misión', deploy: 'Comenzar horda', defeat: 'Reintentar misión',
+      shop: checkpoint ? 'Empezar de cero' : 'Iniciar misión', deploy: 'Comenzar horda', defeat: 'Reintentar misión',
       victory: s.mission === store.total ? 'Volver a campaña' : 'Siguiente misión'
     }[s.phase] || 'Iniciar misión';
     Object.keys(costs).forEach((type, i) => { $(type).disabled = !powerState[i]; });
@@ -709,7 +751,8 @@
   $('start').onclick = deploy;
   $('pause').onclick = () => setPause(!s.paused);
   $('resume').onclick = () => setPause(false);
-  $('restart').onclick = () => reset();
+  $('restart').onclick = () => { discardCheckpoint(); reset(); };
+  $('continueCheckpoint').onclick = resumeCheckpoint;
   $('return').onclick = () => reset(profile.unlocked);
   $('recruit').onclick = () => buy('mobile', 2, 30);
   $('support').onclick = () => buy('support', 7, 15);

@@ -77,3 +77,7 @@ footer { margin-top: 8px; }
 @media (max-width: 650px) {
   .briefing { grid-template-columns: 1fr; }
 }
+.command-order { flex-wrap: wrap; }
+.command-order #status { flex: 1 1 150px; }
+.command-order:has(#continueCheckpoint:not([hidden])) #start { background: #2a252b; color: var(--ink); border-color: #62545b; }
+#checkpointNote { color: var(--amber); margin-top: 5px; }

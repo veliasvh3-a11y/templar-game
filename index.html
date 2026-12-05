@@ -17,12 +17,12 @@
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.17</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.18</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="640" height="360" aria-label="Vista del juego">El juego requiere un navegador compatible con Canvas.</canvas>
       <div class="overlay" id="pauseMenu" hidden>
-        <div><h2>En pausa</h2><button id="resume" type="button">Continuar</button><button id="restart" type="button">Reiniciar misión</button><button id="return" type="button">Volver a campaña</button><button id="testaudio" type="button">Probar audio</button><output id="audioStatus"></output></div>
+        <div><h2>En pausa</h2><button id="resume" type="button">Continuar</button><button id="restart" type="button">Reiniciar desde cero</button><button id="return" type="button">Volver a campaña</button><button id="testaudio" type="button">Probar audio</button><output id="audioStatus"></output></div>
       </div>
     </section>
     <section class="command" aria-label="Controles">
@@ -35,6 +35,7 @@
       </div>
       <div class="command-order">
         <p id="status" role="status"></p>
+        <button id="continueCheckpoint" type="button" class="primary" hidden>Retomar misión</button>
         <button id="start" type="button" class="primary">Iniciar misión</button>
       </div>
     </section>
@@ -48,6 +49,7 @@
         <h2>Campaña</h2>
         <div class="fields"><label>Ciudad<select id="city"></select></label><label>Misión<select id="mission"></select></label></div>
         <p id="progress"></p>
+        <p id="checkpointNote" hidden></p>
       </div>
       <div class="arsenal">
         <h2>Tienda militar <output id="bank"></output></h2>

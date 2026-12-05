@@ -11,7 +11,7 @@ const TemplarProfile = (() => {
   const fresh = () => ({
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
     weapons: owned.map(() => [0]), equipped: owned.map(() => 0),
-    slots: Array(cells).fill(null)
+    slots: Array(cells).fill(null), checkpoints: {}
   });
 
   function repairSlots(profile, candidate) {
@@ -39,6 +39,26 @@ const TemplarProfile = (() => {
     }
   }
 
+  function validCheckpoint(value, maxCoins) {
+    if (!value || !['travel', 'deploy'].includes(value.phase) ||
+        typeof value.attempt !== 'string' || !/^[a-z0-9-]{1,80}$/.test(value.attempt)) return null;
+    const wave = number(value.wave, 1, 7, 0);
+    const hp = number(value.hp, 1, 100, 0);
+    if (!wave || !hp) return null;
+    const earned = number(value.earned, 0, maxCoins);
+    return {
+      attempt: value.attempt, phase: value.phase, wave, hp, earned,
+      coins: number(value.coins, 0, earned), runSeed: number(value.runSeed, 1, 1000000, 1),
+      runTime: Number.isFinite(value.runTime) ? Math.min(86400, Math.max(0, value.runTime)) : 0,
+      defeated: number(value.defeated, 0, 2000)
+    };
+  }
+
+  function capForMission(mission) {
+    const city = Math.floor((mission - 1) / 10);
+    return 100 + city * 5 + Math.floor(((mission - 1) % 10) / 3) * 5;
+  }
+
   function load() {
     const profile = fresh();
     try {
@@ -62,6 +82,10 @@ const TemplarProfile = (() => {
         if (profile.weapons[id].includes(old.equipped?.[id])) profile.equipped[id] = old.equipped[id];
       }
       profile.slots = repairSlots(profile, old.slots);
+      for (let mission = 1; mission <= profile.unlocked; mission++) {
+        const checkpoint = validCheckpoint(old.checkpoints?.[mission], capForMission(mission));
+        if (checkpoint) profile.checkpoints[mission] = checkpoint;
+      }
     } catch {
       return profile;
     }
@@ -77,5 +101,5 @@ const TemplarProfile = (() => {
     }
   }
 
-  return { load, persist, repairSlots, total, cells };
+  return { load, persist, repairSlots, capForMission, total, cells };
 })();
