@@ -12,6 +12,22 @@ window.TemplarArt = (() => {
   const scarlet = '#c03949';
   const eye = '#ffcb81';
   const atlas = new Map();
+  const footprints = {
+    knight: [33, 42, 4], merc: [29, 42, 4], goblin: [16, 29, 4],
+    pig: [44, 40, 4], demon: [36, 44, 7], titan: [57, 84, 5], boss: [62, 92, 5]
+  };
+  const bossArmor = {
+    fan: ['#3d437f', '#584e9f', '#9996d4', '#f0ce84'],
+    charge: ['#593648', '#8e4858', '#d4857a', '#f0b879'],
+    siege: ['#3a4850', '#4b6a66', '#8fb39a', '#dfcd83'],
+    lanes: ['#4c3b64', '#79589a', '#b69cce', '#f2bbd4'],
+    beam: ['#4e375c', '#834f72', '#d086ad', '#f8bf99']
+  };
+  const threat = {
+    merc: [44, 'aim'], pig: [43, 'dash'], demon: [44, 'orb'],
+    titan: [83, 'wave'], boss: [98, 'wave']
+  };
+  const bossThreat = { fan: 'wave', charge: 'dash', siege: 'orb', lanes: 'lanes', beam: 'aim' };
 
   function pixel(g, x, y, w, h, color) {
     g.fillStyle = color;
@@ -34,26 +50,27 @@ window.TemplarArt = (() => {
     }
   }
 
-  function paint(g, key, x, y, direction, draw) {
+  function paint(g, key, kind, x, y, direction, draw) {
+    const [half, top, bottom] = footprints[kind] || footprints.merc;
     let sprite = atlas.get(key);
     if (!sprite) {
       sprite = document.createElement('canvas');
-      sprite.width = 124;
-      sprite.height = 112;
+      sprite.width = half * 2;
+      sprite.height = top + bottom;
       const frame = sprite.getContext('2d');
-      frame.translate(62, 96);
-      draw(frame);
+      frame.translate(half, top);
+      draw(frame, half, top, bottom);
       atlas.set(key, sprite);
     }
     const px = Math.round(x);
     const py = Math.round(y);
     if (direction === 1) {
-      g.drawImage(sprite, px - 62, py - 96);
+      g.drawImage(sprite, px - half, py - top);
     } else {
       g.save();
       g.translate(px, py);
       g.scale(-1, 1);
-      g.drawImage(sprite, -62, -96);
+      g.drawImage(sprite, -half, -top);
       g.restore();
     }
   }
@@ -133,6 +150,10 @@ window.TemplarArt = (() => {
     blocks(g, shadow, [[-3, -32, 10, 2], [1, -30, 2, 4], [4, -28, 1, 1], [5, -29, 1, 1]]);
     pixel(g, 5, -33, 2, 1, ivory);
     gun(g, weapon);
+    // Mark the commander, escorts and support roles using shoulder insignia.
+    const rank = ['#e9b46b', '#a8d1d2', '#c4a4b9'][variant];
+    pixel(g, -8, -23, 3, 2, rank);
+    pixel(g, -8, -20, variant === 0 ? 2 : 1, 1, rank);
     g.restore();
   }
 
@@ -140,8 +161,8 @@ window.TemplarArt = (() => {
     const clock = options.clock || 0;
     const frame = options.airborne ? 4 : options.moving ? Math.floor(clock * 10) % 4 : Math.floor(clock * 2) % 2 * 2;
     const type = weaponIndex(options.weapon);
-    const variant = identity(options.variant, 3);
-    paint(g, 'knight:' + frame + ':' + type + ':' + variant, x, y, options.dir < 0 ? -1 : 1,
+    const variant = options.variant >= 3 ? 2 : options.variant ? 1 : 0;
+    paint(g, 'knight:' + frame + ':' + type + ':' + variant, 'knight', x, y, options.dir < 0 ? -1 : 1,
       ctx => drawKnight(ctx, frame, type, variant));
   }
 
@@ -240,7 +261,7 @@ window.TemplarArt = (() => {
     ['#8c665f', '#ca9b83', '#e7bf9c']
   ];
 
-  function drawMercenary(g, frame, variant, forcedGear) {
+  function drawMercenary(g, frame, variant, forcedGear, role) {
     const [deep, skin, light] = skinColors[variant % 3];
     const sports = forcedGear === 'cap' || (forcedGear !== 'wrap' && variant % 2 === 0);
     const cloth = sports ? '#2959a1' : '#645469';
@@ -279,13 +300,21 @@ window.TemplarArt = (() => {
     blocks(g, steel, [[3, -19, 13, 2], [17, -18, 5, 1]]);
     blocks(g, cloth, [[4, -17, 6, 3]]);
     blocks(g, light, [[11, -17, 3, 2], [1, -18, 3, 1]]);
+    if (role === 'guard') {
+      blocks(g, '#202d3a', [[-9, -23, 8, 11], [-8, -12, 8, 2]]);
+      blocks(g, '#6d8393', [[-8, -22, 6, 8], [-7, -13, 5, 2]]);
+      blocks(g, '#bac2a6', [[-7, -21, 4, 1], [-7, -19, 1, 5]]);
+    } else if (role === 'sharpshooter') {
+      blocks(g, ink, [[22, -19, 5, 3], [9, -22, 7, 3]]);
+      blocks(g, '#a7bbbb', [[23, -18, 3, 1], [10, -22, 5, 1]]);
+    } else if (role === 'raider') {
+      blocks(g, '#ab5d52', [[-7, -24, 5, 2], [-9, -22, 3, 6], [-10, -18, 2, 4]]);
+      pixel(g, -7, -24, 3, 1, '#eab27b');
+    }
   }
 
-  function drawTitan(g, frame, variant, boss, charge) {
-    const lowBlue = boss ? '#3d437f' : '#2d4d85';
-    const blue = boss ? '#584e9f' : '#446bac';
-    const sheen = boss ? '#9996d4' : '#80aad0';
-    const crest = boss ? '#f0ce84' : '#a9cfdb';
+  function drawTitan(g, frame, variant, boss, charge, role, stage) {
+    const [lowBlue, blue, sheen, crest] = boss ? bossArmor[role] : ['#2d4d85', '#446bac', '#80aad0', '#a9cfdb'];
     const armAngle = [-1, 0, 1, 0][frame];
     for (const direction of [-1, 1]) {
       for (let arm = 0; arm < 5; arm++) {
@@ -341,6 +370,47 @@ window.TemplarArt = (() => {
       line(g, -17, -52, -7, -48, 2, crest);
       line(g, 17, -52, 7, -48, 2, crest);
       blocks(g, cores[variant], [[-17, -55, 3, 3], [15, -55, 3, 3]]);
+      if (stage === 2) {
+        blocks(g, crest, [[-7, -54, 2, 3], [5, -54, 2, 3], [-9, -42, 2, 2], [7, -42, 2, 2]]);
+        pixel(g, -1, -51, 2, 13, '#ffe4aa');
+      }
+    }
+  }
+
+  function tell(g, entity) {
+    const info = threat[entity.kind];
+    if (!info || (entity.attackPhase !== 'warning' && entity.attackPhase !== 'charge')) return;
+    const [rise, fallback] = info;
+    const shape = entity.kind === 'boss' ? bossThreat[entity.role] || fallback
+      : entity.role === 'raider' ? 'dash' : fallback;
+    const x = Math.round(entity.x);
+    const y = Math.max(43, Math.round(entity.y) - rise - 9);
+    const dir = entity.dir > 0 ? 1 : -1;
+    const firing = entity.attackPhase === 'charge';
+    const hot = firing ? '#ff8b67' : '#ffd78c';
+    const amount = Math.max(0, Math.min(1, Number(entity.charge) || 0));
+    const width = entity.kind === 'boss' ? 22 : 14;
+    pixel(g, x - Math.floor(width / 2) - 1, y + 9, width + 2, 4, ink);
+    pixel(g, x - Math.floor(width / 2), y + 10, width, 2, '#75505a');
+    pixel(g, x - Math.floor(width / 2), y + 10, firing ? width : Math.max(2, Math.ceil(amount * width)), 2, hot);
+    pixel(g, x - 6, y - 2, 13, 11, ink);
+    if (shape === 'dash') {
+      for (const shift of [-3, 1]) {
+        line(g, x + dir * shift, y, x + dir * (shift + 3), y + 3, 1, hot);
+        line(g, x + dir * (shift + 3), y + 3, x + dir * shift, y + 6, 1, hot);
+      }
+    } else if (shape === 'orb') {
+      blocks(g, hot, [[x - 1, y, 3, 7], [x - 3, y + 2, 7, 3]]);
+      pixel(g, x, y + 3, 1, 1, ivory);
+    } else if (shape === 'lanes') {
+      blocks(g, hot, [[x - 4, y + 1, 9, 1], [x - 3, y + 3, 7, 1], [x - 4, y + 5, 9, 1]]);
+    } else if (shape === 'wave') {
+      line(g, x - 4, y + 6, x, y, 1, hot);
+      line(g, x, y, x + 4, y + 6, 1, hot);
+      pixel(g, x, y + 4, 1, 2, ivory);
+    } else {
+      blocks(g, hot, [[x - 4, y + 3, 9, 1], [x, y, 1, 7], [x - 2, y + 1, 5, 1], [x - 2, y + 5, 5, 1]]);
+      pixel(g, x, y + 3, 1, 1, ivory);
     }
   }
 
@@ -354,18 +424,51 @@ window.TemplarArt = (() => {
     const frame = Math.floor(phase * (charge ? 15 : 8)) % (kind === 'demon' ? 6 : 4);
     const gear = entity.gear === 'wrap' || entity.gear === 'cap' ? entity.gear : 'standard';
     const look = kind === 'merc' ? variant : variant % 3;
-    paint(g, 'enemy:' + kind + ':' + frame + ':' + look + ':' + charge + ':' + gear + ':' + struck, x, y, direction, ctx => {
-      if (kind === 'titan' || kind === 'boss') drawTitan(ctx, frame, variant % 3, kind === 'boss', charge);
+    const role = kind === 'boss' ? (Object.prototype.hasOwnProperty.call(bossArmor, entity.role) ? entity.role : 'fan')
+      : kind === 'merc' && ['guard', 'sharpshooter', 'raider'].includes(entity.role) ? entity.role : '';
+    const stage = kind === 'boss' && entity.stage === 2 ? 2 : 1;
+    const key = 'enemy:' + kind + ':' + frame + ':' + look + ':' + charge + ':' + gear + ':' + role + ':' + stage + ':' + struck;
+    paint(g, key, kind, x, y, direction, (ctx, half, top, bottom) => {
+      if (kind === 'titan' || kind === 'boss') drawTitan(ctx, frame, variant % 3, kind === 'boss', charge, role, stage);
       else if (kind === 'pig') drawPig(ctx, frame, variant % 3, charge);
       else if (kind === 'demon') drawDemon(ctx, frame, variant % 3, charge);
       else if (kind === 'goblin') drawGoblin(ctx, frame, variant % 3);
-      else drawMercenary(ctx, frame, variant, gear);
+      else drawMercenary(ctx, frame, variant, gear, role);
       if (struck) {
         ctx.globalCompositeOperation = 'source-atop';
-        pixel(ctx, -62, -96, 124, 112, 'rgba(255,215,173,0.44)');
+        pixel(ctx, -half, -top, half * 2, top + bottom, 'rgba(255,215,173,0.44)');
         ctx.globalCompositeOperation = 'source-over';
       }
     });
+    tell(g, entity);
+  }
+
+  function collectible(g, x, y, clock = 0) {
+    const px = Math.round(x);
+    const py = Math.round(y + Math.sin(clock * 6 + x) * 2);
+    const width = [9, 7, 4, 7][Math.floor((clock * 8 + x / 11) % 4)] || 7;
+    const left = px - Math.floor(width / 2);
+    pixel(g, left, py - 4, width, 9, '#4d3025');
+    pixel(g, left + 1, py - 5, width - 2, 11, '#8b552c');
+    pixel(g, left + 1, py - 3, width - 2, 7, '#ecab50');
+    pixel(g, px, py - 3, 1, 6, '#fff0a5');
+    if (width > 5) pixel(g, px - 2, py - 1, 4, 2, '#ffd782');
+  }
+
+  function shield(g, x, feetY, secondsLeft, clock = 0) {
+    const px = Math.round(x);
+    const py = Math.round(feetY) - 18;
+    const outline = [[-12, -22], [12, -22], [22, -12], [25, 0], [20, 13], [11, 23], [-11, 23], [-20, 13], [-25, 0], [-22, -12]];
+    const nearEnd = secondsLeft < 1;
+    const edge = nearEnd ? '#e5c193' : '#8fd5d7';
+    for (let i = 0; i < outline.length; i++) {
+      const [x0, y0] = outline[i];
+      const [x1, y1] = outline[(i + 1) % outline.length];
+      line(g, px + x0, py + y0, px + x1, py + y1, 2, '#263b4b');
+      if (i % 3 === 0 || !nearEnd) line(g, px + x0, py + y0, px + x1, py + y1, 1, edge);
+    }
+    const [ax, ay] = outline[Math.floor(clock * 10) % outline.length];
+    pixel(g, px + ax - 1, py + ay - 1, 3, 3, ivory);
   }
 
   function flag(g, x, y, progress = 1) {
@@ -389,5 +492,5 @@ window.TemplarArt = (() => {
     g.restore();
   }
 
-  return { knight, enemy, flag };
+  return { knight, enemy, flag, collectible, shield };
 })();

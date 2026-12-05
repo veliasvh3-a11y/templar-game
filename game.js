@@ -617,13 +617,7 @@
     if (s.phase === 'travel') {
       for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
     }
-    for (const drop of s.drops) {
-      const x = drop.x;
-      const y = drop.y + Math.sin(s.clock * 6 + x) * 2;
-      rect(x - 4, y - 5, 8, 10, '#633917');
-      rect(x - 3, y - 4, 6, 8, '#d9943d');
-      rect(x - 1, y - 3, 3, 6, '#ffee99');
-    }
+    for (const drop of s.drops) art.collectible(g, drop.x, drop.y, s.clock);
     const p = s.player;
     const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
     for (const ally of s.allies) {
@@ -646,12 +640,7 @@
     if (s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
       art.knight(g, p.x, p.y, { dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: profile.equipped[0] });
     }
-    if (s.shield > 0) {
-      g.beginPath();
-      g.ellipse(p.x, p.y - 18, 22, 24, 0, 0, Math.PI * 2);
-      g.strokeStyle = '#9bdee5';
-      g.stroke();
-    }
+    if (s.shield > 0) art.shield(g, p.x, p.y, s.shield, s.clock);
     if (s.powerCooldown > 1.18 && s.effect === 'air') {
       const x = (1.6 - s.powerCooldown) * 1600;
       polygon([[x - 26, 78], [x + 29, 86], [x - 15, 91], [x - 36, 87]], '#292433', '#e6b781');
