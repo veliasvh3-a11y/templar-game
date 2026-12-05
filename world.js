@@ -138,11 +138,51 @@ window.TemplarWorld = (() => {
   ];
 
   const routes = {
-    crossings: { name: 'Cruces escalonados', tip: 'Usa los escalones para medir el salto hacia cada pasarela.' },
-    streets: { name: 'Calles y patios', tip: 'Aprovecha los descansos entre barreras para reaccionar a los enemigos.' },
-    docks: { name: 'Muelles', tip: 'Usa las plataformas anchas para preparar el salto de salida.' },
-    roofs: { name: 'Azoteas', tip: 'Encadena superficies a distintas alturas y vigila a los voladores.' },
-    walls: { name: 'Barricadas', tip: 'Espera un hueco libre antes de encadenar saltos entre trampas.' },
+    crossings: {
+      name: 'Cruces escalonados', tip: 'Usa los escalones para medir el salto hacia cada pasarela.',
+      modules: [
+        ['step', 'platform', 'step', 'spike', 'step'],
+        ['step', 'step', 'platform', 'platform', 'spike'],
+        ['platform', 'step', 'spike', 'step', 'platform'],
+      ],
+      spacing: [0, -7, 0, 7, 5], rise: [-2, 0, 4, 3, 0], trim: '#cca565', deck: '#59616c',
+    },
+    streets: {
+      name: 'Calles y patios', tip: 'Aprovecha los descansos entre barreras para reaccionar a los enemigos.',
+      modules: [
+        ['step', 'step', 'spike', 'step', 'platform'],
+        ['step', 'spike', 'step', 'step', 'platform'],
+        ['step', 'platform', 'spike', 'step', 'step'],
+      ],
+      spacing: [0, -9, 6, 8, 0], rise: [0, 2, -3, 0, 2], trim: '#d3a982', deck: '#625960',
+    },
+    docks: {
+      name: 'Muelles', tip: 'Usa las plataformas anchas para preparar el salto de salida.',
+      modules: [
+        ['step', 'platform', 'platform', 'step', 'spike'],
+        ['platform', 'platform', 'step', 'platform', 'step'],
+        ['step', 'spike', 'platform', 'platform', 'step'],
+      ],
+      spacing: [0, 5, -4, 3, 10], rise: [-2, 1, 0, -4, 0], trim: '#b5c5a1', deck: '#4b6261',
+    },
+    roofs: {
+      name: 'Azoteas', tip: 'Encadena superficies a distintas alturas y vigila a los voladores.',
+      modules: [
+        ['step', 'platform', 'platform', 'platform', 'step'],
+        ['platform', 'step', 'platform', 'platform', 'spike'],
+        ['step', 'platform', 'step', 'platform', 'platform'],
+      ],
+      spacing: [0, -5, 0, 5, -1], rise: [1, 6, 11, 6, 0], trim: '#e3b18a', deck: '#645766',
+    },
+    walls: {
+      name: 'Barricadas', tip: 'Espera un hueco libre antes de encadenar saltos entre trampas.',
+      modules: [
+        ['step', 'spike', 'step', 'spike', 'platform'],
+        ['spike', 'step', 'platform', 'spike', 'step'],
+        ['step', 'spike', 'platform', 'step', 'spike'],
+      ],
+      spacing: [0, 6, 0, 4, 0], rise: [0, 2, 0, 2, 1], trim: '#d09375', deck: '#5d5159',
+    },
   };
 
   function operation(cityIndex, missionNumber) {
@@ -595,15 +635,41 @@ window.TemplarWorld = (() => {
   function obstacles(city, mission, wave, runSeed = 0) {
     const rng = random((city + 1) * 130193 + mission * 719 + wave * 3739 + runSeed * 8719);
     const severity = Math.min(7, Math.floor(city / 2) + Math.floor(mission / 3) + Math.floor(wave / 3));
-    const types = ['step', 'platform', 'spike'];
-    return Array.from({ length: 20 }, (_, i) => {
-      let type = types[Math.floor(rng() * types.length)];
-      if (i === 0 && wave === 1) type = 'step';
-      const x = 180 + i * 109 + Math.floor(rng() * 27);
-      if (type === 'spike') return { x, type, width: 23 + Math.floor(rng() * 13), height: 13 + Math.floor(rng() * 7) + severity };
-      if (type === 'step') return { x, type, width: 34 + Math.floor(rng() * 20), height: 16 + Math.floor(rng() * 16) + severity };
-      return { x, type, width: 38 + Math.floor(rng() * 19), height: 36 + Math.floor(rng() * 18) + severity };
-    });
+    const routeId = operation(city, mission)[2];
+    const { modules, spacing, rise, trim, deck } = routes[routeId];
+    const route = [];
+    let lastModule = -1;
+    for (let section = 0; section < 4; section++) {
+      let moduleIndex = Math.floor(rng() * modules.length);
+      if (moduleIndex === lastModule) moduleIndex = (moduleIndex + 1) % modules.length;
+      lastModule = moduleIndex;
+      const module = modules[moduleIndex];
+      for (let j = 0; j < module.length; j++) {
+        const index = route.length;
+        let type = module[j];
+        const firstStep = index === 0 && wave === 1;
+        const followsSpike = type === 'spike' && route[index - 1]?.type === 'spike';
+        if (firstStep || followsSpike) type = 'step';
+        const x = 180 + index * 109 + spacing[j] + Math.floor(rng() * 15);
+        let width;
+        let height;
+        switch (type) {
+          case 'spike':
+            width = 23 + Math.floor(rng() * 10);
+            height = 13 + Math.floor(rng() * 6) + severity;
+            break;
+          case 'platform':
+            width = 38 + (routeId === 'docks' ? 8 : 0) + Math.floor(rng() * 13);
+            height = 38 + rise[j] + Math.floor(rng() * 9) + severity;
+            break;
+          default:
+            width = 33 + Math.floor(rng() * 14);
+            height = 16 + Math.floor(rng() * 12) + severity;
+        }
+        route.push({ x, type, width, height, trim, deck });
+      }
+    }
+    return route;
   }
 
   function drawObstacle(g, o, x, clock = 0) {
@@ -626,8 +692,8 @@ window.TemplarWorld = (() => {
     const floating = o.type === 'platform';
     const depth = floating ? 10 : o.height;
     box(g, '#1b242e', left - 2, y + 2, width + 4, depth - 1);
-    box(g, '#58616c', left, y, width, depth);
-    box(g, '#939a91', left, y, width, 2);
+    box(g, o.deck ?? '#58616c', left, y, width, depth);
+    box(g, o.trim ?? '#939a91', left, y, width, 2);
     box(g, '#272f3a', left, y + depth - 3, width, 3);
     for (let j = 6; j < width - 3; j += 12) {
       box(g, '#3c4753', left + j, y + 4, 2, depth - 6);
