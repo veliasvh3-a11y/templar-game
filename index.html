@@ -17,7 +17,7 @@
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.19</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.20</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="640" height="360" aria-label="Vista del juego">El juego requiere un navegador compatible con Canvas.</canvas>
@@ -50,6 +50,7 @@
         <div class="fields"><label>Ciudad<select id="city"></select></label><label>Misión<select id="mission"></select></label></div>
         <p id="progress"></p>
         <p id="checkpointNote" hidden></p>
+        <p id="record" hidden></p>
       </div>
       <div class="arsenal">
         <h2>Tienda militar <output id="bank"></output></h2>
@@ -64,6 +65,16 @@
         <div><dt>Objetivo</dt><dd id="briefingObjective"></dd></div>
         <div><dt>Recorrido</dt><dd id="briefingRoute"></dd></div>
         <div><dt>Consejo táctico</dt><dd id="briefingApproach"></dd></div>
+      </dl>
+    </section>
+    <section id="summary" class="panel" aria-labelledby="summaryTitle" hidden>
+      <h2 id="summaryTitle">Balance de misión</h2>
+      <dl>
+        <div><dt>Tiempo de combate y recorrido</dt><dd id="resultTime"></dd></div>
+        <div><dt>Enemigos eliminados</dt><dd id="resultDefeated"></dd></div>
+        <div><dt>Salud final</dt><dd id="resultHealth"></dd></div>
+        <div><dt>Monedas ingresadas</dt><dd id="resultCoins"></dd></div>
+        <div><dt>Medalla de la partida</dt><dd id="resultMedal"></dd></div>
       </dl>
     </section>
     <details id="settings" class="panel settings">

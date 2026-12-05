@@ -56,7 +56,7 @@
       player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [],
       projectiles: [], hostile: [], drops: [], allies: [], banner: 0,
       notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {},
-      attempt: '', runTime: 0, defeated: 0
+      attempt: '', runTime: 0, defeated: 0, medal: null
     });
     audio.setPaused(false);
     audio.setAmbience(false);
@@ -172,6 +172,10 @@
     s.phase = 'victory';
     s.banner = 0;
     s.payout = s.coins;
+    const health = Math.round(s.hp);
+    const time = Math.min(86_400_000, Math.max(1, Math.round(s.runTime * 1000)));
+    s.medal = store.saveRecord(null, health, s.payout, time).medal;
+    profile.records[s.mission] = store.saveRecord(profile.records[s.mission], health, s.payout, time);
     profile.bank = Math.min(1000000, profile.bank + s.payout);
     if (profile.checkpoints[s.mission]?.attempt === s.attempt) delete profile.checkpoints[s.mission];
     s.coins = 0;
@@ -530,6 +534,11 @@
     select.value = String(value);
   }
 
+  function formatTime(milliseconds) {
+    const seconds = Math.floor(milliseconds / 1000);
+    return Math.floor(seconds / 60) + ' min ' + String(seconds % 60).padStart(2, '0') + ' s';
+  }
+
   function ui() {
     const status = active.includes(s.phase) && s.noticeTime > 0 ? s.notice :
       s.phase === 'combat' && s.clear ? 'Horda superada. Recoge las monedas.' :
@@ -548,6 +557,19 @@
     const inShop = s.phase === 'shop';
     const inDeploy = s.phase === 'deploy';
     const checkpoint = profile.checkpoints[s.mission];
+    const record = profile.records[s.mission];
+    const concluded = ['victory', 'defeat'].includes(s.phase);
+    $('summary').hidden = !concluded;
+    if (concluded) {
+      $('resultTime').textContent = formatTime(s.runTime * 1000);
+      $('resultDefeated').textContent = String(s.defeated);
+      $('resultHealth').textContent = Math.round(s.hp) + '%';
+      $('resultCoins').textContent = String(s.payout);
+      $('resultMedal').textContent = s.medal || '—';
+    }
+    $('record').hidden = !record;
+    $('record').textContent = record ? 'Récord · ' + record.medal + ' · ' + record.health + '% de salud · ' +
+      formatTime(record.time) + ' · ' + record.coins + ' monedas' : '';
     $('sector').textContent = world.cities[city()].name + ' · MISIÓN ' + String(localMission()).padStart(2, '0') + '/10';
     $('status').textContent = status || '';
     $('error').textContent = balanceWarning;

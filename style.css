@@ -91,3 +91,9 @@ footer { margin-top: 8px; }
 .settings-grid input[type="range"] { width: min(27vw, 125px); }
 #gamepadStatus { color: var(--dim); }
 .reduced-effects *, .reduced-effects *::before, .reduced-effects *::after { animation: none !important; scroll-behavior: auto !important; }
+
+#record { margin-top: 5px; color: var(--amber); }
+#summary h2 { font: 700 1.1rem Georgia, serif; }
+#summary dl { display: flex; flex-wrap: wrap; gap: 12px 25px; margin: 8px 0 0; }
+#summary dt { color: var(--dim); }
+#summary dd { margin: 2px 0 0; font-weight: 750; color: var(--amber); }

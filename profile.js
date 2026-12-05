@@ -11,7 +11,7 @@ const TemplarProfile = (() => {
   const fresh = () => ({
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
     weapons: owned.map(() => [0]), equipped: owned.map(() => 0),
-    slots: Array(cells).fill(null), checkpoints: {},
+    slots: Array(cells).fill(null), checkpoints: {}, records: {},
     settings: { volume: 80, ambient: true, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false }
   });
 
@@ -60,6 +60,30 @@ const TemplarProfile = (() => {
     return 100 + city * 5 + Math.floor(((mission - 1) % 10) / 3) * 5;
   }
 
+  const medals = ['bronce', 'plata', 'oro'];
+
+  function saveRecord(previous, health, coins, time) {
+    const index = health >= 75 ? 2 : health >= 40 ? 1 : 0;
+    return {
+      clears: Math.min(1_000_000, (previous?.clears || 0) + 1),
+      medal: medals[Math.max(index, medals.indexOf(previous?.medal))],
+      health: Math.max(previous?.health || 0, health),
+      coins: Math.max(previous?.coins || 0, coins),
+      time: previous ? Math.min(previous.time, time) : time
+    };
+  }
+
+  function readRecord(value, mission) {
+    if (!value || !medals.includes(value.medal) || !Number.isInteger(value.clears) || value.clears < 1) return null;
+    return {
+      clears: number(value.clears, 1, 1_000_000),
+      medal: value.medal,
+      health: number(value.health, 1, 100),
+      coins: number(value.coins, 0, capForMission(mission)),
+      time: number(value.time, 1, 86_400_000)
+    };
+  }
+
   function load() {
     const profile = fresh();
     try {
@@ -91,6 +115,8 @@ const TemplarProfile = (() => {
         }
       }
       for (let mission = 1; mission <= profile.unlocked; mission++) {
+        const record = readRecord(old.records?.[mission], mission);
+        if (record) profile.records[mission] = record;
         const checkpoint = validCheckpoint(old.checkpoints?.[mission], capForMission(mission));
         if (checkpoint) profile.checkpoints[mission] = checkpoint;
       }
@@ -109,5 +135,5 @@ const TemplarProfile = (() => {
     }
   }
 
-  return { load, persist, repairSlots, capForMission, total, cells };
+  return { load, persist, repairSlots, capForMission, saveRecord, total, cells };
 })();
