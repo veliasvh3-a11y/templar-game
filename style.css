@@ -81,3 +81,13 @@ footer { margin-top: 8px; }
 .command-order #status { flex: 1 1 150px; }
 .command-order:has(#continueCheckpoint:not([hidden])) #start { background: #2a252b; color: var(--ink); border-color: #62545b; }
 #checkpointNote { color: var(--amber); margin-top: 5px; }
+
+.settings { margin-top: 8px; }
+.settings summary { padding: 5px 0; cursor: pointer; font-weight: 750; }
+.settings-grid { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 8px 0; }
+.settings-grid label { display: inline-flex; gap: 5px; align-items: center; min-height: 36px; }
+.settings-grid input { accent-color: var(--amber); }
+.settings-grid input[type="checkbox"] { width: 20px; height: 20px; }
+.settings-grid input[type="range"] { width: min(27vw, 125px); }
+#gamepadStatus { color: var(--dim); }
+.reduced-effects *, .reduced-effects *::before, .reduced-effects *::after { animation: none !important; scroll-behavior: auto !important; }

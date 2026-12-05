@@ -17,7 +17,7 @@
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.18</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.19</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="640" height="360" aria-label="Vista del juego">El juego requiere un navegador compatible con Canvas.</canvas>
@@ -66,6 +66,16 @@
         <div><dt>Consejo táctico</dt><dd id="briefingApproach"></dd></div>
       </dl>
     </section>
+    <details id="settings" class="panel settings">
+      <summary>Ajustes de juego</summary>
+      <div class="settings-grid">
+        <label for="volume">Volumen <output id="volumeValue"></output><input id="volume" type="range" min="0" max="100" step="5"></label>
+        <label><input id="ambient" type="checkbox"> Ambiente sonoro</label>
+        <label><input id="reducedEffects" type="checkbox"> Reducir efectos visuales</label>
+        <label><input id="gamepadEnabled" type="checkbox"> Activar mando estándar</label>
+      </div>
+      <p id="gamepadStatus" hidden></p>
+    </details>
     <footer><span>Teclado: ← → · ↑ para saltar · espacio para disparar · Esc para pausar</span><p id="error" role="alert"></p></footer>
   </main>
 </body>

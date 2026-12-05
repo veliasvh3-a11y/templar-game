@@ -11,7 +11,8 @@ const TemplarProfile = (() => {
   const fresh = () => ({
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
     weapons: owned.map(() => [0]), equipped: owned.map(() => 0),
-    slots: Array(cells).fill(null), checkpoints: {}
+    slots: Array(cells).fill(null), checkpoints: {},
+    settings: { volume: 80, ambient: true, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false }
   });
 
   function repairSlots(profile, candidate) {
@@ -82,6 +83,13 @@ const TemplarProfile = (() => {
         if (profile.weapons[id].includes(old.equipped?.[id])) profile.equipped[id] = old.equipped[id];
       }
       profile.slots = repairSlots(profile, old.slots);
+      const settings = old.settings;
+      if (settings && typeof settings === 'object') {
+        profile.settings.volume = number(settings.volume, 0, 100, profile.settings.volume);
+        for (const field of ['ambient', 'reduced', 'gamepad']) {
+          if (typeof settings[field] === 'boolean') profile.settings[field] = settings[field];
+        }
+      }
       for (let mission = 1; mission <= profile.unlocked; mission++) {
         const checkpoint = validCheckpoint(old.checkpoints?.[mission], capForMission(mission));
         if (checkpoint) profile.checkpoints[mission] = checkpoint;

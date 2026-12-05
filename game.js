@@ -20,6 +20,9 @@
   const muzzle = [23, 29, 27, 27];
   const keys = new Map();
   const pointers = new Map();
+  const padActions = new Set();
+  let padButtons = [];
+  let padName = '';
   const particles = [];
   const s = {};
   let balanceWarning = '';
@@ -35,11 +38,11 @@
   const localMission = () => (s.mission - 1) % 10 + 1;
   const difficulty = () => Math.min(6, 1 + (s.mission - 1) * .044 + (s.wave - 1) * .11);
   const coinCap = () => store.capForMission(s.mission);
-  const down = action => keys.has(action) || [...pointers.values()].includes(action);
+  const down = action => keys.has(action) || padActions.has(action) || [...pointers.values()].includes(action);
   const fighting = () => active.includes(s.phase) && !s.paused && s.clear === 0;
   const waveSize = () => 28 + s.wave * 8 + Math.min(20, city() * 2 + localMission() - 1);
   const cash = () => { balanceWarning = store.persist(profile) ? '' : 'El navegador no pudo guardar los cambios.'; };
-  const clearInputs = () => { keys.clear(); pointers.clear(); };
+  const clearInputs = () => { keys.clear(); pointers.clear(); padActions.clear(); };
 
   function reset(mission = s.mission ?? profile.unlocked) {
     clearInputs();
@@ -197,7 +200,7 @@
   }
 
   function burst(x, y, color, count = 6) {
-    const available = Math.min(count, 160 - particles.length);
+    const available = Math.min(profile.settings.reduced ? Math.ceil(count * .25) : count, 160 - particles.length);
     for (let i = 0; i < available; i++) particles.push({
       x, y, vx: (Math.random() - .5) * 125, vy: -Math.random() * 95,
       life: .17 + Math.random() * .39, color
@@ -377,7 +380,7 @@
   function tick(dt) {
     if (s.paused) return;
     s.clock += dt;
-    if (s.phase === 'victory') s.banner = Math.min(1, s.banner + dt * .64);
+    if (s.phase === 'victory') s.banner = profile.settings.reduced ? 1 : Math.min(1, s.banner + dt * .64);
     if (!active.includes(s.phase)) return;
     s.runTime += dt;
     s.noticeTime = Math.max(0, s.noticeTime - dt);
@@ -538,7 +541,7 @@
       (type === 'shield' || (s.enemies.length > 0 && (type !== 'air' || s.phase === 'combat'))));
     const signature = JSON.stringify([
       status, s.phase, s.paused, s.mission, s.slots, selectedCell, profile, unitSelect, weaponSelect,
-      powerState, audio.muted, balanceWarning
+      powerState, audio.muted, balanceWarning, padName
     ]);
     if (signature === lastView) return;
     lastView = signature;
@@ -556,6 +559,16 @@
         $('briefing' + id).textContent = brief[field];
       }
     }
+    $('settings').hidden = !inShop && !s.paused;
+    $('volume').value = profile.settings.volume;
+    $('volumeValue').textContent = profile.settings.volume + '%';
+    $('ambient').checked = profile.settings.ambient;
+    $('gamepadEnabled').checked = profile.settings.gamepad;
+    $('reducedEffects').checked = profile.settings.reduced;
+    $('gamepadStatus').hidden = !profile.settings.gamepad;
+    $('gamepadStatus').textContent = padName
+      ? 'Mando conectado · A salta · X dispara · Y activa escudo · LB dron · RB aéreo · Start pausa'
+      : 'Pulsa un botón en un mando estándar conectado.';
     $('deployment').hidden = !inDeploy;
     $('controls').hidden = !active.includes(s.phase);
     $('abilities').hidden = !active.includes(s.phase);
@@ -813,6 +826,57 @@
     }
   });
 
+  function applySettings() {
+    audio.setVolume?.(profile.settings.volume / 100);
+    audio.setAmbienceEnabled?.(profile.settings.ambient);
+    document.documentElement.classList.toggle('reduced-effects', profile.settings.reduced);
+  }
+
+  for (const [id, field] of [['volume', 'volume'], ['ambient', 'ambient'], ['reducedEffects', 'reduced'], ['gamepadEnabled', 'gamepad']]) {
+    $(id).addEventListener('change', event => {
+      profile.settings[field] = field === 'volume' ? Number(event.target.value) : event.target.checked;
+      if (field === 'gamepad') {
+        padActions.clear();
+        padButtons = [];
+        padName = '';
+      }
+      applySettings();
+      cash();
+      ui();
+    });
+  }
+
+  function pollController() {
+    if (!profile.settings.gamepad || !navigator.getGamepads || !document.hasFocus()) return;
+    let pad;
+    try {
+      pad = Array.from(navigator.getGamepads()).find(device => device?.mapping === 'standard' && device.connected);
+    } catch {
+      return;
+    }
+    const previous = padButtons;
+    padButtons = pad ? pad.buttons.map(button => button.pressed) : [];
+    padName = pad?.id || '';
+    padActions.clear();
+    if (!pad) return;
+    const edge = index => padButtons[index] && !previous[index];
+    if (edge(9)) setPause(!s.paused);
+    if (edge(0) && (!active.includes(s.phase) || s.paused)) {
+      if (s.paused) setPause(false);
+      else if (['shop', 'defeat'].includes(s.phase) && profile.checkpoints[s.mission]) resumeCheckpoint();
+      else deploy();
+      return;
+    }
+    if (!active.includes(s.phase) || s.paused) return;
+    if (pad.axes[0] < -.35 || padButtons[14]) padActions.add('left');
+    if (pad.axes[0] > .35 || padButtons[15]) padActions.add('right');
+    if (padButtons[0]) padActions.add('jump');
+    if (padButtons[2] || padButtons[7]) padActions.add('fire');
+    if (edge(3)) power('shield');
+    if (edge(4)) power('drone');
+    if (edge(5)) power('air');
+  }
+
   function advance(dt) {
     tick(dt);
     if (!s.paused) {
@@ -839,11 +903,13 @@
       }
     };
   }
+  applySettings();
   reset();
   let last = performance.now();
   let lag = 0;
   let uiTime = 0;
   function loop(now) {
+    pollController();
     const elapsed = clamp((now - last) / 1000, 0, .08);
     last = now;
     lag += elapsed;
