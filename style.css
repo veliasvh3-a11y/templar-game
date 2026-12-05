@@ -1,0 +1,69 @@
+:root {
+  color-scheme: dark;
+  --bg: #111114;
+  --panel: #1b1b20;
+  --edge: #3e393c;
+  --ink: #fff0dc;
+  --dim: #c3b4aa;
+  --amber: #f0bf79;
+  --red: #d75858;
+  font: 15px system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at 65% 0, #2c1f23, var(--bg) 67%); color: var(--ink); }
+main { width: min(1050px, 100%); margin: auto; padding: 14px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left)); }
+p, h1, h2 { margin: 0; }
+[hidden] { display: none !important; }
+button, select { font: inherit; color: var(--ink); min-height: 44px; background: #2a252b; border: 1px solid #62545b; border-radius: 4px; padding: 7px 12px; }
+button { cursor: pointer; font-weight: 750; touch-action: manipulation; }
+button:disabled { opacity: .48; cursor: default; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+button b, .arsenal output { color: var(--amber); margin-left: .35em; }
+.accent { background: #662d38; }
+.primary { background: #edbe81; color: #221619; border-color: #efc892; min-width: 154px; }
+.masthead, .brand, .system, .command-order { display: flex; align-items: center; gap: 10px; }
+.masthead { justify-content: space-between; margin-bottom: 10px; }
+.cross { color: var(--red); font-size: 30px; }
+h1 { font: 900 clamp(1.05rem, 3.4vw, 1.65rem) Georgia, serif; letter-spacing: .12em; }
+h1 span { color: var(--dim); font: 700 .59em system-ui, sans-serif; letter-spacing: .14em; }
+#sector, .version, footer { font: .78rem ui-monospace, monospace; color: var(--dim); }
+.frame { position: relative; border: 1px solid #655259; box-shadow: 0 7px 24px #0009; background: #100e12; }
+canvas { display: block; width: 100%; max-height: min(58vh, 550px); object-fit: contain; image-rendering: pixelated; }
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #100a11d9; padding: 8px; overflow: auto; }
+.overlay div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; width: min(420px, 100%); padding: 12px; background: #252027; border: 1px solid #806669; }
+.overlay h2, .overlay output { width: 100%; text-align: center; }
+.command { padding: 8px 0; }
+.controls, .control-group, .abilities, .offers, .fields { display: flex; gap: 7px; }
+.controls { justify-content: space-between; margin-bottom: 7px; }
+.controls button { min-width: 65px; min-height: 50px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.abilities { justify-content: center; padding-bottom: 5px; }
+.abilities button { min-width: 87px; }
+.command-order { min-height: 32px; justify-content: space-between; }
+.command-order p { color: var(--dim); }
+.panel { border: 1px solid var(--edge); background: var(--panel); padding: 10px; }
+.shop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; }
+.shop h2, #deployment h2, .overlay h2 { font: 700 1.1rem Georgia, serif; margin-bottom: 6px; }
+.fields, .offers { flex-wrap: wrap; align-items: end; margin-bottom: 6px; }
+.fields label { display: grid; color: var(--dim); gap: 2px; min-width: 90px; }
+select { width: 100%; }
+#progress, #shopNote, #formationText, #unitAssignment { color: var(--dim); }
+.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 64px)); gap: 4px; margin: 8px 0; }
+.grid button { padding: 5px; }
+.grid button[aria-pressed=true] { border-color: var(--amber); color: var(--amber); }
+footer { margin-top: 8px; }
+#error { color: #ffad95; }
+@media (max-width: 650px) {
+  main { padding-top: 7px; }
+  .shop { grid-template-columns: 1fr; gap: 11px; }
+  .masthead, .system { gap: 5px; }
+  .version { display: none; }
+  h1 span { display: block; }
+  .system button { padding-inline: 8px; }
+  footer span { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  canvas { max-height: 59vh; }
+  .masthead { margin-bottom: 4px; }
+  .controls { margin-bottom: 2px; }
+  .controls button { min-height: 44px; }
+}

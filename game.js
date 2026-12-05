@@ -1,0 +1,802 @@
+'use strict';
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = document.querySelector('canvas');
+  const g = canvas.getContext('2d', { alpha: false });
+  const art = TemplarArt;
+  const combat = TemplarCombat;
+  const world = TemplarWorld;
+  const audio = TemplarAudio;
+  const store = TemplarProfile;
+  const profile = store.load();
+  const floor = 280;
+  const width = canvas.width;
+  const travelEnd = 2450;
+  const active = ['travel', 'combat'];
+  const phases = { travel: 'Avanza hasta el siguiente puesto de defensa', combat: 'Defiende la posición', shop: 'Prepara el escuadrón' };
+  const costs = { shield: 15, drone: 25, air: 40 };
+  const weaponSounds = ['rifle', 'machinegun', 'rocket', 'flame'];
+  const muzzle = [23, 29, 27, 27];
+  const keys = new Map();
+  const pointers = new Map();
+  const particles = [];
+  const s = {};
+  let balanceWarning = '';
+  let lastView = '';
+  let selectedCell = null;
+  let unitSelect = 0;
+  let weaponSelect = 0;
+  let seed = 0;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const clone = object => JSON.parse(JSON.stringify(object));
+  const city = () => Math.floor((s.mission - 1) / 10);
+  const localMission = () => (s.mission - 1) % 10 + 1;
+  const difficulty = () => Math.min(6, 1 + (s.mission - 1) * .044 + (s.wave - 1) * .11);
+  const coinCap = () => 100 + city() * 5 + Math.floor((localMission() - 1) / 3) * 5;
+  const down = action => keys.has(action) || [...pointers.values()].includes(action);
+  const fighting = () => active.includes(s.phase) && !s.paused && s.clear === 0;
+  const waveSize = () => 28 + s.wave * 8 + Math.min(20, city() * 2 + localMission() - 1);
+  const cash = () => { balanceWarning = store.persist(profile) ? '' : 'El navegador no pudo guardar los cambios.'; };
+  const clearInputs = () => { keys.clear(); pointers.clear(); };
+
+  function reset(mission = s.mission ?? profile.unlocked) {
+    clearInputs();
+    particles.length = 0;
+    selectedCell = null;
+    Object.assign(s, {
+      mission, phase: 'shop', paused: false, hp: 100, wave: 1, left: 0,
+      slots: profile.slots.slice(), world: 0, clock: 0, waveTime: 0, clear: 0,
+      coins: 0, earned: 0, payout: 0, shield: 0, powerCooldown: 0,
+      spawn: 0, fired: 0, encounter: 0, invulnerable: 0, grounded: true,
+      player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [],
+      projectiles: [], hostile: [], drops: [], allies: [], banner: 0,
+      notice: '', noticeTime: 0, runSeed: seed, supportHealth: {}
+    });
+    audio.setPaused(false);
+    audio.setAmbience(false);
+    ui();
+  }
+
+  function setPause(value) {
+    s.paused = value;
+    clearInputs();
+    audio.setPaused(value);
+    ui();
+  }
+
+  function say(message) {
+    s.notice = message;
+    s.noticeTime = 3;
+  }
+
+  function clearField() {
+    s.enemies.length = 0;
+    s.projectiles.length = 0;
+    s.hostile.length = 0;
+    s.drops.length = 0;
+    s.clear = 0;
+    s.fired = 0;
+  }
+
+  function startRoad() {
+    clearField();
+    s.phase = 'travel';
+    s.world = 0;
+    s.spawn = 2.8;
+    s.encounter = 0;
+    s.obstacles = Array.from({ length: 20 }, (_, i) => ({
+      x: 180 + i * 112 + Math.floor(Math.random() * 22), type: i % 3 === 0 ? 'spike' : 'step',
+      width: i % 3 === 0 ? 28 : 44, height: i % 3 === 0 ? 17 : 24
+    }));
+    s.player = { x: 100, y: floor, v: 0, dir: 1 };
+    s.grounded = true;
+    s.allies = Array.from({ length: profile.mobile }, (_, i) => ({
+      id: i + 1, x: 100 - 22 * (i + 1), y: floor, v: 0, grounded: true, ready: 0
+    }));
+    audio.setAmbience(true);
+  }
+
+  function cellPos(index) {
+    const row = Math.floor(index / 5);
+    return { x: 57 + (index % 5) * (row ? 41 : 34), y: 242 + row * 28 };
+  }
+
+  function prepareDefense() {
+    clearField();
+    clearInputs();
+    s.phase = 'deploy';
+    s.player = { x: 105, y: floor, v: 0, dir: 1 };
+    s.grounded = true;
+    s.allies.forEach((ally, i) => Object.assign(ally, { x: 105 - 22 * (i + 1), y: floor, v: 0, grounded: true, ready: 0 }));
+    s.slots = store.repairSlots(profile, s.slots);
+    s.supportHealth = Object.fromEntries(s.slots.filter(id => id !== null).map(id => [id, 44]));
+    selectedCell = null;
+    audio.setAmbience(false);
+    audio.play('deploy');
+  }
+
+  const bossMission = () => false;
+
+  function startWave() {
+    s.phase = 'combat';
+    s.left = waveSize() + Number(s.wave === 7 && bossMission());
+    s.waveTime = 0;
+    s.spawn = .9;
+    s.encounter = 0;
+    s.invulnerable = 0;
+    s.allies = s.allies.filter(ally => ally.id < 3);
+    s.slots.forEach((id, i) => {
+      if (id !== null) s.allies.push({ id, ...cellPos(i), ready: 0 });
+    });
+    selectedCell = null;
+    audio.setAmbience(true);
+    audio.play('wave');
+  }
+
+  function finish() {
+    s.phase = 'victory';
+    s.banner = 0;
+    s.payout = s.coins;
+    profile.bank = Math.min(1000000, profile.bank + s.payout);
+    s.coins = 0;
+    if (s.mission === profile.unlocked) {
+      if (s.mission === store.total) profile.complete = true;
+      else profile.unlocked++;
+    }
+    cash();
+    clearInputs();
+    audio.setAmbience(false);
+    audio.play('victory');
+  }
+
+  function damage(amount, source) {
+    if (s.invulnerable > 0 || s.shield > 0) return;
+    s.hp = Math.max(0, s.hp - amount);
+    s.invulnerable = .72;
+    burst(s.player.x, s.player.y - 15, '#e96368', 9);
+    audio.play('hit');
+    if (!s.hp) {
+      s.phase = 'defeat';
+      clearInputs();
+      audio.setAmbience(false);
+      audio.play('defeat');
+    } else if (source) say(source);
+  }
+
+  function burst(x, y, color, count = 6) {
+    const available = Math.min(count, 160 - particles.length);
+    for (let i = 0; i < available; i++) particles.push({
+      x, y, vx: (Math.random() - .5) * 125, vy: -Math.random() * 95,
+      life: .17 + Math.random() * .39, color
+    });
+  }
+
+  function fire(x, y, dir, weapon, target, audible = false) {
+    const fired = combat.fire(s.projectiles, { x, y, dir, weapon, target });
+    if (audible && fired) {
+      burst(x, y, '#ffd18b', 4);
+      audio.play(weaponSounds[weapon]);
+    }
+  }
+
+  function terrain(entity, dt, previousY, x) {
+    entity.v += 880 * dt;
+    const nextY = entity.y + entity.v * dt;
+    let ground = floor;
+    if (s.phase === 'travel' && entity.v >= 0) {
+      for (const o of s.obstacles) {
+        if (o.type === 'spike' || Math.abs(o.x - x) > o.width / 2 + 5) continue;
+        const top = floor - o.height;
+        if (previousY <= top + 2 && nextY >= top) ground = Math.min(ground, top);
+      }
+    }
+    entity.y = Math.min(nextY, ground);
+    if (entity.y === ground) entity.v = 0;
+    return entity.y === ground;
+  }
+
+  function movePlayer(dt) {
+    const p = s.player;
+    const move = Number(down('right')) - Number(down('left'));
+    const previousWorld = s.world;
+    if (move) p.dir = move;
+    if (s.phase === 'travel') {
+      s.world = clamp(s.world + move * 168 * dt, 0, travelEnd);
+      p.x = 100;
+    } else p.x = clamp(p.x + move * 168 * dt, 15, width - 18);
+    const offset = s.world - previousWorld;
+    if (down('jump') && s.grounded) {
+      p.v = -352;
+      audio.play('jump');
+    }
+    s.grounded = terrain(p, dt, p.y, s.world);
+    if (s.phase === 'travel') {
+      for (const o of s.obstacles) {
+        if (o.type === 'spike' && Math.abs(o.x - s.world) < o.width / 2 - 3 && p.y > floor - o.height + 5) damage(11, 'Trampa de pinchos');
+      }
+    }
+    for (const ally of s.allies) {
+      if (ally.id >= 3) continue;
+      const followX = p.x - p.dir * ally.id * 21;
+      ally.x = clamp(ally.x + clamp(followX - ally.x, -240 * dt, 240 * dt), 12, 628);
+      if (p.v < -200 && ally.grounded) ally.v = -342;
+      ally.grounded = terrain(ally, dt, ally.y, s.world + ally.x - p.x);
+    }
+    return offset;
+  }
+
+  function spawnEnemy(dt) {
+    s.spawn -= dt;
+    if (s.spawn > 0) return;
+    if (s.phase === 'travel') {
+      if (s.enemies.length > 4) return;
+      const kind = s.encounter % 3 === 1 ? 'goblin' : 'demon';
+      s.enemies.push(combat.spawn(kind, 612, kind === 'demon' ? floor - 45 : floor, difficulty() * .85, s.encounter));
+      s.encounter++;
+      s.spawn = 3.2 + (s.encounter % 3) * .45;
+      return;
+    }
+    if (!s.left) return;
+    const i = s.encounter++;
+    let kind = ['merc', 'goblin', 'merc', 'pig', 'merc', 'demon', 'merc', 'pig', 'merc', 'goblin', 'merc', 'demon'][i % 12];
+    if (s.wave >= 4 && i % 13 === 9) kind = 'titan';
+    if (s.left === 1 && s.wave === 7 && bossMission()) kind = 'boss';
+    const variant = kind === 'merc' ? Math.floor(i / 2) + city() : i + city();
+    const enemy = combat.spawn(kind, width + 18, kind === 'demon' ? floor - 45 : floor, difficulty(), variant);
+    if (kind === 'boss') say('Jefe de zona en el campo');
+    s.enemies.push(enemy);
+    s.left--;
+    s.spawn = Math.max(.56, 1.07 - s.wave * .042 - city() * .018);
+  }
+
+  function armSquad(dt) {
+    const p = s.player;
+    const current = profile.equipped[0];
+    const weapon = combat.weapons[current];
+    s.fired -= dt;
+    if (down('fire') && s.fired <= 0) {
+      const target = s.enemies.reduce((nearest, e) => {
+        const distance = Math.abs(e.x - p.x);
+        if (e.h <= 0 || e.x >= width || (e.x - p.x) * p.dir <= muzzle[current] || distance >= weapon.range || Math.abs(e.y - p.y) >= 105) return nearest;
+        return !nearest || distance < Math.abs(nearest.x - p.x) ? e : nearest;
+      }, null);
+      fire(p.x + p.dir * muzzle[current], p.y - 18, p.dir, current, target, true);
+      s.fired = weapon.interval;
+    }
+    for (const ally of s.allies) {
+      if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
+      ally.ready -= dt;
+      if (ally.ready > 0) continue;
+      const equipped = profile.equipped[ally.id];
+      const spec = combat.weapons[equipped];
+      const target = s.enemies.reduce((nearest, e) => {
+        if (e.h <= 0 || e.x >= width || Math.hypot(e.x - ally.x, e.y - ally.y) > Math.min(spec.range, 410)) return nearest;
+        return !nearest || Math.abs(e.x - ally.x) < Math.abs(nearest.x - ally.x) ? e : nearest;
+      }, null);
+      if (!target) continue;
+      ally.dir = target.x >= ally.x ? 1 : -1;
+      fire(ally.x + ally.dir * muzzle[equipped], ally.y - 18, ally.dir, equipped, target);
+      ally.ready = spec.interval * (ally.id < 3 ? 2.4 : 2);
+    }
+  }
+
+  function contacts(e, dt) {
+    const p = s.player;
+    const nearX = Math.abs(e.x - p.x);
+    if (e.kind === 'goblin' && nearX < 16 && p.y < e.y - 12 && p.y > e.y - 39 && p.v > 0) {
+      e.h = 0;
+      p.v = -236;
+      return;
+    }
+    const wide = ['titan', 'pig', 'boss'].includes(e.kind);
+    const box = combat.enemyBounds(e);
+    if (p.x + 8 >= box.left && p.x - 8 <= box.right && p.y >= box.top && p.y - 30 <= box.bottom) {
+      if (e.kind === 'goblin') {
+        const lost = s.shield > 0 ? 0 : Math.min(s.coins, 8);
+        s.coins -= lost;
+        e.h = 0;
+        e.stolen = true;
+        if (lost) {
+          say('El duende robó ' + lost + ' monedas');
+          audio.play('steal');
+        }
+      } else damage(e.touchDamage || 9);
+    }
+    if (wide && s.phase === 'combat') {
+      e.supportHit = Math.max(0, (e.supportHit || 0) - dt);
+      if (e.supportHit > 0) return;
+      const ally = s.allies.find(a => a.id >= 3 && s.supportHealth[a.id] > 0 && Math.abs(a.x - e.x) < 31 && Math.abs(a.y - e.y) < 43);
+      if (ally) {
+        s.supportHealth[ally.id] = Math.max(0, s.supportHealth[ally.id] - (e.touchDamage || 9));
+        e.supportHit = .8;
+        burst(ally.x, ally.y - 12, '#a35c65');
+      }
+    }
+  }
+
+  function handleDrops(dt, offset) {
+    for (const drop of s.drops) {
+      drop.x -= offset;
+      drop.age += dt;
+      const p = s.player;
+      const dx = p.x - drop.x;
+      const dy = p.y - 10 - drop.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 45 && distance > 12) {
+        drop.x += dx / distance * 190 * dt;
+        drop.y += dy / distance * 190 * dt;
+      }
+      if (distance < 15) {
+        const gain = Math.min(drop.value, coinCap() - s.earned);
+        s.coins += gain;
+        s.earned += gain;
+        drop.age = 13;
+        if (gain) audio.play('coin');
+      }
+    }
+    s.drops = s.drops.filter(drop => drop.age < 12 && drop.x > -24 && drop.x < 690);
+  }
+
+  function tick(dt) {
+    if (s.paused) return;
+    s.clock += dt;
+    if (s.phase === 'victory') s.banner = Math.min(1, s.banner + dt * .64);
+    if (!active.includes(s.phase)) return;
+    s.noticeTime = Math.max(0, s.noticeTime - dt);
+    s.shield = Math.max(0, s.shield - dt);
+    s.invulnerable = Math.max(0, s.invulnerable - dt);
+    s.powerCooldown = Math.max(0, s.powerCooldown - dt);
+    const offset = movePlayer(dt);
+    if (s.phase === 'defeat') return;
+    if (!s.clear) {
+      if (s.phase === 'combat') s.waveTime += dt;
+      spawnEnemy(dt);
+      armSquad(dt);
+      combat.move(s.projectiles, dt);
+      combat.moveHostile(s.hostile, dt);
+      for (const e of s.enemies) {
+        if (e.h <= 0) continue;
+        combat.updateEnemy(e, dt, { clock: s.clock, wave: s.wave, travel: s.phase === 'travel', player: s.player, hostile: s.hostile, advance: offset / dt });
+      }
+      combat.hit(s.projectiles, s.enemies.filter(e => e.x < width), burst);
+      for (const e of s.enemies) {
+        if (e.h > 0) contacts(e, dt);
+        if (e.h <= 0) {
+          if (!e.stolen && s.earned < coinCap()) s.drops.push({ x: clamp(e.x, 16, 625) + offset, y: floor - 5, age: 0, value: e.kind === 'boss' ? 12 : e.kind === 'titan' ? 7 : 4 });
+          burst(e.x, e.y - 16, '#ceaa7e', 9);
+          audio.play('kill');
+        }
+      }
+      s.enemies = s.enemies.filter(e => e.h > 0 && (s.phase !== 'travel' || e.x > -70));
+      for (const b of s.hostile) {
+        if (!b.dead && b.life > 0 && Math.abs(b.x - s.player.x) < 10 && Math.abs(b.y - (s.player.y - 15)) < 14) {
+          b.dead = true;
+          damage(b.damage);
+        }
+      }
+      s.projectiles = s.projectiles.filter(b => !b.dead);
+      s.hostile = s.hostile.filter(b => !b.dead);
+    }
+    handleDrops(dt, offset);
+    if (s.phase === 'travel' && s.world >= travelEnd) prepareDefense();
+    if (s.phase === 'combat' && !s.left && !s.enemies.length) {
+      s.clear += dt;
+      s.hostile.length = 0;
+      if (s.clear >= 3) {
+        if (s.wave === 7) finish();
+        else {
+          s.wave++;
+          s.hp = Math.min(100, s.hp + 16);
+          startRoad();
+        }
+      }
+    }
+  }
+
+  function power(type) {
+    if (!fighting() || s.coins < costs[type] || s.powerCooldown > 0) return;
+    if (type !== 'shield' && (!s.enemies.length || (type === 'air' && s.phase !== 'combat'))) return;
+    s.coins -= costs[type];
+    s.powerCooldown = 1.6;
+    if (type === 'shield') s.shield = 6;
+    else {
+      for (const e of s.enemies) {
+        e.h -= type === 'drone' ? 4 : 10;
+        burst(e.x, e.y - 18, type === 'drone' ? '#85d4d7' : '#ffc87f', 14);
+      }
+    }
+    say({ shield: 'Escudo activo', drone: 'Ataque de dron ejecutado', air: 'Bombardeo ejecutado' }[type]);
+    audio.play(type);
+  }
+
+  function buy(key, maximum, price) {
+    if (s.phase !== 'shop' || s.paused || profile[key] >= maximum || profile.bank < price) return;
+    profile.bank -= price;
+    profile[key]++;
+    if (key === 'support') {
+      profile.slots = store.repairSlots(profile, profile.slots);
+      s.slots = profile.slots.slice();
+      unitSelect = profile.support + 2;
+    } else unitSelect = profile.mobile;
+    weaponSelect = profile.equipped[unitSelect];
+    cash();
+    ui();
+  }
+
+  function equip() {
+    if (s.phase !== 'shop' || s.paused) return;
+    const spec = combat.weapons[weaponSelect];
+    const inventory = profile.weapons[unitSelect];
+    if (!spec || !inventory) return;
+    if (!inventory.includes(weaponSelect)) {
+      if (profile.bank < spec.price) return;
+      profile.bank -= spec.price;
+      inventory.push(weaponSelect);
+    }
+    profile.equipped[unitSelect] = weaponSelect;
+    cash();
+    ui();
+  }
+
+  function place(index) {
+    if (s.phase !== 'deploy' || s.paused) return;
+    if (selectedCell === null) {
+      if (s.slots[index] !== null) selectedCell = index;
+    } else {
+      [s.slots[index], s.slots[selectedCell]] = [s.slots[selectedCell], s.slots[index]];
+      profile.slots = s.slots.slice();
+      selectedCell = null;
+      cash();
+    }
+    ui();
+  }
+
+  function deploy() {
+    if (s.paused) return;
+    if (s.phase === 'shop') {
+      s.runSeed = seed || Math.floor(Math.random() * 1000000);
+      startRoad();
+    } else if (s.phase === 'deploy') startWave();
+    else if (s.phase === 'victory' && s.mission === store.total) reset(s.mission);
+    else if (s.phase === 'victory') reset(Math.min(s.mission + 1, profile.unlocked));
+    else if (s.phase === 'defeat') reset(s.mission);
+    ui();
+  }
+
+  const unitName = id => id === 0 ? 'Comandante' : id < 3 ? 'Acompañante ' + id : 'Apoyo ' + (id - 2);
+
+  function options(select, choices, value) {
+    const signature = JSON.stringify(choices);
+    if (select.dataset.options !== signature) {
+      const nodes = choices.map(([id, label, disabled]) => {
+        const option = new Option(label, id);
+        option.disabled = Boolean(disabled);
+        return option;
+      });
+      select.replaceChildren(...nodes);
+      select.dataset.options = signature;
+    }
+    select.value = String(value);
+  }
+
+  function ui() {
+    const status = s.noticeTime > 0 ? s.notice :
+      s.phase === 'combat' && s.clear ? 'Horda superada. Recoge las monedas.' :
+      s.phase === 'deploy' ? 'Puesto ' + s.wave + ' de 7' :
+      s.phase === 'victory' ? 'Misión cumplida · ' + s.payout + ' monedas ingresadas' :
+      s.phase === 'defeat' ? 'Escuadrón derrotado' : phases[s.phase];
+    const canFight = fighting();
+    const powerState = Object.keys(costs).map(type => canFight && s.coins >= costs[type] && !s.powerCooldown &&
+      (type === 'shield' || (s.enemies.length > 0 && (type !== 'air' || s.phase === 'combat'))));
+    const signature = JSON.stringify([
+      status, s.phase, s.paused, s.mission, s.slots, selectedCell, profile, unitSelect, weaponSelect,
+      powerState, audio.muted, balanceWarning
+    ]);
+    if (signature === lastView) return;
+    lastView = signature;
+    const inShop = s.phase === 'shop';
+    const inDeploy = s.phase === 'deploy';
+    $('sector').textContent = world.cities[city()].name + ' · MISIÓN ' + String(localMission()).padStart(2, '0') + '/10';
+    $('status').textContent = status || '';
+    $('error').textContent = balanceWarning;
+    $('shop').hidden = !inShop;
+    $('deployment').hidden = !inDeploy;
+    $('controls').hidden = !active.includes(s.phase);
+    $('abilities').hidden = !active.includes(s.phase);
+    $('pauseMenu').hidden = !s.paused;
+    $('pause').setAttribute('aria-pressed', String(s.paused));
+    $('mute').setAttribute('aria-pressed', String(audio.muted));
+    $('mute').textContent = audio.muted ? 'Activar sonido' : 'Silenciar';
+    $('start').hidden = active.includes(s.phase);
+    $('start').disabled = s.paused;
+    $('start').textContent = {
+      shop: 'Iniciar misión', deploy: 'Comenzar horda', defeat: 'Reintentar misión',
+      victory: s.mission === store.total ? 'Volver a campaña' : 'Siguiente misión'
+    }[s.phase] || 'Iniciar misión';
+    Object.keys(costs).forEach((type, i) => { $(type).disabled = !powerState[i]; });
+
+    if (inShop) {
+      options($('city'), world.cities.map((entry, i) => [i, entry.name + (i * 10 + 1 > profile.unlocked ? ' · Bloqueada' : ''), i * 10 + 1 > profile.unlocked]), city());
+      options($('mission'), Array.from({ length: 10 }, (_, i) => {
+        const id = city() * 10 + i + 1;
+        const done = id < profile.unlocked || profile.complete;
+        const locked = id > profile.unlocked;
+        const title = 'Misión ' + (i + 1) + ((i + 1) % 5 === 0 ? ' · Jefe' : '');
+        return [id, title + (done ? ' · Completada' : locked ? ' · Bloqueada' : ''), locked];
+      }), s.mission);
+      $('progress').textContent = (profile.complete ? store.total : profile.unlocked - 1) + '/' + store.total + ' misiones completadas';
+      $('bank').textContent = profile.bank + ' monedas';
+      $('recruit').disabled = profile.mobile === 2 || profile.bank < 30 || s.paused;
+      $('support').disabled = profile.support === 7 || profile.bank < 15 || s.paused;
+      $('shopNote').textContent = profile.mobile + '/2 móviles · ' + profile.support + '/7 apoyos';
+      const units = [0, ...Array.from({ length: profile.mobile }, (_, i) => i + 1),
+        ...Array.from({ length: profile.support }, (_, i) => i + 3)];
+      options($('unit'), units.map(id => [id, unitName(id)]), unitSelect);
+      options($('weapon'), combat.weapons.map((spec, i) => [i, spec.name +
+        (profile.equipped[unitSelect] === i ? ' · Equipada' : profile.weapons[unitSelect].includes(i) ? ' · Comprada' : ' · ' + spec.price)]), weaponSelect);
+      const owns = profile.weapons[unitSelect].includes(weaponSelect);
+      $('equip').textContent = owns ? 'Equipar' : 'Comprar y equipar';
+      $('equip').disabled = s.paused || profile.equipped[unitSelect] === weaponSelect || (!owns && profile.bank < combat.weapons[weaponSelect].price);
+    }
+
+    if (inDeploy) {
+      $('formationText').textContent = profile.support ? 'Toca un soldado y después la casilla de destino.' : 'Compra apoyos en la tienda para ocupar posiciones.';
+      $('unitAssignment').textContent = selectedCell === null ? '' : unitName(s.slots[selectedCell]) + ' seleccionado';
+      for (const [i, button] of [...$('grid').children].entries()) {
+        const id = s.slots[i];
+        const cell = (i < 5 ? 'Fondo ' : 'Frente ') + (i % 5 + 1);
+        button.textContent = id === null ? '·' : 'A' + (id - 2);
+        button.title = id === null ? cell : cell + ' · ' + unitName(id);
+        button.setAttribute('aria-label', button.title);
+        button.setAttribute('aria-pressed', String(i === selectedCell));
+        button.disabled = s.paused || !profile.support;
+      }
+    }
+  }
+
+  function rect(x, y, w, h, color) {
+    g.fillStyle = color;
+    g.fillRect(Math.round(x), Math.round(y), w, h);
+  }
+
+  function label(value, x, y, size = 12, color = '#ffead2', align = 'left') {
+    g.font = 'bold ' + size + 'px monospace';
+    g.textAlign = align;
+    g.fillStyle = color;
+    g.fillText(value, x, y);
+  }
+
+  function polygon(points, color, outline) {
+    g.beginPath();
+    points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+    if (outline) {
+      g.strokeStyle = outline;
+      g.stroke();
+    }
+  }
+
+  function formation() {
+    polygon([[22, 234], [466, 234], [638, 289], [-4, 289]], '#24242adf', '#91745d');
+    for (let i = 0; i < s.slots.length; i++) {
+      const { x, y } = cellPos(i);
+      const middle = i < 5 ? 13 : 16;
+      const full = i < 5 ? 16 : 19;
+      polygon([[x - middle, y - 5], [x + middle, y - 5], [x + full, y + 7], [x - full, y + 7]],
+        selectedCell === i ? '#b58248' : '#373139', s.slots[i] === null ? '#77635a' : '#cda571');
+    }
+    if (s.phase !== 'deploy') return;
+    s.slots.forEach((id, i) => {
+      if (id === null) return;
+      const { x, y } = cellPos(i);
+      art.knight(g, x, y, { clock: s.clock, weapon: profile.equipped[id], variant: id });
+      label('A' + (id - 2), x, y + 13, 9, '#facc8e', 'center');
+    });
+  }
+
+  function draw() {
+    g.imageSmoothingEnabled = false;
+    const defense = ['deploy', 'combat', 'victory'].includes(s.phase);
+    world.background(g, { city: city(), mission: localMission(), wave: s.wave, scroll: s.phase === 'travel' ? s.world : 0, clock: s.clock, defense });
+    if (defense) formation();
+    if (s.phase === 'travel') {
+      for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
+    }
+    for (const drop of s.drops) {
+      const x = drop.x;
+      const y = drop.y + Math.sin(s.clock * 6 + x) * 2;
+      rect(x - 4, y - 5, 8, 10, '#633917');
+      rect(x - 3, y - 4, 6, 8, '#d9943d');
+      rect(x - 1, y - 3, 3, 6, '#ffee99');
+    }
+    const p = s.player;
+    const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
+    for (const ally of s.allies) {
+      if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
+      art.knight(g, ally.x, ally.y, {
+        dir: ally.dir || p.dir, clock: s.clock + ally.id * .11, moving: ally.id < 3 && walking,
+        airborne: ally.id < 3 && !ally.grounded, weapon: profile.equipped[ally.id], variant: ally.id
+      });
+    }
+    for (const e of s.enemies) {
+      art.enemy(g, e, s.clock);
+      if (e.kind === 'boss') {
+        rect(e.x - 26, e.y - 86, 52, 4, '#322430');
+        rect(e.x - 25, e.y - 85, 50 * Math.max(0, e.h) / e.maxHp, 2, '#d27565');
+      }
+    }
+    if (s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
+      art.knight(g, p.x, p.y, { dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: profile.equipped[0] });
+    }
+    if (s.shield > 0) {
+      g.beginPath();
+      g.ellipse(p.x, p.y - 18, 22, 24, 0, 0, Math.PI * 2);
+      g.strokeStyle = '#9bdee5';
+      g.stroke();
+    }
+    if (s.powerCooldown > 0 && s.powerCooldown > 1.18 && s.notice.includes('ejecutado')) {
+      const x = (1.6 - s.powerCooldown) * 1600;
+      polygon([[x - 26, 78], [x + 29, 86], [x - 15, 91], [x - 36, 87]], '#292433', '#e6b781');
+      rect(x - 43, 85, 13, 2, '#eb9466');
+    }
+    combat.draw(g, s.projectiles);
+    combat.drawHostile(g, s.hostile);
+    for (const f of particles) rect(f.x, f.y, 2, 2, f.color);
+
+    if (s.phase !== 'shop') {
+      rect(10, 10, 114, 29, '#14131adc');
+      label('VITALIDAD', 18, 22, 9);
+      rect(18, 28, 98, 5, '#53333b');
+      rect(18, 28, Math.round(.98 * s.hp), 5, '#d25559');
+      rect(230, 10, 180, 29, '#14131adc');
+      label('HORDA ' + s.wave + '/7', 320, 22, 12, '#ffe8d0', 'center');
+      if (s.phase === 'combat') label((s.left + s.enemies.length) + ' ENEMIGOS', 320, 34, 8, '#e1c0ae', 'center');
+      if (s.phase === 'travel') label(Math.min(20, s.obstacles.filter(o => s.world > o.x).length) + '/20 OBSTÁCULOS', 320, 34, 8, '#e1c0ae', 'center');
+      rect(495, 10, 135, 29, '#14131adc');
+      label(s.coins + ' MONEDAS', 621, 22, 12, '#f7c476', 'right');
+      label('CAPTADAS ' + s.earned + '/' + coinCap(), 621, 34, 8, '#e1c0ae', 'right');
+    }
+    if (s.phase === 'victory') {
+      rect(125, 68, 390, 137, '#18131ce8');
+      label('MISIÓN CUMPLIDA', 320, 98, 23, '#f6d5aa', 'center');
+      label('+' + s.payout + ' MONEDAS AL TESORO', 320, 119, 11, '#f7c476', 'center');
+      art.flag(g, 307, 271, s.banner);
+      if (s.mission % 10 === 0) label(s.mission === 100 ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
+    } else if (s.phase === 'defeat') {
+      rect(145, 117, 350, 78, '#241822e8');
+      label('ESCUADRÓN DERROTADO', 320, 154, 19, '#ffa18c', 'center');
+      label('REAGRÚPATE EN EL PUESTO DE MANDO', 320, 175, 9, '#ffe6d0', 'center');
+    }
+  }
+
+  for (let i = 0; i < store.cells; i++) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.dataset.cell = String(i);
+    tile.onclick = () => place(i);
+    $('grid').append(tile);
+  }
+  $('formationReset').onclick = () => {
+    if (s.phase !== 'deploy' || s.paused) return;
+    s.slots = store.repairSlots(profile, []);
+    profile.slots = s.slots.slice();
+    selectedCell = null;
+    cash();
+    ui();
+  };
+  $('start').onclick = deploy;
+  $('pause').onclick = () => setPause(!s.paused);
+  $('resume').onclick = () => setPause(false);
+  $('restart').onclick = () => reset();
+  $('return').onclick = () => reset(profile.unlocked);
+  $('recruit').onclick = () => buy('mobile', 2, 30);
+  $('support').onclick = () => buy('support', 7, 15);
+  $('equip').onclick = equip;
+  $('mute').onclick = () => { audio.setMuted(!audio.muted); ui(); };
+  $('testaudio').onclick = async () => { $('audioStatus').textContent = await audio.test(); };
+  $('city').onchange = () => {
+    const first = Number($('city').value) * 10 + 1;
+    if (first <= profile.unlocked) reset(Math.min(first + 9, profile.unlocked));
+  };
+  $('mission').onchange = () => {
+    const requested = Number($('mission').value);
+    if (requested >= 1 && requested <= profile.unlocked) reset(requested);
+  };
+  $('unit').onchange = () => {
+    unitSelect = Number($('unit').value);
+    weaponSelect = profile.equipped[unitSelect];
+    ui();
+  };
+  $('weapon').onchange = () => { weaponSelect = Number($('weapon').value); ui(); };
+  Object.keys(costs).forEach(type => { $(type).onclick = () => power(type); });
+
+  for (const control of document.querySelectorAll('[data-k]')) {
+    control.addEventListener('pointerdown', event => {
+      if (!active.includes(s.phase) || s.paused) return;
+      pointers.set(event.pointerId, control.dataset.k);
+      try { control.setPointerCapture(event.pointerId); } catch {}
+    });
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      control.addEventListener(name, event => pointers.delete(event.pointerId));
+    }
+  }
+
+  const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ' ': 'fire', a: 'left', d: 'right', w: 'jump' };
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.repeat) setPause(!s.paused);
+    const action = map[event.key];
+    if (action && active.includes(s.phase) && !s.paused) {
+      event.preventDefault();
+      keys.set(action, event.key);
+    }
+  });
+  window.addEventListener('keyup', event => {
+    const action = map[event.key];
+    if (keys.get(action) === event.key) keys.delete(action);
+  });
+  for (const event of ['pointerup', 'click', 'keydown']) {
+    document.addEventListener(event, () => { void audio.unlock(); }, { passive: true });
+  }
+  window.addEventListener('blur', () => {
+    clearInputs();
+    if (active.includes(s.phase)) setPause(true);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearInputs();
+      if (active.includes(s.phase)) setPause(true);
+    }
+  });
+
+  function advance(dt) {
+    tick(dt);
+    if (!s.paused) {
+      for (const f of particles) {
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.vy += 190 * dt;
+        f.life -= dt;
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        if (particles[i].life <= 0) particles.splice(i, 1);
+      }
+    }
+  }
+
+  if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('qa') === '1') {
+    window.templarQA = {
+      state: () => clone(s), stateView: () => s, profile: () => clone(profile),
+      setSeed: value => { seed = Number(value) || 0; },
+      advance(seconds) {
+        for (let frame = 0; frame < Math.ceil(seconds * 60); frame++) advance(1 / 60);
+        draw();
+        ui();
+      }
+    };
+  }
+  reset();
+  let last = performance.now();
+  let lag = 0;
+  let uiTime = 0;
+  function loop(now) {
+    const elapsed = clamp((now - last) / 1000, 0, .08);
+    last = now;
+    lag += elapsed;
+    while (lag >= 1 / 60) {
+      advance(1 / 60);
+      lag -= 1 / 60;
+    }
+    draw();
+    uiTime += elapsed;
+    if (uiTime >= .1) {
+      ui();
+      uiTime = 0;
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();

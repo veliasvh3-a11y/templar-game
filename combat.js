@@ -1,0 +1,308 @@
+/* Projectile simulation and enemy attacks for the canvas game. */
+window.TemplarCombat = (() => {
+  const weapons = [
+    { name: 'Fusil', price: 0, interval: 0.18, range: 440, speed: 470, damage: 1, color: '#ffdb83' },
+    { name: 'Ametralladora', price: 28, interval: 0.09, range: 520, speed: 520, damage: 0.72, color: '#fff0b0' },
+    { name: 'Bazuca', price: 42, interval: 0.74, range: 530, speed: 300, damage: 5, color: '#ffa454' },
+    { name: 'Lanzallamas', price: 36, interval: 0.10, range: 150, speed: 330, damage: 0.75, color: '#ff7749' }
+  ];
+
+  const bestiary = {
+    merc:   { hp: 2, width: 22, height: 33, speed: 43, touchDamage: 7 },
+    goblin: { hp: 1, width: 22, height: 24, speed: 112, touchDamage: 0 },
+    pig:    { hp: 6, width: 67, height: 33, speed: 60, touchDamage: 17 },
+    demon:  { hp: 3, width: 27, height: 30, speed: 72, touchDamage: 9 },
+    titan:  { hp: 13, width: 46, height: 69, speed: 30, touchDamage: 22 },
+    boss:   { hp: 68, width: 58, height: 78, speed: 25, touchDamage: 25 }
+  };
+
+  function enemyBounds(e) {
+    const spec = bestiary[e.kind] || bestiary.merc;
+    const center = e.kind === 'pig' ? e.x + (e.dir || -1) * 5 : e.x;
+    return {
+      left: center - spec.width / 2,
+      right: center + spec.width / 2,
+      top: e.y - spec.height,
+      bottom: e.y
+    };
+  }
+
+  function fire(projectiles, { x, y, dir = 1, weapon = 0, target }) {
+    const spec = weapons[weapon] || weapons[0];
+    const bounds = target && enemyBounds(target);
+    const dx = target ? target.x - x : dir;
+    const dy = target ? (bounds.top + bounds.bottom) / 2 - y : 0;
+    const distance = Math.hypot(dx, dy);
+    if (!distance || (target && distance > spec.range)) return false;
+
+    const angle = Math.atan2(dy, dx);
+    const spread = weapon === 3 ? [-0.16, 0, 0.16] : [0];
+    for (const offset of spread) {
+      projectiles.push({
+        x, y, oldX: x, oldY: y, weapon, color: spec.color,
+        vx: Math.cos(angle + offset) * spec.speed,
+        vy: Math.sin(angle + offset) * spec.speed,
+        damage: spec.damage,
+        life: spec.range / spec.speed,
+        initialLife: spec.range / spec.speed
+      });
+    }
+    return true;
+  }
+
+  function move(projectiles, dt) {
+    for (const bullet of projectiles) {
+      if (bullet.dead) continue;
+      const step = Math.min(dt, bullet.life);
+      bullet.oldX = bullet.x;
+      bullet.oldY = bullet.y;
+      bullet.x += bullet.vx * step;
+      bullet.y += bullet.vy * step;
+      bullet.life -= dt;
+      if (bullet.life <= 0 || bullet.x < -26 || bullet.x > 676 || bullet.y < -36 || bullet.y > 394) {
+        bullet.dead = true;
+        bullet.finalSweep = true;
+      }
+    }
+  }
+
+  function hitEntry(bullet, bounds, radius) {
+    const dx = bullet.x - bullet.oldX;
+    const dy = bullet.y - bullet.oldY;
+    let near = 0;
+    let far = 1;
+
+    const left = bounds.left - radius;
+    const right = bounds.right + radius;
+    const top = bounds.top - radius;
+    const bottom = bounds.bottom + radius;
+
+    if (dx) {
+      const firstX = (left - bullet.oldX) / dx;
+      const secondX = (right - bullet.oldX) / dx;
+      near = Math.max(near, Math.min(firstX, secondX));
+      far = Math.min(far, Math.max(firstX, secondX));
+    } else if (bullet.oldX < left || bullet.oldX > right) {
+      return Infinity;
+    }
+    if (dy) {
+      const firstY = (top - bullet.oldY) / dy;
+      const secondY = (bottom - bullet.oldY) / dy;
+      near = Math.max(near, Math.min(firstY, secondY));
+      far = Math.min(far, Math.max(firstY, secondY));
+    } else if (bullet.oldY < top || bullet.oldY > bottom) {
+      return Infinity;
+    }
+    return near <= far ? near : Infinity;
+  }
+
+  function hit(projectiles, enemies, burst) {
+    if (!projectiles.length || !enemies.length) return;
+    const hitboxes = enemies.map(enemyBounds);
+    for (const bullet of projectiles) {
+      if (bullet.dead && !bullet.finalSweep) continue;
+      bullet.finalSweep = false;
+      const radius = bullet.weapon === 3 ? 5 : 2;
+      let first = Infinity;
+      let target;
+      for (let i = 0; i < enemies.length; i++) {
+        const enemy = enemies[i];
+        if (enemy.h <= 0) continue;
+        const entry = hitEntry(bullet, hitboxes[i], radius);
+        if (entry < first) {
+          first = entry;
+          target = enemy;
+        }
+      }
+      if (!target) continue;
+
+      bullet.dead = true;
+      target.h -= bullet.damage;
+      target.flash = 0.12;
+      const x = bullet.oldX + first * (bullet.x - bullet.oldX);
+      const y = bullet.oldY + first * (bullet.y - bullet.oldY);
+      if (bullet.weapon === 2) {
+        for (let i = 0; i < enemies.length; i++) {
+          const nearby = enemies[i];
+          if (nearby === target || nearby.h <= 0) continue;
+          const { left, right, top, bottom } = hitboxes[i];
+          const dx = Math.max(left - x, 0, x - right);
+          const dy = Math.max(top - y, 0, y - bottom);
+          if (dx * dx + dy * dy > 1600) continue;
+          nearby.h -= 2.5;
+          nearby.flash = 0.12;
+        }
+        if (burst) burst(x, y, '#ffab53', 18);
+      } else if (burst) {
+        burst(x, y, bullet.color, bullet.weapon === 3 ? 2 : 4);
+      }
+    }
+  }
+
+  function draw(g, projectiles) {
+    for (const bullet of projectiles) {
+      if (bullet.dead) continue;
+      const x = Math.round(bullet.x);
+      const y = Math.round(bullet.y);
+      if (bullet.weapon === 2) {
+        g.fillStyle = '#584448';
+        g.fillRect(x - Math.sign(bullet.vx) * 8 - 3, y - 2, 6, 5);
+        g.fillStyle = '#f88245';
+        g.fillRect(x - Math.sign(bullet.vx) * 5 - 2, y - 1, 5, 3);
+        g.fillStyle = '#d9c3aa';
+        g.fillRect(x - 3, y - 2, 7, 4);
+      } else if (bullet.weapon === 3) {
+        const size = Math.round(3 + 9 * (1 - bullet.life / bullet.initialLife));
+        g.fillStyle = bullet.life < 0.17 ? '#a84a40' : '#f77138';
+        g.fillRect(x - size / 2, y - size / 2, size, size);
+        g.fillStyle = '#f5bc63';
+        g.fillRect(x - 1, y - 1, 3, 3);
+      } else {
+        g.fillStyle = bullet.color;
+        g.fillRect(x - 2, y - 1, bullet.weapon === 1 ? 7 : 5, 2);
+      }
+    }
+  }
+
+  function spawn(kind, x, y, difficulty = 1, variant = 0) {
+    const spec = bestiary[kind] || bestiary.merc;
+    const rank = Math.min(1, Math.max(0, (difficulty - 1) / 5));
+    const maxHp = Math.round(spec.hp * (1 + rank * 0.4));
+    return {
+      kind, variant, x, y, baseY: y, h: maxHp, maxHp, dir: -1,
+      age: 0, flash: 0, hit: 0, speed: spec.speed * (1 + rank * 0.24),
+      touchDamage: Math.round(spec.touchDamage * (1 + rank * 0.35)),
+      attackTimer: 0.85 + Math.abs(x % 13) / 12,
+      attackPhase: 'patrol', charge: 0, phaseTimer: 0,
+      aggression: rank, attackCount: 0
+    };
+  }
+
+  function hostileShot(hostile, enemy, player, { speed, damage, color, size, y, angles = [0] }) {
+    const x = enemy.x + enemy.dir * 15;
+    const angle = Math.atan2(player.y - 16 - y, player.x - x);
+    for (const offset of angles) {
+      hostile.push({
+        x, y, oldX: x, oldY: y, damage, color, size, life: 4,
+        vx: Math.cos(angle + offset) * speed,
+        vy: Math.sin(angle + offset) * speed
+      });
+    }
+  }
+
+  function updatePig(e, dt, player, distance, travel) {
+    if (e.attackPhase === 'warning') {
+      e.charge = 1 - e.phaseTimer / 0.52;
+      if (e.phaseTimer <= 0) {
+        e.attackPhase = 'charge';
+        e.phaseTimer = 0.77;
+        e.charge = 1;
+      }
+    } else if (e.attackPhase === 'charge') {
+      e.x += e.dir * (232 + 58 * e.aggression) * dt;
+      if (e.phaseTimer <= 0) {
+        e.attackPhase = 'recover';
+        e.phaseTimer = 0.72;
+        e.charge = 0;
+      }
+    } else if (e.attackPhase === 'recover') {
+      if (e.phaseTimer <= 0) e.attackPhase = 'patrol';
+    } else if (distance < 220 && distance > 36 && e.attackTimer <= 0) {
+      e.dir = Math.sign(player.x - e.x) || e.dir;
+      e.attackPhase = 'warning';
+      e.phaseTimer = 0.52;
+      e.attackTimer = 2.25;
+      e.charge = 0.01;
+    } else if (distance > 16) {
+      if (!travel) e.dir = Math.sign(player.x - e.x) || e.dir;
+      e.x += e.dir * e.speed * dt;
+    }
+  }
+
+  function updateRanged(e, hostile, player, distance, travel) {
+    const type = e.kind;
+    const attackRange = { merc: 330, demon: 365, titan: 360, boss: 520 }[type];
+    const warning = type === 'boss' ? 0.55 : type === 'merc' ? 0.30 : 0.45;
+    if (e.attackPhase === 'warning') {
+      e.charge = Math.max(0, 1 - e.phaseTimer / warning);
+      if (e.phaseTimer > 0) return;
+      e.attackPhase = 'recover';
+      e.charge = 0;
+      e.phaseTimer = 0.22;
+      e.attackCount++;
+      const damage = Math.round(1 + e.aggression * 2);
+      if (type === 'merc') {
+        hostileShot(hostile, e, player, { y: e.y - 18, speed: 205, damage: 4 + damage, color: '#ff986f', size: 2 });
+        e.attackTimer = 2.55 - e.aggression * 0.44;
+      } else if (type === 'demon') {
+        hostileShot(hostile, e, player, { y: e.y - 8, speed: 148, damage: 5 + damage, color: '#ce91ff', size: 4 });
+        e.attackTimer = (travel ? 2.25 : 2.65) - e.aggression * 0.4;
+      } else if (type === 'titan') {
+        hostileShot(hostile, e, player, { y: e.y - 31, speed: 156, damage: 5 + damage, color: '#94bdff', size: 4, angles: [-0.18, 0.18] });
+        e.attackTimer = 2.9 - e.aggression * 0.42;
+      } else {
+        const angles = e.attackCount % 2 ? [-0.32, 0, 0.32] : [-0.40, -0.14, 0.14, 0.40];
+        hostileShot(hostile, e, player, { y: e.y - 37, speed: 170, damage: 7 + damage, color: '#ffd280', size: 5, angles });
+        e.attackTimer = 2.65 - e.aggression * 0.40;
+      }
+    } else if (e.attackPhase === 'recover') {
+      if (e.phaseTimer <= 0) e.attackPhase = 'patrol';
+    } else if (distance < attackRange && distance > 36 && e.attackTimer <= 0) {
+      e.attackPhase = 'warning';
+      e.phaseTimer = warning;
+      e.charge = 0.01;
+    }
+  }
+
+  function updateEnemy(e, dt, { player, hostile, travel = false, advance = 0 }) {
+    e.age += dt;
+    e.flash = Math.max(0, e.flash - dt);
+    e.attackTimer -= dt;
+    e.phaseTimer -= dt;
+    const distance = Math.abs(e.x - player.x);
+    if (travel) e.x -= advance * dt * 0.45;
+    if (e.kind === 'pig') {
+      updatePig(e, dt, player, distance, travel);
+    } else {
+      e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
+      if (e.kind === 'demon') e.y = e.baseY + Math.sin(e.age * 4.1 + (Number(e.variant) || 0)) * 20;
+      const stopAt = e.kind === 'boss' ? 120 : e.kind === 'merc' ? 105 : 14;
+      if (travel || (distance > stopAt && e.attackPhase !== 'warning')) {
+        e.x += e.dir * e.speed * dt;
+      }
+      if (e.kind !== 'goblin') updateRanged(e, hostile, player, distance, travel);
+    }
+    if (!travel) e.x = Math.max(0, Math.min(660, e.x));
+  }
+
+  function moveHostile(hostile, dt) {
+    for (const bullet of hostile) {
+      if (bullet.dead) continue;
+      bullet.oldX = bullet.x;
+      bullet.oldY = bullet.y;
+      bullet.x += bullet.vx * dt;
+      bullet.y += bullet.vy * dt;
+      bullet.life -= dt;
+      if (bullet.life <= 0 || bullet.x < -30 || bullet.x > 675 || bullet.y < -40 || bullet.y > 400) {
+        bullet.dead = true;
+      }
+    }
+  }
+
+  function drawHostile(g, hostile) {
+    for (const bullet of hostile) {
+      if (bullet.dead) continue;
+      const x = Math.round(bullet.x);
+      const y = Math.round(bullet.y);
+      const r = bullet.size;
+      g.fillStyle = '#312939';
+      g.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2);
+      g.fillStyle = bullet.color;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+      g.fillStyle = '#fff3d4';
+      g.fillRect(x - 1, y - 1, 2, 2);
+    }
+  }
+
+  return { weapons, fire, move, hit, draw, spawn, updateEnemy, enemyBounds, moveHostile, drawHostile };
+})();
