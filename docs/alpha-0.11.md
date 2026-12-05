@@ -20,9 +20,10 @@ La primera misión ofrece 420 enemigos de defensa repartidos entre siete hordas.
 | --- | --- |
 | Base 0.6 | El archivo publicado coincidía byte por byte con el commit 166d4be. Se reprodujeron el arranque táctil, la compra y recarga, el tono de audio, la pausa y el inicio de la primera defensa. |
 | Versiones intermedias | Arranque desde tienda hasta recorrido comprobado con un toque en WebKit emulando iPad. |
-| Misión completa | Nueva York 1 se completó con 7 recorridos y 7 hordas mediante entradas reales y reloj acelerado. La prueba independiente en Chromium terminó con 45 de salud y 100 monedas, desbloqueó la misión 2 y confirmó el guardado tras recargar. |
+| Misión completa | Nueva York 1 se completó con 7 recorridos y 7 hordas mediante entradas del navegador y simulación acelerada. La prueba reproducible terminó en Chromium y WebKit con 65 de salud y 85 monedas ingresadas tras usar un escudo. Otra partida independiente en Chromium terminó con 45 de salud y 100 monedas. Las partidas desbloquearon la misión 2 y confirmaron el guardado tras recargar. |
 | Campaña | Se verificó la geometría de 700 recorridos en WebKit. El caso preparado de Constantinopla 100 ejercitó la aparición del jefe, el lábaro y la progresión final en los dos motores. |
 | Entrada y audio | Toque, pausa, compras, formación y Web Audio probados en los dos motores. El gesto simultáneo de movimiento y salto se verificó con el protocolo táctil de Chromium. |
+| Tiempo de cuadro | Se recogieron 60 intervalos de animación por motor. En una medición secuencial de referencia, Chromium obtuvo 16,7 ms de mediana y WebKit 43 ms. El resultado depende del entorno Linux sin interfaz y no estima el ritmo de un iPad físico. |
 | Revisión visual | Capturas de tienda, tramo lateral, despliegue, defensa y victoria en perfiles de iPad horizontales, más revisión de la interfaz vertical y de los diez paisajes. |
 
 ## Incidencias resueltas

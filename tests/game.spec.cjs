@@ -160,6 +160,9 @@ test('tiempo de cuadro visible en recorrido', async ({page, browserName}, testIn
 });
 
 test('trampas, duendes, monedas y proyectiles usan colisiones reales', async ({page}) => {
+  const time = new Date('2026-01-01T00:00:00Z');
+  await page.clock.install({time});
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
   await openGame(page);
   await tap(page, 'start');
   await page.evaluate(() => {
