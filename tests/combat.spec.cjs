@@ -70,3 +70,46 @@ test('los cerdos anuncian su embestida y los enemigos a distancia disparan', asy
     expect(shots, kind).toBeGreaterThan(0);
   }
 });
+
+test('los mercenarios veteranos tienen alcances y defensas tácticas diferentes', async ({page}) => {
+  const result = await page.evaluate(() => {
+    const { fire, move, hit, spawn, updateEnemy } = window.TemplarCombat;
+    const veteran = variant => spawn('merc', 350, 280, 2, variant);
+    const raider = veteran(1);
+    const sniper = veteran(3);
+    const guard = veteran(4);
+    const player = {x: 150, y: 280};
+    raider.attackTimer = sniper.attackTimer = 0;
+    const hostile = [];
+    updateEnemy(raider, 1 / 60, {player, hostile});
+    updateEnemy(sniper, 1 / 60, {player, hostile});
+    const intent = sniper.intentAngle;
+    player.y = 170;
+    for (let frame = 0; frame < 60 && hostile.length === 0; frame++) {
+      updateEnemy(sniper, 1 / 60, {player, hostile});
+    }
+    const hitGuard = (dir, phase) => {
+      guard.h = guard.maxHp;
+      guard.attackPhase = phase;
+      const bullets = [];
+      fire(bullets, {x: dir > 0 ? 315 : 385, y: 266, dir});
+      move(bullets, 0.10);
+      hit(bullets, [guard]);
+      return Math.round((guard.maxHp - guard.h) * 100) / 100;
+    };
+    return {
+      beginner: spawn('merc', 350, 280, 1.66, 3).role,
+      roles: [raider.role, sniper.role, guard.role],
+      raiderApproached: raider.x < 350 && raider.attackPhase === 'patrol',
+      lockedAim: Math.abs(Math.atan2(hostile[0].vy, hostile[0].vx) - intent) < 0.01,
+      guardDamage: [hitGuard(1, 'patrol'), hitGuard(-1, 'patrol'), hitGuard(1, 'recover')]
+    };
+  });
+  expect(result).toEqual({
+    beginner: 'rifle',
+    roles: ['raider', 'sharpshooter', 'guard'],
+    raiderApproached: true,
+    lockedAim: true,
+    guardDamage: [0.6, 1, 1]
+  });
+});

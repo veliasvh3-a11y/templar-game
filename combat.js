@@ -16,6 +16,15 @@ window.TemplarCombat = (() => {
     boss:   { hp: 68, width: 58, height: 78, speed: 25, touchDamage: 25 }
   };
 
+  const mercRoles = ['rifle', 'raider', 'rifle', 'sharpshooter', 'guard', 'raider', 'rifle', 'rifle'];
+
+  const mercTactics = {
+    rifle: { stop: 105, range: 330, warning: 0.30 },
+    raider: { stop: 65, range: 170, warning: 0.38 },
+    sharpshooter: { stop: 205, range: 390, warning: 0.75 },
+    guard: { stop: 92, range: 240, warning: 0.48 }
+  };
+
   function enemyBounds(e) {
     const spec = bestiary[e.kind] || bestiary.merc;
     const center = e.kind === 'pig' ? e.x + (e.dir || -1) * 5 : e.x;
@@ -117,7 +126,9 @@ window.TemplarCombat = (() => {
       if (!target) continue;
 
       bullet.dead = true;
-      target.h -= bullet.damage;
+      const blocked = target.role === 'guard' && target.attackPhase === 'patrol'
+        && bullet.weapon < 2 && bullet.vx * target.dir < 0;
+      target.h -= bullet.damage * (blocked ? 0.60 : 1);
       target.flash = 0.12;
       const x = bullet.oldX + first * (bullet.x - bullet.oldX);
       const y = bullet.oldY + first * (bullet.y - bullet.oldY);
@@ -134,7 +145,7 @@ window.TemplarCombat = (() => {
         }
         if (burst) burst(x, y, '#ffab53', 18);
       } else if (burst) {
-        burst(x, y, bullet.color, bullet.weapon === 3 ? 2 : 4);
+        burst(x, y, blocked ? '#92d5e0' : bullet.color, bullet.weapon === 3 ? 2 : 4);
       }
     }
   }
@@ -168,9 +179,13 @@ window.TemplarCombat = (() => {
     const spec = bestiary[kind] || bestiary.merc;
     const rank = Math.min(1, Math.max(0, (difficulty - 1) / 5));
     const maxHp = Math.round(spec.hp * (1 + rank * 0.4));
+    const role = kind === 'merc'
+      ? difficulty < 1.7 ? 'rifle' : mercRoles[Math.abs(Number(variant) || 0) % mercRoles.length] || 'rifle'
+      : kind;
+    const movement = role === 'raider' ? 1.45 : role === 'guard' ? 0.86 : 1;
     return {
-      kind, variant, x, y, baseY: y, h: maxHp, maxHp, dir: -1,
-      age: 0, flash: 0, hit: 0, speed: spec.speed * (1 + rank * 0.24),
+      kind, variant, role, x, y, baseY: y, h: maxHp, maxHp, dir: -1,
+      age: 0, flash: 0, hit: 0, speed: spec.speed * (1 + rank * 0.24) * movement,
       touchDamage: Math.round(spec.touchDamage * (1 + rank * 0.35)),
       attackTimer: 0.85 + Math.abs(x % 13) / 12,
       attackPhase: 'patrol', charge: 0, phaseTimer: 0,
@@ -178,9 +193,11 @@ window.TemplarCombat = (() => {
     };
   }
 
-  function hostileShot(hostile, enemy, player, { speed, damage, color, size, y, angles = [0] }) {
+  const aim = (e, player, y) => Math.atan2(player.y - 16 - y, player.x - (e.x + e.dir * 15));
+
+  function hostileShot(hostile, enemy, player, { speed, damage, color, size, y, angles = [0], aimAngle }) {
     const x = enemy.x + enemy.dir * 15;
-    const angle = Math.atan2(player.y - 16 - y, player.x - x);
+    const angle = aimAngle ?? aim(enemy, player, y);
     for (const offset of angles) {
       hostile.push({
         x, y, oldX: x, oldY: y, damage, color, size, life: 4,
@@ -219,10 +236,29 @@ window.TemplarCombat = (() => {
     }
   }
 
+  function fireMercenary(e, hostile, player, damage) {
+    const y = e.y - 18;
+    switch (e.role) {
+      case 'raider':
+        hostileShot(hostile, e, player, { y, speed: 184, damage: 2 + damage, color: '#ffc478', size: 2, angles: [-0.12, 0.12] });
+        return 2.45;
+      case 'sharpshooter':
+        hostileShot(hostile, e, player, { y, speed: 285, damage: 5 + damage, color: '#ffac85', size: 2, aimAngle: e.intentAngle });
+        return 3.30;
+      case 'guard':
+        hostileShot(hostile, e, player, { y, speed: 178, damage: 3 + damage, color: '#92d5e0', size: 3 });
+        return 2.70;
+      default:
+        hostileShot(hostile, e, player, { y, speed: 205, damage: 4 + damage, color: '#ff986f', size: 2 });
+        return 2.55;
+    }
+  }
+
   function updateRanged(e, hostile, player, distance, travel) {
     const type = e.kind;
-    const attackRange = { merc: 330, demon: 365, titan: 360, boss: 520 }[type];
-    const warning = type === 'boss' ? 0.55 : type === 'merc' ? 0.30 : 0.45;
+    const tactic = mercTactics[e.role] || mercTactics.rifle;
+    const attackRange = type === 'merc' ? tactic.range : { demon: 365, titan: 360, boss: 520 }[type];
+    const warning = type === 'boss' ? 0.55 : type === 'merc' ? tactic.warning : 0.45;
     if (e.attackPhase === 'warning') {
       e.charge = Math.max(0, 1 - e.phaseTimer / warning);
       if (e.phaseTimer > 0) return;
@@ -232,8 +268,8 @@ window.TemplarCombat = (() => {
       e.attackCount++;
       const damage = Math.round(1 + e.aggression * 2);
       if (type === 'merc') {
-        hostileShot(hostile, e, player, { y: e.y - 18, speed: 205, damage: 4 + damage, color: '#ff986f', size: 2 });
-        e.attackTimer = 2.55 - e.aggression * 0.44;
+        e.attackTimer = fireMercenary(e, hostile, player, damage) - e.aggression * 0.44;
+        e.intentAngle = null;
       } else if (type === 'demon') {
         hostileShot(hostile, e, player, { y: e.y - 8, speed: 148, damage: 5 + damage, color: '#ce91ff', size: 4 });
         e.attackTimer = (travel ? 2.25 : 2.65) - e.aggression * 0.4;
@@ -251,7 +287,22 @@ window.TemplarCombat = (() => {
       e.attackPhase = 'warning';
       e.phaseTimer = warning;
       e.charge = 0.01;
+      if (e.role === 'sharpshooter') e.intentAngle = aim(e, player, e.y - 18);
     }
+  }
+
+  function drawIntent(g, e) {
+    if (e.role !== 'sharpshooter' || e.attackPhase !== 'warning' || !Number.isFinite(e.intentAngle)) return;
+    const x = e.x + e.dir * 15;
+    const y = e.y - 18;
+    g.save();
+    g.beginPath();
+    g.setLineDash([6, 4]);
+    g.strokeStyle = e.charge > .75 ? '#ffc49e' : '#e57567';
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(e.intentAngle) * 650, y + Math.sin(e.intentAngle) * 650);
+    g.stroke();
+    g.restore();
   }
 
   function updateEnemy(e, dt, { player, hostile, travel = false, advance = 0 }) {
@@ -264,9 +315,9 @@ window.TemplarCombat = (() => {
     if (e.kind === 'pig') {
       updatePig(e, dt, player, distance, travel);
     } else {
-      e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
+      if (e.role !== 'sharpshooter' || e.attackPhase !== 'warning') e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
       if (e.kind === 'demon') e.y = e.baseY + Math.sin(e.age * 4.1 + (Number(e.variant) || 0)) * 20;
-      const stopAt = e.kind === 'boss' ? 120 : e.kind === 'merc' ? 105 : 14;
+      const stopAt = e.kind === 'boss' ? 120 : e.kind === 'merc' ? (mercTactics[e.role] || mercTactics.rifle).stop : 14;
       if (travel || (distance > stopAt && e.attackPhase !== 'warning')) {
         e.x += e.dir * e.speed * dt;
       }
@@ -304,5 +355,5 @@ window.TemplarCombat = (() => {
     }
   }
 
-  return { weapons, fire, move, hit, draw, spawn, updateEnemy, enemyBounds, moveHostile, drawHostile };
+  return { weapons, fire, move, hit, draw, spawn, updateEnemy, enemyBounds, moveHostile, drawHostile, drawIntent };
 })();

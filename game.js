@@ -243,7 +243,8 @@
     if (s.wave >= 4 && i % 13 === 9) kind = 'titan';
     if (s.left === 1 && s.wave === 7 && bossMission()) kind = 'boss';
     const variant = kind === 'merc' ? Math.floor(i / 2) + city() : i + city();
-    const enemy = combat.spawn(kind, width + 18, kind === 'demon' ? floor - 45 : floor, difficulty(), variant);
+    const context = { city: city(), mission: localMission(), wave: s.wave };
+    const enemy = combat.spawn(kind, width + 18, kind === 'demon' ? floor - 45 : floor, difficulty(), variant, context);
     if (kind === 'boss') say('Jefe de zona en el campo');
     s.enemies.push(enemy);
     s.left--;
@@ -632,6 +633,7 @@
         airborne: ally.id < 3 && !ally.grounded, weapon: profile.equipped[ally.id], variant: ally.id
       });
     }
+    for (const e of s.enemies) combat.drawIntent(g, e);
     for (const e of s.enemies) {
       art.enemy(g, e, s.clock);
       if (e.kind === 'boss') {
