@@ -505,6 +505,13 @@
     $('status').textContent = status || '';
     $('error').textContent = balanceWarning;
     $('shop').hidden = !inShop;
+    $('briefing').hidden = !inShop;
+    if (inShop) {
+      const brief = world.briefing(city(), localMission());
+      for (const [id, field] of [['Title', 'title'], ['District', 'district'], ['Objective', 'objective'], ['Route', 'route'], ['Approach', 'approach']]) {
+        $('briefing' + id).textContent = brief[field];
+      }
+    }
     $('deployment').hidden = !inDeploy;
     $('controls').hidden = !active.includes(s.phase);
     $('abilities').hidden = !active.includes(s.phase);

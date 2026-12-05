@@ -17,7 +17,7 @@
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.11</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.12</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="640" height="360" aria-label="Vista del juego">El juego requiere un navegador compatible con Canvas.</canvas>
@@ -55,6 +55,14 @@
         <div class="fields"><label>Soldado<select id="unit"></select></label><label>Arma<select id="weapon"></select></label><button id="equip" type="button"></button></div>
         <p id="shopNote" role="status"></p>
       </div>
+    </section>
+    <section id="briefing" class="panel briefing" aria-labelledby="briefingTitle">
+      <div><h2 id="briefingTitle"></h2><p id="briefingDistrict"></p></div>
+      <dl>
+        <div><dt>Objetivo</dt><dd id="briefingObjective"></dd></div>
+        <div><dt>Recorrido</dt><dd id="briefingRoute"></dd></div>
+        <div><dt>Consejo táctico</dt><dd id="briefingApproach"></dd></div>
+      </dl>
     </section>
     <footer><span>Teclado: ← → · ↑ para saltar · espacio para disparar · Esc para pausar</span><p id="error" role="alert"></p></footer>
   </main>

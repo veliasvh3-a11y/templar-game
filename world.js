@@ -14,6 +14,154 @@ window.TemplarWorld = (() => {
     { name: 'Constantinopla', district: 'Cuerno de Oro', sky: ['#27202c', '#6f534d', '#d2a06c'], far: '#775b57', middle: '#594541', near: '#3e3336', trim: '#826b5b', light: '#efb46f', moon: '#ffcb8b', motif: 'dome' },
   ];
 
+  const operations = [
+    [
+      ['Primer relevo', 'Battery Park', 'crossings'],
+      ['Sombras de Broadway', 'Distrito Financiero', 'streets'],
+      ['La línea del Hudson', 'Tribeca', 'docks'],
+      ['A través del hierro', 'SoHo', 'roofs'],
+      ['El asedio del puente', 'Puente de Brooklyn', 'walls'],
+      ['Señales en la niebla', 'Chinatown', 'crossings'],
+      ['La calle de las puertas', 'Lower East Side', 'streets'],
+      ['Vigía del East River', 'Two Bridges', 'docks'],
+      ['Luces sobre la avenida', 'Midtown', 'roofs'],
+      ['La última torre', 'Manhattan', 'walls'],
+    ],
+    [
+      ['La primera dársena', 'Puerto de Ceuta', 'docks'],
+      ['El paso de la explanada', 'La Puntilla', 'streets'],
+      ['Tras la cortina de sal', 'Playa de la Ribera', 'crossings'],
+      ['Piedra bajo vigilancia', 'Foso Real', 'walls'],
+      ['El guardián del foso', 'Murallas Reales', 'walls'],
+      ['Los tejados del istmo', 'Almina', 'roofs'],
+      ['Balizas del estrecho', 'Monte Hacho', 'crossings'],
+      ['El borde del puerto', 'Dársena de Poniente', 'docks'],
+      ['La sombra de la fortaleza', 'Recinto del Hacho', 'roofs'],
+      ['La llave del estrecho', 'Puerta Califal', 'walls'],
+    ],
+    [
+      ['Entrada de levante', 'Barceloneta', 'docks'],
+      ['La ronda de los arcos', 'El Born', 'streets'],
+      ['Patios en penumbra', 'Barri Gòtic', 'crossings'],
+      ['Azoteas del ensanche', 'Eixample', 'roofs'],
+      ['La bestia de la plaza', 'Plaça de Catalunya', 'walls'],
+      ['El relevo de la rambla', 'El Raval', 'streets'],
+      ['Pasarelas del litoral', 'Poblenou', 'docks'],
+      ['El mosaico de la colina', 'Gràcia', 'crossings'],
+      ['Las cúpulas del sur', 'Montjuïc', 'roofs'],
+      ['La puerta del castillo', 'Castell de Montjuïc', 'walls'],
+    ],
+    [
+      ['El muelle sin campanas', 'Southwark', 'docks'],
+      ['Callejones del mercado', 'Borough', 'streets'],
+      ['Bajo los viaductos', 'Waterloo', 'crossings'],
+      ['El reloj de la ribera', 'Westminster', 'roofs'],
+      ['La vigilia del puente', 'Westminster Bridge', 'walls'],
+      ['Cruce de las linternas', 'Whitehall', 'streets'],
+      ['La columna del Támesis', 'Embankment', 'docks'],
+      ['Los arcos del norte', 'Covent Garden', 'crossings'],
+      ['Por encima de la niebla', 'City de Londres', 'roofs'],
+      ['La última almena', 'Torre de Londres', 'walls'],
+    ],
+    [
+      ['Las primeras esclusas', 'Gas Street Basin', 'docks'],
+      ['Un paso entre ladrillos', 'Jewellery Quarter', 'streets'],
+      ['Relevo en los talleres', 'Digbeth', 'crossings'],
+      ['Humo sobre los almacenes', 'Eastside', 'roofs'],
+      ['El guardián de la fundición', 'Aston', 'walls'],
+      ['El patio de máquinas', 'Nechells', 'streets'],
+      ['La vuelta del canal', 'Brindleyplace', 'docks'],
+      ['Los raíles dormidos', 'Curzon Street', 'crossings'],
+      ['Cenizas en la estación', 'New Street', 'roofs'],
+      ['La última esclusa', 'Canales de Brindley', 'walls'],
+    ],
+    [
+      ['La orilla de los faroles', 'Ribera del Sena', 'docks'],
+      ['Las galerías vacías', 'Les Halles', 'streets'],
+      ['Bloqueo de los puentes', 'Île de la Cité', 'crossings'],
+      ['Plomo sobre las mansardas', 'Le Marais', 'roofs'],
+      ['El guardián de la isla', 'Île Saint-Louis', 'walls'],
+      ['El cruce de los libreros', 'Barrio Latino', 'streets'],
+      ['Reflejos del canal', 'Canal Saint-Martin', 'docks'],
+      ['Las escaleras del alba', 'Montmartre', 'crossings'],
+      ['Al filo del campanario', 'Butte Montmartre', 'roofs'],
+      ['El arco al amanecer', 'Place de l’Étoile', 'walls'],
+    ],
+    [
+      ['El faro entre velas', 'Vieux-Port', 'docks'],
+      ['La escalera del casco viejo', 'Le Panier', 'streets'],
+      ['Piedra y marea', 'Fort Saint-Jean', 'crossings'],
+      ['Tejados sobre el puerto', 'La Joliette', 'roofs'],
+      ['El guardián de la bocana', 'Fort Saint-Nicolas', 'walls'],
+      ['La plaza de las persianas', 'Noailles', 'streets'],
+      ['La grúa inmóvil', 'Les Docks', 'docks'],
+      ['Puentes del bulevar', 'La Canebière', 'crossings'],
+      ['En la cresta del viento', 'La Garde', 'roofs'],
+      ['El último faro', 'Palais du Pharo', 'walls'],
+    ],
+    [
+      ['La ribera partida', 'Ribera del Spree', 'docks'],
+      ['Adoquines y raíles', 'Friedrichstraße', 'streets'],
+      ['El cruce de columnas', 'Isla de los Museos', 'crossings'],
+      ['La luz del este', 'Alexanderplatz', 'roofs'],
+      ['El asedio de la plaza', 'Gendarmenmarkt', 'walls'],
+      ['Paso entre patios', 'Mitte', 'streets'],
+      ['La curva del Spree', 'Oberbaumbrücke', 'docks'],
+      ['Sendas del jardín', 'Tiergarten', 'crossings'],
+      ['Sobre los almacenes del río', 'Kreuzberg', 'roofs'],
+      ['La puerta de piedra', 'Puerta de Brandeburgo', 'walls'],
+    ],
+    [
+      ['El agua bajo los arcos', 'Navigli', 'docks'],
+      ['Piedra entre escaparates', 'Porta Ticinese', 'streets'],
+      ['La ronda de las galerías', 'Piazza dei Mercanti', 'crossings'],
+      ['Las agujas de mármol', 'Piazza del Duomo', 'roofs'],
+      ['El guardián de la galería', 'Galleria Vittorio Emanuele II', 'walls'],
+      ['El pasaje de los talleres', 'Brera', 'streets'],
+      ['La dársena sitiada', 'Darsena', 'docks'],
+      ['El patio de las columnas', 'Cortile della Rocchetta', 'crossings'],
+      ['Las cornisas de poniente', 'Parco Sempione', 'roofs'],
+      ['El último arco de Milán', 'Castello Sforzesco', 'walls'],
+    ],
+    [
+      ['Las boyas del amanecer', 'Cuerno de Oro', 'docks'],
+      ['El callejón de los faroles', 'Balat', 'streets'],
+      ['Pasarelas del Bósforo', 'Galata', 'crossings'],
+      ['Las cúpulas de la colina', 'Süleymaniye', 'roofs'],
+      ['La sombra de la cisterna', 'Sultanahmet', 'walls'],
+      ['El relevo de los patios', 'Fatih', 'streets'],
+      ['La ribera bajo asedio', 'Eminönü', 'docks'],
+      ['Los arcos del agua', 'Acueducto de Valente', 'crossings'],
+      ['Torres sobre la niebla', 'Zeyrek', 'roofs'],
+      ['La última cruzada', 'Murallas de Teodosio', 'walls'],
+    ],
+  ];
+
+  const routes = {
+    crossings: { name: 'Cruces escalonados', tip: 'Usa los escalones para medir el salto hacia cada pasarela.' },
+    streets: { name: 'Calles y patios', tip: 'Aprovecha los descansos entre barreras para reaccionar a los enemigos.' },
+    docks: { name: 'Muelles', tip: 'Usa las plataformas anchas para preparar el salto de salida.' },
+    roofs: { name: 'Azoteas', tip: 'Encadena superficies a distintas alturas y vigila a los voladores.' },
+    walls: { name: 'Barricadas', tip: 'Espera un hueco libre antes de encadenar saltos entre trampas.' },
+  };
+
+  function operation(cityIndex, missionNumber) {
+    return operations[cityIndex]?.[missionNumber - 1] ?? operations[0][0];
+  }
+
+  function briefing(cityIndex, missionNumber) {
+    const [title, district, routeId] = operation(cityIndex, missionNumber);
+    let objective = 'Alcanza los puestos de defensa, resiste siete hordas e iza el lábaro.';
+    if (missionNumber === 5) objective = 'Completa siete defensas y derrota al jefe en la última.';
+    if (missionNumber === 10) {
+      objective = cityIndex === cities.length - 1
+        ? 'Derrota al último jefe tras siete defensas e iza el lábaro para cerrar la campaña.'
+        : 'Derrota al jefe en la séptima defensa y abre la ruta a la siguiente ciudad.';
+    }
+    const route = routes[routeId];
+    return { title, district, objective, route: route.name, approach: route.tip };
+  }
+
   const WIDTH = 640;
   const TILE = 1280;
   const STREET = 280;
@@ -495,5 +643,5 @@ window.TemplarWorld = (() => {
     }
   }
 
-  return { cities, background, obstacles, drawObstacle };
+  return { cities, briefing, background, obstacles, drawObstacle };
 })();
