@@ -92,6 +92,7 @@
     s.allies = Array.from({ length: profile.mobile }, (_, i) => ({
       id: i + 1, x: 100 - 22 * (i + 1), y: floor, v: 0, grounded: true, ready: 0
     }));
+    audio.setScene(city(), 'travel');
     audio.setAmbience(true);
   }
 
@@ -128,6 +129,7 @@
       if (id !== null) s.allies.push({ id, ...cellPos(i), ready: 0 });
     });
     selectedCell = null;
+    audio.setScene(city(), 'combat');
     audio.setAmbience(true);
     audio.play('wave');
   }
@@ -245,7 +247,10 @@
     const variant = kind === 'merc' ? Math.floor(i / 2) + city() : i + city();
     const context = { city: city(), mission: localMission(), wave: s.wave };
     const enemy = combat.spawn(kind, width + 18, kind === 'demon' ? floor - 45 : floor, difficulty(), variant, context);
-    if (kind === 'boss') say(enemy.title || 'Jefe de zona en el campo');
+    if (kind === 'boss') {
+      say(enemy.title || 'Jefe de zona en el campo');
+      audio.play('boss');
+    }
     s.enemies.push(enemy);
     s.left--;
     s.spawn = Math.max(.56, 1.07 - s.wave * .042 - city() * .018);
@@ -358,7 +363,9 @@
       combat.moveHostile(s.hostile, dt);
       for (const e of s.enemies) {
         if (e.h <= 0) continue;
+        const attackBefore = e.attackPhase;
         combat.updateEnemy(e, dt, { clock: s.clock, wave: s.wave, travel: s.phase === 'travel', player: s.player, hostile: s.hostile, advance: offset / dt });
+        if (e.kind === 'boss' && e.attackPhase === 'warning' && attackBefore !== 'warning') audio.play('warning');
       }
       combat.hit(s.projectiles, s.enemies.filter(e => e.x < width), burst);
       for (const e of s.enemies) {

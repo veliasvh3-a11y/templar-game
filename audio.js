@@ -2,19 +2,48 @@
   'use strict';
 
   const muteKey = 'templar.audio.muted';
+  const volumeKey = 'templar.audio.volume';
+  const ambienceKey = 'templar.audio.ambience';
   const masterVolume = 0.62;
   const lastPlayed = new Map();
+  const lastCaption = new Map();
+  const cueListeners = new Set();
+  const captions = {
+    rifle: 'Disparo de fusil', machinegun: 'Ráfaga de ametralladora',
+    rocket: 'Lanzamiento de cohete', flame: 'Lanzallamas', hit: 'Impacto',
+    kill: 'Enemigo abatido', hurt: 'Tu escuadrón recibe daño',
+    coin: 'Moneda recogida', steal: 'Monedas robadas', jump: 'Salto',
+    shield: 'Escudo activado', drone: 'Dron en aproximación',
+    air: 'Apoyo aéreo', deploy: 'Puesto de defensa', wave: 'Llega una horda',
+    victory: 'Misión cumplida', defeat: 'Escuadrón derrotado',
+    warning: 'Ataque enemigo inminente', boss: 'Entra el jefe', checkpoint: 'Punto de control guardado'
+  };
+  const sceneTones = [55, 62, 49, 52, 58, 65, 46, 61, 43, 41];
   let context;
   let master;
   let effects;
+  let environment;
   let noise;
   let atmosphere;
   let muted = false;
   let paused = false;
   let ambience = false;
+  let ambienceEnabled = true;
+  let volume = 1;
+  let city = 0;
+  let scene = 'travel';
+
+  const clampVolume = value => Math.max(0, Math.min(1, value));
+
+  function remember(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* Optional storage. */ }
+  }
 
   try {
     muted = localStorage.getItem(muteKey) === '1';
+    ambienceEnabled = localStorage.getItem(ambienceKey) !== '0';
+    const stored = localStorage.getItem(volumeKey);
+    if (stored !== null && Number.isFinite(Number(stored))) volume = clampVolume(Number(stored));
   } catch {
     // Sound still works in private browsing and embedded contexts.
   }
@@ -68,19 +97,22 @@
 
   const cues = {
     rifle() {
-      grit(0.1, 0.32, 3800, 360);
-      tone(166, 52, 0.1, 0.11);
+      grit(0.087, 0.29, 4100, 330);
+      tone(190, 62, 0.073, 0.10);
+      grit(0.031, 0.059, 3400, 1700, 'bandpass', 0.068);
     },
     machinegun() {
-      grit(0.057, 0.22, 3000, 430);
-      tone(124, 54, 0.065, 0.082);
+      grit(0.048, 0.22, 3000, 430);
+      tone(124, 54, 0.056, 0.081, 'square');
     },
     rocket() {
-      grit(0.32, 0.27, 1700, 80);
-      tone(180, 39, 0.28, 0.19, 'sawtooth');
+      grit(0.34, 0.24, 2000, 180);
+      tone(180, 39, 0.28, 0.17, 'sawtooth');
+      tone(440, 770, 0.19, 0.055, 'sine', 0.12);
     },
     flame() {
-      grit(0.19, 0.17, 1000, 540, 'bandpass');
+      grit(0.19, 0.17, 1100, 410, 'bandpass');
+      tone(87, 52, 0.15, 0.045, 'triangle');
     },
     hit() {
       grit(0.06, 0.095, 3300, 260, 'bandpass');
@@ -93,7 +125,9 @@
       tone(176, 75, 0.14, 0.18, 'sawtooth');
     },
     coin() {
-      chime([659, 1047], 0.13, 0.17, 'sine');
+      tone(784, 798, 0.12, 0.11, 'triangle');
+      tone(1175, 1167, 0.19, 0.12, 'sine', 0.065);
+      tone(2349, 2310, 0.12, 0.028, 'sine', 0.065);
     },
     steal() {
       chime([494, 349, 262], 0.14, 0.12, 'triangle');
@@ -126,46 +160,93 @@
     },
     defeat() {
       chime([311, 277, 196, 130], 0.29, 0.15, 'triangle');
+    },
+    warning() {
+      tone(456, 393, 0.11, 0.10, 'triangle');
+      tone(588, 481, 0.13, 0.07, 'triangle', 0.11);
+    },
+    boss() {
+      grit(0.40, 0.19, 420, 105);
+      tone(146, 55, 0.46, 0.14, 'triangle');
+      tone(110, 82, 0.38, 0.09, 'sine', 0.13);
+    },
+    checkpoint() {
+      chime([392, 523, 784], 0.2, 0.12, 'sine');
     }
   };
 
-  function syncAmbience() {
-    const shouldPlay = context && context.state === 'running' && ambience && !paused && !muted;
-    if (shouldPlay && !atmosphere) {
-      const source = context.createBufferSource();
-      const filter = context.createBiquadFilter();
-      const envelope = context.createGain();
-      const now = context.currentTime;
-      source.buffer = noise;
-      source.loop = true;
-      filter.type = 'lowpass';
-      filter.frequency.value = 140;
-      envelope.gain.setValueAtTime(0, now);
-      envelope.gain.linearRampToValueAtTime(0.13, now + 0.8);
-      source.connect(filter);
-      filter.connect(envelope);
-      envelope.connect(effects);
-      source.onended = () => {
-        source.disconnect();
-        filter.disconnect();
-        envelope.disconnect();
-      };
-      source.start(now);
-      atmosphere = { source, envelope };
-    } else if (!shouldPlay && atmosphere) {
-      const { source, envelope } = atmosphere;
-      const now = context.currentTime;
-      atmosphere = null;
-      envelope.gain.cancelScheduledValues(now);
-      envelope.gain.setTargetAtTime(0, now, 0.04);
-      source.stop(now + 0.22);
+  function soundscape(key) {
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const level = context.createGain();
+    const low = context.createOscillator();
+    const harmony = context.createOscillator();
+    const now = context.currentTime;
+    const battle = scene === 'combat';
+    const root = sceneTones[city];
+    source.buffer = noise;
+    source.loop = true;
+    filter.type = 'lowpass';
+    filter.frequency.value = (battle ? 250 : 145) + city * 9;
+    low.type = 'sine';
+    low.frequency.value = root;
+    harmony.type = 'sine';
+    harmony.frequency.value = root * (battle ? 1.497 : 2.003);
+    const notes = context.createGain();
+    notes.gain.value = battle ? 0.095 : 0.065;
+    low.connect(notes);
+    harmony.connect(notes);
+    notes.connect(level);
+    source.connect(filter);
+    filter.connect(level);
+    level.connect(environment);
+    level.gain.setValueAtTime(0, now);
+    level.gain.linearRampToValueAtTime(battle ? 0.15 : 0.12, now + 0.64);
+    source.start(now, city * 0.073);
+    low.start(now);
+    harmony.start(now);
+    source.onended = () => {
+      source.disconnect();
+      filter.disconnect();
+      low.disconnect();
+      harmony.disconnect();
+      notes.disconnect();
+      level.disconnect();
+    };
+    return { key, source, low, harmony, level };
+  }
+
+  function stopSoundscape(layers) {
+    const now = context.currentTime;
+    const gain = layers.level.gain;
+    if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(now);
+    else {
+      const current = gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(current, now);
     }
+    gain.setTargetAtTime(0, now, 0.055);
+    // Stop the noise last because its callback disconnects every node.
+    layers.low.stop(now + 0.26);
+    layers.harmony.stop(now + 0.26);
+    layers.source.stop(now + 0.27);
+  }
+
+  function syncAmbience() {
+    const shouldPlay = context && context.state === 'running' && ambience && ambienceEnabled && !paused && !muted && volume > 0;
+    const wanted = shouldPlay ? city + ':' + scene : null;
+    if (atmosphere?.key === wanted) return;
+    if (atmosphere) {
+      stopSoundscape(atmosphere);
+      atmosphere = null;
+    }
+    if (wanted) atmosphere = soundscape(wanted);
   }
 
   function syncLevels() {
     if (!context) return;
     const now = context.currentTime;
-    master.gain.setTargetAtTime(muted ? 0 : masterVolume, now, 0.025);
+    master.gain.setTargetAtTime(muted ? 0 : masterVolume * volume, now, 0.025);
     effects.gain.setTargetAtTime(paused ? 0 : 1, now, 0.025);
     syncAmbience();
   }
@@ -175,6 +256,7 @@
     if (!Audio) return false;
     const candidate = new Audio();
     const bus = candidate.createGain();
+    const ambienceBus = candidate.createGain();
     const compressor = candidate.createDynamicsCompressor();
     const output = candidate.createGain();
     const buffer = candidate.createBuffer(1, candidate.sampleRate, candidate.sampleRate);
@@ -182,14 +264,16 @@
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
     compressor.threshold.value = -17;
     compressor.ratio.value = 4;
-    output.gain.value = muted ? 0 : masterVolume;
+    output.gain.value = muted ? 0 : masterVolume * volume;
     bus.gain.value = paused ? 0 : 1;
     bus.connect(compressor);
+    ambienceBus.connect(compressor);
     compressor.connect(output);
     output.connect(candidate.destination);
     context = candidate;
     master = output;
     effects = bus;
+    environment = ambienceBus;
     noise = buffer;
     context.addEventListener('statechange', syncLevels);
     return true;
@@ -198,7 +282,17 @@
   async function unlock() {
     try {
       if (!context && !createContext()) return false;
-      if (context.state !== 'running') await context.resume();
+      if (context.state !== 'running') {
+        // Resume is invoked synchronously in the gesture handler for iOS Safari.
+        // Some blocking policies keep the promise pending until another gesture.
+        let timeout;
+        const resume = context.resume();
+        try {
+          await Promise.race([resume, new Promise(resolve => { timeout = setTimeout(resolve, 600); })]);
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
       syncLevels();
       return context.state === 'running';
     } catch {
@@ -208,27 +302,70 @@
 
   function status() {
     if (muted) return 'Audio silenciado';
+    if (volume === 0) return 'Volumen en cero';
     if (context && context.state === 'running') return 'Audio activo';
     if (!(window.AudioContext || window.webkitAudioContext)) return 'Audio no disponible';
     return 'Toca para activar el audio';
   }
 
+  function cueLabel(event) {
+    return Object.prototype.hasOwnProperty.call(captions, event) ? captions[event] : '';
+  }
+
+  function publishCue(event) {
+    if (!cueListeners.size) return;
+    const now = performance.now();
+    const interval = event === 'rifle' || event === 'machinegun' || event === 'flame' ? 1000 : 250;
+    if (now - (lastCaption.get(event) ?? -Infinity) < interval) return;
+    lastCaption.set(event, now);
+    const label = cueLabel(event);
+    if (label) {
+      for (const listener of cueListeners) listener({ event, label });
+    }
+  }
+
   window.TemplarAudio = {
     unlock,
     play(event) {
-      if (!context || context.state !== 'running' || muted || paused || !Object.prototype.hasOwnProperty.call(cues, event)) return;
+      if (paused || !Object.prototype.hasOwnProperty.call(cues, event)) return;
+      publishCue(event);
+      if (!context || context.state !== 'running' || muted || volume === 0) return;
       const now = context.currentTime;
-      if (now - (lastPlayed.get(event) ?? -Infinity) < 0.055) return;
+      const interval = event === 'warning' ? 0.25 : event === 'kill' ? 0.09 : 0.055;
+      if (now - (lastPlayed.get(event) ?? -Infinity) < interval) return;
       lastPlayed.set(event, now);
       cues[event]();
     },
+    onCue(listener) {
+      if (typeof listener !== 'function') return () => {};
+      cueListeners.add(listener);
+      return () => cueListeners.delete(listener);
+    },
+    cueLabel,
     setMuted(value) {
       muted = Boolean(value);
-      try { localStorage.setItem(muteKey, muted ? '1' : '0'); } catch { /* Optional storage. */ }
+      remember(muteKey, muted ? '1' : '0');
       syncLevels();
     },
     get muted() {
       return muted;
+    },
+    setVolume(value) {
+      if (!Number.isFinite(value)) return;
+      volume = clampVolume(value);
+      remember(volumeKey, String(volume));
+      syncLevels();
+    },
+    get volume() {
+      return volume;
+    },
+    setAmbienceEnabled(value) {
+      ambienceEnabled = Boolean(value);
+      remember(ambienceKey, ambienceEnabled ? '1' : '0');
+      syncAmbience();
+    },
+    get ambienceEnabled() {
+      return ambienceEnabled;
     },
     setPaused(value) {
       if (paused === Boolean(value)) return;
@@ -240,10 +377,18 @@
       ambience = Boolean(value);
       syncAmbience();
     },
+    setScene(index, state) {
+      const nextCity = Number.isInteger(index) && index >= 0 && index < sceneTones.length ? index : 0;
+      const nextScene = state === 'combat' ? 'combat' : 'travel';
+      if (nextCity === city && nextScene === scene) return;
+      city = nextCity;
+      scene = nextScene;
+      syncAmbience();
+    },
     status,
     async test() {
       const active = await unlock();
-      if (!active || muted) return status();
+      if (!active || muted || volume === 0) return status();
       chime([440, 554, 660], 0.24, 0.16, 'sine', master);
       return 'Audio activo · tono enviado';
     }
