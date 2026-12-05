@@ -523,7 +523,7 @@
         const title = 'Misión ' + (i + 1) + ((i + 1) % 5 === 0 ? ' · Jefe' : '');
         return [id, title + (done ? ' · Completada' : locked ? ' · Bloqueada' : ''), locked];
       }), s.mission);
-      $('progress').textContent = (profile.complete ? store.total : profile.unlocked - 1) + '/' + store.total + ' misiones completadas';
+      $('progress').textContent = (profile.complete ? 100 : profile.unlocked - 1) + '/100 misiones completadas';
       $('bank').textContent = profile.bank + ' monedas';
       $('recruit').disabled = profile.mobile === 2 || profile.bank < 30 || s.paused;
       $('support').disabled = profile.support === 7 || profile.bank < 15 || s.paused;
