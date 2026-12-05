@@ -86,10 +86,7 @@
     s.world = 0;
     s.spawn = 2.8;
     s.encounter = 0;
-    s.obstacles = Array.from({ length: 20 }, (_, i) => ({
-      x: 180 + i * 112 + Math.floor(Math.random() * 22), type: i % 3 === 0 ? 'spike' : 'step',
-      width: i % 3 === 0 ? 28 : 44, height: i % 3 === 0 ? 17 : 24
-    }));
+    s.obstacles = world.obstacles(city(), localMission(), s.wave, s.runSeed);
     s.player = { x: 100, y: floor, v: 0, dir: 1 };
     s.grounded = true;
     s.allies = Array.from({ length: profile.mobile }, (_, i) => ({
@@ -117,7 +114,7 @@
     audio.play('deploy');
   }
 
-  const bossMission = () => false;
+  const bossMission = () => localMission() % 5 === 0;
 
   function startWave() {
     s.phase = 'combat';

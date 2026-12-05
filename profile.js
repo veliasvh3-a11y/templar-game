@@ -3,7 +3,7 @@
 const TemplarProfile = (() => {
   const key = 'templar-save-v1';
   const cells = 10;
-  const total = 1;
+  const total = 10;
   const owned = Array.from({ length: 10 }, (_, i) => i);
   const number = (value, min, max, fallback = min) =>
     Number.isInteger(value) ? Math.min(max, Math.max(min, value)) : fallback;
