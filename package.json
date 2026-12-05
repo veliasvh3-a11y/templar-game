@@ -1,0 +1,13 @@
+{
+  "name": "templar-the-last-crusade",
+  "version": "0.11.0-alpha",
+  "private": true,
+  "scripts": {
+    "test": "playwright test --config tests/playwright.config.cjs",
+    "test:chromium": "npm test -- --project chromium",
+    "test:webkit": "npm test -- --project webkit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
+}

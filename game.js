@@ -52,7 +52,7 @@
       spawn: 0, fired: 0, encounter: 0, invulnerable: 0, grounded: true,
       player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [],
       projectiles: [], hostile: [], drops: [], allies: [], banner: 0,
-      notice: '', noticeTime: 0, runSeed: seed, supportHealth: {}
+      notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {}
     });
     audio.setPaused(false);
     audio.setAmbience(false);
@@ -133,6 +133,8 @@
   }
 
   function finish() {
+    clearField();
+    s.noticeTime = 0;
     s.phase = 'victory';
     s.banner = 0;
     s.payout = s.coins;
@@ -379,8 +381,11 @@
     handleDrops(dt, offset);
     if (s.phase === 'travel' && s.world >= travelEnd) prepareDefense();
     if (s.phase === 'combat' && !s.left && !s.enemies.length) {
+      if (!s.clear) {
+        s.projectiles.length = 0;
+        s.hostile.length = 0;
+      }
       s.clear += dt;
-      s.hostile.length = 0;
       if (s.clear >= 3) {
         if (s.wave === 7) finish();
         else {
@@ -397,8 +402,9 @@
     if (type !== 'shield' && (!s.enemies.length || (type === 'air' && s.phase !== 'combat'))) return;
     s.coins -= costs[type];
     s.powerCooldown = 1.6;
-    if (type === 'shield') s.shield = 6;
+    if (type === 'shield') { s.shield = 6; s.effect = null; }
     else {
+      s.effect = type;
       for (const e of s.enemies) {
         e.h -= type === 'drone' ? 4 : 10;
         burst(e.x, e.y - 18, type === 'drone' ? '#85d4d7' : '#ffc87f', 14);
@@ -479,7 +485,7 @@
   }
 
   function ui() {
-    const status = s.noticeTime > 0 ? s.notice :
+    const status = active.includes(s.phase) && s.noticeTime > 0 ? s.notice :
       s.phase === 'combat' && s.clear ? 'Horda superada. Recoge las monedas.' :
       s.phase === 'deploy' ? 'Puesto ' + s.wave + ' de 7' :
       s.phase === 'victory' ? 'Misión cumplida · ' + s.payout + ' monedas ingresadas' :
@@ -635,10 +641,18 @@
       g.strokeStyle = '#9bdee5';
       g.stroke();
     }
-    if (s.powerCooldown > 0 && s.powerCooldown > 1.18 && s.notice.includes('ejecutado')) {
+    if (s.powerCooldown > 1.18 && s.effect === 'air') {
       const x = (1.6 - s.powerCooldown) * 1600;
       polygon([[x - 26, 78], [x + 29, 86], [x - 15, 91], [x - 36, 87]], '#292433', '#e6b781');
       rect(x - 43, 85, 13, 2, '#eb9466');
+    } else if (s.powerCooldown > .7 && s.effect === 'drone') {
+      const x = 145 + (1.6 - s.powerCooldown) * 260;
+      const y = 110 + Math.sin(s.clock * 11) * 3;
+      rect(x - 16, y, 32, 3, '#202732');
+      rect(x - 6, y - 3, 12, 9, '#657d85');
+      rect(x - 19, y - 4, 10, 2, '#b8d5d3');
+      rect(x + 9, y - 4, 10, 2, '#b8d5d3');
+      rect(x - 2, y + 3, 4, 2, '#aaffef');
     }
     combat.draw(g, s.projectiles);
     combat.drawHostile(g, s.hostile);

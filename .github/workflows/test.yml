@@ -1,0 +1,31 @@
+name: Pruebas de navegador
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'develop/**', 'alpha/**']
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.project }}
+      - run: npm test -- --project ${{ matrix.project }}
+        env:
+          TEMPLAR_TEST_OUTPUT: ${{ runner.temp }}/templar-playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: templar-${{ matrix.project }}
+          path: ${{ runner.temp }}/templar-playwright
+          if-no-files-found: ignore
