@@ -245,7 +245,7 @@
     const variant = kind === 'merc' ? Math.floor(i / 2) + city() : i + city();
     const context = { city: city(), mission: localMission(), wave: s.wave };
     const enemy = combat.spawn(kind, width + 18, kind === 'demon' ? floor - 45 : floor, difficulty(), variant, context);
-    if (kind === 'boss') say('Jefe de zona en el campo');
+    if (kind === 'boss') say(enemy.title || 'Jefe de zona en el campo');
     s.enemies.push(enemy);
     s.left--;
     s.spawn = Math.max(.56, 1.07 - s.wave * .042 - city() * .018);
@@ -637,6 +637,8 @@
     for (const e of s.enemies) {
       art.enemy(g, e, s.clock);
       if (e.kind === 'boss') {
+        const nameX = clamp(e.x, 100, width - 100);
+        label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), nameX, e.y - 94, 10, '#ffd89f', 'center');
         rect(e.x - 26, e.y - 86, 52, 4, '#322430');
         rect(e.x - 25, e.y - 85, 50 * Math.max(0, e.h) / e.maxHp, 2, '#d27565');
       }

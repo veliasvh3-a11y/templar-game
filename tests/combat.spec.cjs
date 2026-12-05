@@ -113,3 +113,41 @@ test('los mercenarios veteranos tienen alcances y defensas tácticas diferentes'
     guardDamage: [0.6, 1, 1]
   });
 });
+
+test('cada familia de jefes fija un ataque anunciado y lo intensifica en la segunda fase', async ({page}) => {
+  const result = await page.evaluate(() => {
+    const { spawn, updateEnemy } = window.TemplarCombat;
+    const player = {x: 155, y: 280};
+    function attack(city, weakened) {
+      const boss = spawn('boss', 350, 280, 2, 0, {city, mission: 10, wave: 7});
+      if (weakened) boss.h = 1;
+      boss.attackTimer = 0;
+      const hostile = [];
+      const phases = [];
+      let warning;
+      for (let frame = 0; frame < 135 && !hostile.length; frame++) {
+        updateEnemy(boss, 1 / 60, {player, hostile});
+        if (phases.at(-1) !== boss.attackPhase) phases.push(boss.attackPhase);
+        if (boss.attackPhase === 'warning') warning = boss.intent;
+      }
+      return { role: boss.role, stage: boss.stage, shots: hostile.length, phases,
+        rows: warning.lanes ?? [], columns: warning.columns ?? [],
+        moved: boss.x < 330, vertical: hostile.every(shot => shot.vx === 0 && shot.vy > 0) };
+    }
+    return {
+      titles: Array.from({length: 10}, (_, city) => spawn('boss', 350, 280, 2, 0, {city}).title),
+      warm: Array.from({length: 5}, (_, city) => attack(city, false)),
+      strong: Array.from({length: 5}, (_, city) => attack(city, true))
+    };
+  });
+
+  expect(new Set(result.titles).size).toBe(10);
+  expect(result.warm.map(e => e.role)).toEqual(['fan', 'charge', 'siege', 'lanes', 'beam']);
+  expect(result.warm.map(e => e.shots)).toEqual([3, 1, 2, 1, 1]);
+  expect(result.strong.map(e => e.shots)).toEqual([5, 1, 3, 2, 2]);
+  expect(result.warm.every(e => e.stage === 1 && e.phases[0] === 'warning' && e.phases.at(-1) === 'recover')).toBe(true);
+  expect(result.strong.every(e => e.stage === 2)).toBe(true);
+  expect(result.warm[1]).toMatchObject({ moved: true, phases: ['warning', 'charge', 'recover'] });
+  expect(result.strong[2]).toMatchObject({ vertical: true, columns: [97, 155, 213] });
+  expect(result.strong[3].rows).toEqual([264, 215]);
+});

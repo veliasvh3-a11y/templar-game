@@ -25,6 +25,28 @@ window.TemplarCombat = (() => {
     guard: { stop: 92, range: 240, warning: 0.48 }
   };
 
+  const cityBosses = [
+    ['El Vigía de la Aguja', 'fan'],
+    ['El Ariete del Estrecho', 'charge'],
+    ['El Artillero del Puerto', 'siege'],
+    ['El Centinela de la Torre', 'lanes'],
+    ['El Ojo de Hierro', 'beam'],
+    ['El Custodio del Arco', 'fan'],
+    ['El Rompeolas', 'charge'],
+    ['El Mariscal de la Brecha', 'siege'],
+    ['La Sombra del Duomo', 'lanes'],
+    ['El Guardián de las Cúpulas', 'beam']
+  ];
+
+  const bossTactics = {
+    fan: { range: 475, stop: 118, warning: 0.66, cooldown: 2.9, color: '#ffd280' },
+    charge: { range: 310, stop: 132, warning: 0.78, cooldown: 3.2, color: '#ffac81' },
+    siege: { range: 455, stop: 205, warning: 0.87, cooldown: 3.1, color: '#ffc293' },
+    lanes: { range: 530, stop: 180, warning: 0.79, cooldown: 3.0, color: '#9ae3ff' },
+    beam: { range: 520, stop: 224, warning: 0.91, cooldown: 3.35, color: '#e5afff' }
+  };
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
   function enemyBounds(e) {
     const spec = bestiary[e.kind] || bestiary.merc;
     const center = e.kind === 'pig' ? e.x + (e.dir || -1) * 5 : e.x;
@@ -175,16 +197,19 @@ window.TemplarCombat = (() => {
     }
   }
 
-  function spawn(kind, x, y, difficulty = 1, variant = 0) {
+  function spawn(kind, x, y, difficulty = 1, variant = 0, context = {}) {
     const spec = bestiary[kind] || bestiary.merc;
     const rank = Math.min(1, Math.max(0, (difficulty - 1) / 5));
     const maxHp = Math.round(spec.hp * (1 + rank * 0.4));
-    const role = kind === 'merc'
+    const boss = kind === 'boss';
+    const [title, bossRole] = boss ? cityBosses[context.city] || cityBosses[0] : [];
+    const role = boss ? bossRole : kind === 'merc'
       ? difficulty < 1.7 ? 'rifle' : mercRoles[Math.abs(Number(variant) || 0) % mercRoles.length] || 'rifle'
       : kind;
     const movement = role === 'raider' ? 1.45 : role === 'guard' ? 0.86 : 1;
     return {
       kind, variant, role, x, y, baseY: y, h: maxHp, maxHp, dir: -1,
+      ...(boss ? { title, stage: 1, intent: null } : {}),
       age: 0, flash: 0, hit: 0, speed: spec.speed * (1 + rank * 0.24) * movement,
       touchDamage: Math.round(spec.touchDamage * (1 + rank * 0.35)),
       attackTimer: 0.85 + Math.abs(x % 13) / 12,
@@ -195,15 +220,15 @@ window.TemplarCombat = (() => {
 
   const aim = (e, player, y) => Math.atan2(player.y - 16 - y, player.x - (e.x + e.dir * 15));
 
+  function emitHostile(hostile, x, y, vx, vy, damage, color, size) {
+    hostile.push({ x, y, oldX: x, oldY: y, damage, color, size, life: 4, vx, vy });
+  }
+
   function hostileShot(hostile, enemy, player, { speed, damage, color, size, y, angles = [0], aimAngle }) {
     const x = enemy.x + enemy.dir * 15;
     const angle = aimAngle ?? aim(enemy, player, y);
     for (const offset of angles) {
-      hostile.push({
-        x, y, oldX: x, oldY: y, damage, color, size, life: 4,
-        vx: Math.cos(angle + offset) * speed,
-        vy: Math.sin(angle + offset) * speed
-      });
+      emitHostile(hostile, x, y, Math.cos(angle + offset) * speed, Math.sin(angle + offset) * speed, damage, color, size);
     }
   }
 
@@ -257,8 +282,8 @@ window.TemplarCombat = (() => {
   function updateRanged(e, hostile, player, distance, travel) {
     const type = e.kind;
     const tactic = mercTactics[e.role] || mercTactics.rifle;
-    const attackRange = type === 'merc' ? tactic.range : { demon: 365, titan: 360, boss: 520 }[type];
-    const warning = type === 'boss' ? 0.55 : type === 'merc' ? tactic.warning : 0.45;
+    const attackRange = type === 'merc' ? tactic.range : type === 'demon' ? 365 : 360;
+    const warning = type === 'merc' ? tactic.warning : 0.45;
     if (e.attackPhase === 'warning') {
       e.charge = Math.max(0, 1 - e.phaseTimer / warning);
       if (e.phaseTimer > 0) return;
@@ -276,10 +301,6 @@ window.TemplarCombat = (() => {
       } else if (type === 'titan') {
         hostileShot(hostile, e, player, { y: e.y - 31, speed: 156, damage: 5 + damage, color: '#94bdff', size: 4, angles: [-0.18, 0.18] });
         e.attackTimer = 2.9 - e.aggression * 0.42;
-      } else {
-        const angles = e.attackCount % 2 ? [-0.32, 0, 0.32] : [-0.40, -0.14, 0.14, 0.40];
-        hostileShot(hostile, e, player, { y: e.y - 37, speed: 170, damage: 7 + damage, color: '#ffd280', size: 5, angles });
-        e.attackTimer = 2.65 - e.aggression * 0.40;
       }
     } else if (e.attackPhase === 'recover') {
       if (e.phaseTimer <= 0) e.attackPhase = 'patrol';
@@ -291,16 +312,120 @@ window.TemplarCombat = (() => {
     }
   }
 
-  function drawIntent(g, e) {
-    if (e.role !== 'sharpshooter' || e.attackPhase !== 'warning' || !Number.isFinite(e.intentAngle)) return;
+  function bossIntent(e, player, duration, distance) {
+    const strong = e.stage === 2;
+    const y = e.y - 37;
+    const angle = aim(e, player, y);
+    switch (e.role) {
+      case 'charge':
+        return { duration, endX: clamp(e.x + e.dir * Math.min(strong ? 192 : 145, Math.max(0, distance - 48)), 30, 620) };
+      case 'siege': {
+        const step = strong ? 58 : 78;
+        const positions = strong ? [-step, 0, step] : [0, e.dir * step];
+        return { duration, columns: [...new Set(positions.map(offset => clamp(player.x + offset, 15, 625)))] };
+      }
+      case 'lanes':
+        return { duration, lanes: strong ? [e.y - 16, e.y - 65] : [e.y - (e.attackCount % 2 ? 55 : 16)] };
+      case 'beam':
+        return { duration, y, angle, angles: strong ? [-0.10, 0.10] : [0] };
+      default:
+        return { duration, y, angle, angles: strong ? [-.38, -.19, 0, .19, .38] : [-.27, 0, .27] };
+    }
+  }
+
+  function finishBossAttack(e, hostile, player, tactic) {
+    const strong = e.stage === 2;
+    const damage = 8 + Math.round(e.aggression * 2);
+    const { color } = tactic;
+    const { columns, lanes, y, angle, angles } = e.intent;
     const x = e.x + e.dir * 15;
-    const y = e.y - 18;
+    if (e.role === 'charge') {
+      emitHostile(hostile, x, e.y - 12, e.dir * (strong ? 235 : 180), 0, damage, color, 5);
+    } else if (columns) {
+      for (const column of columns) {
+        emitHostile(hostile, column, 98, 0, strong ? 205 : 174, damage, color, 5);
+      }
+    } else if (lanes) {
+      for (const lane of lanes) {
+        emitHostile(hostile, x, lane, e.dir * (strong ? 205 : 178), 0, damage, color, 4);
+      }
+    } else {
+      hostileShot(hostile, e, player, { y, speed: e.role === 'beam' ? 305 : 170, damage, color, size: 5, angles, aimAngle: angle });
+    }
+    e.attackPhase = 'recover';
+    e.phaseTimer = strong ? 0.56 : 0.68;
+    e.attackTimer = tactic.cooldown - e.aggression * 0.36 - (strong ? 0.34 : 0);
+    e.charge = 0;
+    e.attackCount++;
+    e.intent = null;
+  }
+
+  function updateBoss(e, dt, player, hostile, distance) {
+    const tactic = bossTactics[e.role] || bossTactics.fan;
+    if (e.attackPhase === 'warning') {
+      e.charge = clamp(1 - e.phaseTimer / e.intent.duration, 0, 1);
+      if (e.phaseTimer > 0) return;
+      if (e.role === 'charge') {
+        e.attackPhase = 'charge';
+        return;
+      }
+      finishBossAttack(e, hostile, player, tactic);
+    } else if (e.attackPhase === 'charge') {
+      const remaining = e.intent.endX - e.x;
+      const limit = (e.stage === 2 ? 245 : 198) * dt;
+      e.x += clamp(remaining, -limit, limit);
+      if (Math.abs(remaining) <= limit) finishBossAttack(e, hostile, player, tactic);
+    } else if (e.attackPhase === 'recover') {
+      if (e.phaseTimer <= 0) e.attackPhase = 'patrol';
+    } else {
+      const strong = e.stage === 2 || e.h <= e.maxHp * 0.46;
+      e.stage = strong ? 2 : 1;
+      e.dir = Math.sign(player.x - e.x) || e.dir;
+      if (distance > 51 && distance < tactic.range && e.attackTimer <= 0) {
+        e.attackPhase = 'warning';
+        e.phaseTimer = tactic.warning * (strong ? 0.90 : 1);
+        e.intent = bossIntent(e, player, e.phaseTimer, distance);
+        e.charge = 0.01;
+      } else if (distance > tactic.stop) {
+        e.x += e.dir * e.speed * dt;
+      }
+    }
+  }
+
+  function drawIntent(g, e) {
+    const sniper = e.role === 'sharpshooter' && Number.isFinite(e.intentAngle);
+    if (e.attackPhase !== 'warning' || (!e.intent && !sniper)) return;
+
+    const x = e.x + e.dir * 15;
+    const line = (x1, y1, x2, y2) => {
+      g.moveTo(x1, y1);
+      g.lineTo(x2, y2);
+    };
     g.save();
     g.beginPath();
     g.setLineDash([6, 4]);
-    g.strokeStyle = e.charge > .75 ? '#ffc49e' : '#e57567';
-    g.moveTo(x, y);
-    g.lineTo(x + Math.cos(e.intentAngle) * 650, y + Math.sin(e.intentAngle) * 650);
+    g.strokeStyle = sniper ? (e.charge > .75 ? '#ffc49e' : '#e57567') : bossTactics[e.role].color;
+    g.globalAlpha = 0.47 + e.charge * 0.45;
+
+    if (sniper) {
+      const y = e.y - 18;
+      line(x, y, x + Math.cos(e.intentAngle) * 650, y + Math.sin(e.intentAngle) * 650);
+    } else if (e.intent.columns) {
+      for (const column of e.intent.columns) {
+        line(column, 95, column, e.y);
+        line(column - 12, e.y - 3, column + 12, e.y - 3);
+      }
+    } else if (e.intent.lanes) {
+      for (const y of e.intent.lanes) line(x, y, e.dir < 0 ? 0 : 640, y);
+    } else if (Number.isFinite(e.intent.endX)) {
+      line(x, e.y - 12, e.dir < 0 ? 0 : 640, e.y - 12);
+      line(e.intent.endX, e.y - 22, e.intent.endX, e.y);
+    } else {
+      const { y, angle, angles } = e.intent;
+      for (const offset of angles) {
+        line(x, y, x + Math.cos(angle + offset) * 650, y + Math.sin(angle + offset) * 650);
+      }
+    }
     g.stroke();
     g.restore();
   }
@@ -312,12 +437,14 @@ window.TemplarCombat = (() => {
     e.phaseTimer -= dt;
     const distance = Math.abs(e.x - player.x);
     if (travel) e.x -= advance * dt * 0.45;
-    if (e.kind === 'pig') {
+    if (e.kind === 'boss') {
+      updateBoss(e, dt, player, hostile, distance);
+    } else if (e.kind === 'pig') {
       updatePig(e, dt, player, distance, travel);
     } else {
       if (e.role !== 'sharpshooter' || e.attackPhase !== 'warning') e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
       if (e.kind === 'demon') e.y = e.baseY + Math.sin(e.age * 4.1 + (Number(e.variant) || 0)) * 20;
-      const stopAt = e.kind === 'boss' ? 120 : e.kind === 'merc' ? (mercTactics[e.role] || mercTactics.rifle).stop : 14;
+      const stopAt = e.kind === 'merc' ? (mercTactics[e.role] || mercTactics.rifle).stop : 14;
       if (travel || (distance > stopAt && e.attackPhase !== 'warning')) {
         e.x += e.dir * e.speed * dt;
       }
