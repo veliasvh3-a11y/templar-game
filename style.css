@@ -128,3 +128,9 @@ footer { margin-top: 8px; }
   .controls button { min-width: 48px; }
   .command-order button { flex: 1 1 130px; }
 }
+
+.abilities, .deployment-actions { flex-wrap: wrap; }
+#blessing { border-color: #9c7854; }
+.deployment-actions { display: flex; gap: 7px; align-items: center; }
+#deployFunds, #weaponDetails { color: var(--dim); }
+.grid button.knockout { border-style: dashed; color: #e4a39b; }

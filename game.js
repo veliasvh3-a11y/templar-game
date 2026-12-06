@@ -15,7 +15,11 @@
   const travelEnd = 2450;
   const active = ['travel', 'combat'];
   const phases = { travel: 'Avanza hasta el siguiente puesto de defensa', combat: 'Defiende la posición', shop: 'Prepara el escuadrón' };
-  const costs = { shield: 15, drone: 25, air: 40 };
+  const costs = { shield: 15, drone: 25, air: 40, blessing: 150 };
+  const supportPrice = 15;
+  const supportMax = 7;
+  const blessingDuration = 2.45;
+  const blessingHealAt = .82;
   const weaponSounds = ['rifle', 'machinegun', 'rocket', 'flame'];
   const muzzle = [23, 29, 27, 27];
   const keys = new Map();
@@ -41,7 +45,6 @@
   const city = () => Math.floor((s.mission - 1) / 10);
   const localMission = () => (s.mission - 1) % 10 + 1;
   const difficulty = () => Math.min(6, 1 + (s.mission - 1) * .044 + (s.wave - 1) * .11);
-  const coinCap = () => store.capForMission(s.mission);
   const down = action => keys.has(action) || padActions.has(action) || [...pointers.values()].includes(action);
   const fighting = () => active.includes(s.phase) && !s.paused && s.clear === 0;
   const waveSize = () => 28 + s.wave * 8 + Math.min(20, city() * 2 + localMission() - 1);
@@ -61,7 +64,8 @@
       coins: 0, earned: 0, payout: 0, shield: 0, powerCooldown: 0,
       spawn: 0, fired: 0, encounter: 0, invulnerable: 0, grounded: true,
       player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [],
-      projectiles: [], hostile: [], drops: [], allies: [], banner: 0,
+      projectiles: [], hostile: [], hazards: [], drops: [], allies: [], banner: 0,
+      blessing: null, fireTick: {},
       notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {},
       attempt: '', runTime: 0, defeated: 0, medal: null
     });
@@ -70,12 +74,18 @@
     ui();
   }
 
-  function saveCheckpoint() {
-    if (!s.attempt || !['travel', 'deploy'].includes(s.phase)) return;
+  function saveCheckpoint(announce = true) {
+    if (!s.attempt || !['travel', 'deploy'].includes(s.phase)) {
+      if (!announce) cash();
+      return;
+    }
+    completeBlessing();
     const { attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated } = s;
-    profile.checkpoints[s.mission] = { attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated };
+    profile.checkpoints[s.mission] = {
+      attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated, supportHealth: { ...s.supportHealth }
+    };
     cash();
-    if (!balanceWarning) audio.play('checkpoint');
+    if (announce && !balanceWarning) audio.play('checkpoint');
   }
 
   function resumeCheckpoint() {
@@ -121,6 +131,8 @@
     s.enemies.length = 0;
     s.projectiles.length = 0;
     s.hostile.length = 0;
+    s.hazards.length = 0;
+    s.fireTick = {};
     s.drops.length = 0;
     s.clear = 0;
     s.fired = 0;
@@ -155,7 +167,9 @@
     s.grounded = true;
     s.allies.forEach((ally, i) => Object.assign(ally, { x: 105 - 22 * (i + 1), y: floor, v: 0, grounded: true, ready: 0 }));
     s.slots = store.repairSlots(profile, s.slots);
-    s.supportHealth = Object.fromEntries(s.slots.filter(id => id !== null).map(id => [id, 44]));
+    for (const id of s.slots) {
+      if (id !== null) s.supportHealth[id] ??= store.supportMaxHealth;
+    }
     selectedCell = null;
     audio.setAmbience(false);
     audio.play('deploy');
@@ -173,7 +187,7 @@
     s.invulnerable = 0;
     s.allies = s.allies.filter(ally => ally.id < 3);
     s.slots.forEach((id, i) => {
-      if (id !== null) s.allies.push({ id, ...cellPos(i), ready: 0 });
+      if (id !== null && s.supportHealth[id] > 0) s.allies.push({ id, ...cellPos(i), ready: 0 });
     });
     selectedCell = null;
     audio.setScene(city(), 'combat');
@@ -182,6 +196,7 @@
   }
 
   function finish() {
+    completeBlessing();
     clearField();
     s.noticeTime = 0;
     s.phase = 'victory';
@@ -191,7 +206,7 @@
     const time = Math.min(86_400_000, Math.max(1, Math.round(s.runTime * 1000)));
     s.medal = store.saveRecord(null, health, s.payout, time).medal;
     profile.records[s.mission] = store.saveRecord(profile.records[s.mission], health, s.payout, time);
-    profile.bank = Math.min(1000000, profile.bank + s.payout);
+    profile.bank = Math.min(Number.MAX_SAFE_INTEGER, profile.bank + s.payout);
     if (profile.checkpoints[s.mission]?.attempt === s.attempt) delete profile.checkpoints[s.mission];
     s.coins = 0;
     if (s.mission === profile.unlocked) {
@@ -204,10 +219,17 @@
     audio.play('victory');
   }
 
-  function damage(amount, source) {
-    if (s.invulnerable > 0 || s.shield > 0) return;
-    s.hp = Math.max(0, s.hp - amount);
-    s.invulnerable = .72;
+  function completeBlessing() {
+    if (!s.blessing || s.blessing.healed) return;
+    s.blessing.healed = true;
+    s.hp = 100;
+    say('Vitalidad restaurada');
+  }
+
+  function damage(amount, source, burn = false) {
+    if ((!burn && s.invulnerable > 0) || s.shield > 0 || (s.blessing && !s.blessing.healed)) return;
+    s.hp = Math.max(0, s.hp - Math.ceil(amount));
+    if (!burn) s.invulnerable = .72;
     burst(s.player.x, s.player.y - 15, '#e96368', 9);
     audio.play('hit');
     if (!s.hp) {
@@ -216,6 +238,56 @@
       audio.setAmbience(false);
       audio.play('defeat');
     } else if (source) say(source);
+  }
+
+  function damageSupport(ally, amount) {
+    const before = s.supportHealth[ally.id];
+    if (ally.id < 3 || !(before > 0)) return;
+    const remaining = Math.max(0, before - Math.ceil(amount));
+    s.supportHealth[ally.id] = remaining;
+    ally.hitUntil = s.clock + .2;
+    burst(ally.x, ally.y - 12, '#a35c65', 4);
+    if (!remaining) {
+      say('Apoyo ' + (ally.id - 2) + ' eliminado');
+      audio.play('hit');
+    }
+  }
+
+  const unitHit = (bullet, unit) => Math.abs(bullet.x - unit.x) < 10 && Math.abs(bullet.y - (unit.y - 15)) < 14;
+
+  function hostileDamage() {
+    for (const bullet of s.hostile) {
+      if (bullet.dead || bullet.life <= 0) continue;
+      const ally = s.allies.find(unit => s.supportHealth[unit.id] > 0 && unitHit(bullet, unit));
+      if (ally) {
+        bullet.dead = true;
+        damageSupport(ally, bullet.damage);
+      } else if (unitHit(bullet, s.player)) {
+        bullet.dead = true;
+        damage(bullet.damage);
+      }
+    }
+  }
+
+  function hazardDamage() {
+    for (const hazard of s.hazards) {
+      if (hazard.kind !== 'ground-fire' && hazard.kind !== 'spark-burst') continue;
+      const fire = hazard.kind === 'ground-fire';
+      if (!fire) hazard.hitTargets ??= [];
+      for (const unit of [s.player, ...s.allies]) {
+        const id = unit.id || 0;
+        if ((id !== 0 && !(s.supportHealth[id] > 0)) || !combat.hazardHits(hazard, unit)) continue;
+        if (fire) {
+          if ((s.fireTick[id] || 0) > s.clock) continue;
+          s.fireTick[id] = s.clock + .34;
+        } else {
+          if (hazard.hitTargets.includes(id)) continue;
+          hazard.hitTargets.push(id);
+        }
+        if (id) damageSupport(unit, hazard.damage);
+        else damage(hazard.damage, fire ? 'Fuego en el suelo' : 'Estallido enemigo', fire);
+      }
+    }
   }
 
   function burst(x, y, color, count = 6) {
@@ -232,6 +304,7 @@
       burst(x, y, '#ffd18b', 4);
       audio.play(weaponSounds[weapon]);
     }
+    return fired;
   }
 
   function terrain(entity, dt, previousY, x) {
@@ -319,7 +392,7 @@
         if (e.h <= 0 || e.x >= width || (e.x - p.x) * p.dir <= muzzle[current] || distance >= weapon.range || Math.abs(e.y - p.y) >= 105) return nearest;
         return !nearest || distance < Math.abs(nearest.x - p.x) ? e : nearest;
       }, null);
-      fire(p.x + p.dir * muzzle[current], p.y - 18, p.dir, current, target, true);
+      if (fire(p.x + p.dir * muzzle[current], p.y - 18, p.dir, current, target, true)) p.firingUntil = s.clock + .09;
       s.fired = weapon.interval;
     }
     for (const ally of s.allies) {
@@ -329,12 +402,12 @@
       const equipped = profile.equipped[ally.id];
       const spec = combat.weapons[equipped];
       const target = s.enemies.reduce((nearest, e) => {
-        if (e.h <= 0 || e.x >= width || Math.hypot(e.x - ally.x, e.y - ally.y) > Math.min(spec.range, 410)) return nearest;
+        if (e.h <= 0 || e.x >= width || Math.hypot(e.x - ally.x, e.y - ally.y) > spec.range) return nearest;
         return !nearest || Math.abs(e.x - ally.x) < Math.abs(nearest.x - ally.x) ? e : nearest;
       }, null);
       if (!target) continue;
       ally.dir = target.x >= ally.x ? 1 : -1;
-      fire(ally.x + ally.dir * muzzle[equipped], ally.y - 18, ally.dir, equipped, target);
+      if (fire(ally.x + ally.dir * muzzle[equipped], ally.y - 18, ally.dir, equipped, target)) ally.firingUntil = s.clock + .09;
       ally.ready = spec.interval * (ally.id < 3 ? 2.4 : 2);
     }
   }
@@ -361,14 +434,13 @@
         }
       } else damage(e.touchDamage || 9);
     }
-    if (wide && s.phase === 'combat') {
+    if (e.kind !== 'goblin' && s.phase === 'combat') {
       e.supportHit = Math.max(0, (e.supportHit || 0) - dt);
       if (e.supportHit > 0) return;
-      const ally = s.allies.find(a => a.id >= 3 && s.supportHealth[a.id] > 0 && Math.abs(a.x - e.x) < 31 && Math.abs(a.y - e.y) < 43);
+      const ally = s.allies.find(a => a.id >= 3 && s.supportHealth[a.id] > 0 && Math.abs(a.x - e.x) < (wide ? 31 : 18) && Math.abs(a.y - e.y) < (wide ? 43 : 32));
       if (ally) {
-        s.supportHealth[ally.id] = Math.max(0, s.supportHealth[ally.id] - (e.touchDamage || 9));
+        damageSupport(ally, e.touchDamage || 9);
         e.supportHit = .8;
-        burst(ally.x, ally.y - 12, '#a35c65');
       }
     }
   }
@@ -386,7 +458,7 @@
         drop.y += dy / distance * 190 * dt;
       }
       if (distance < 15) {
-        const gain = Math.min(drop.value, coinCap() - s.earned);
+        const gain = drop.value;
         s.coins += gain;
         s.earned += gain;
         drop.age = 13;
@@ -399,6 +471,11 @@
   function tick(dt) {
     if (s.paused) return;
     s.clock += dt;
+    if (s.blessing) {
+      s.blessing.age += dt;
+      if (s.blessing.age >= blessingHealAt) completeBlessing();
+      if (s.blessing.age >= blessingDuration) s.blessing = null;
+    }
     if (s.phase === 'victory') s.banner = profile.settings.reduced ? 1 : Math.min(1, s.banner + dt * .64);
     if (!active.includes(s.phase)) return;
     s.runTime += dt;
@@ -417,29 +494,34 @@
       for (const e of s.enemies) {
         if (e.h <= 0) continue;
         const attackBefore = e.attackPhase;
-        combat.updateEnemy(e, dt, { clock: s.clock, wave: s.wave, travel: s.phase === 'travel', player: s.player, hostile: s.hostile, advance: offset / dt });
-        if (e.kind === 'boss' && e.attackPhase === 'warning' && attackBefore !== 'warning') audio.play('warning');
+        const hazardCount = s.hazards.length;
+        combat.updateEnemy(e, dt, { clock: s.clock, wave: s.wave, travel: s.phase === 'travel',
+          player: s.player, hostile: s.hostile, hazards: s.hazards, advance: offset / dt });
+        if (e.attackPhase === 'warning' && attackBefore !== 'warning' && (e.kind === 'boss' || e.tactic)) audio.play('warning');
+        if (s.hazards.length > hazardCount) {
+          const cue = s.hazards[hazardCount].kind === 'spark-burst' ? 'selfburst' : 'firebomb';
+          audio.play(cue);
+        }
       }
       combat.hit(s.projectiles, s.enemies.filter(e => e.x < width), burst);
       for (const e of s.enemies) {
         if (e.h > 0) contacts(e, dt);
         if (e.h <= 0) {
           if (!e.stolen) s.defeated++;
-          if (!e.stolen && s.earned < coinCap()) s.drops.push({ x: clamp(e.x, 16, 625) + offset, y: floor - 5, age: 0, value: e.kind === 'boss' ? 12 : e.kind === 'titan' ? 7 : 4 });
+          if (!e.stolen) s.drops.push({ x: clamp(e.x, 16, 625) + offset, y: floor - 5, age: 0, value: e.kind === 'boss' ? 12 : e.kind === 'titan' ? 7 : 4 });
           burst(e.x, e.y - 16, '#ceaa7e', 9);
           audio.play('kill');
         }
       }
       s.enemies = s.enemies.filter(e => e.h > 0 && (s.phase !== 'travel' || e.x > -70));
-      for (const b of s.hostile) {
-        if (!b.dead && b.life > 0 && Math.abs(b.x - s.player.x) < 10 && Math.abs(b.y - (s.player.y - 15)) < 14) {
-          b.dead = true;
-          damage(b.damage);
-        }
-      }
+      if (s.phase !== 'defeat') hostileDamage();
       s.projectiles = s.projectiles.filter(b => !b.dead);
       s.hostile = s.hostile.filter(b => !b.dead);
     }
+    if (s.phase === 'defeat') return;
+    combat.updateHazards(s.hazards, dt, offset);
+    hazardDamage();
+    if (s.phase === 'defeat') return;
     handleDrops(dt, offset);
     if (s.phase === 'travel' && s.world >= travelEnd) prepareDefense();
     if (s.phase === 'combat' && !s.left && !s.enemies.length) {
@@ -460,34 +542,55 @@
     }
   }
 
+  function canUsePower(type) {
+    if (!fighting() || s.coins < costs[type] || s.powerCooldown > 0) return false;
+    if (type === 'blessing') return s.hp < 100 && !s.blessing;
+    if (type === 'shield') return true;
+    return s.enemies.length > 0 && (type !== 'air' || s.phase === 'combat');
+  }
+
   function power(type) {
-    if (!fighting() || s.coins < costs[type] || s.powerCooldown > 0) return;
-    if (type !== 'shield' && (!s.enemies.length || (type === 'air' && s.phase !== 'combat'))) return;
+    if (!canUsePower(type)) return;
     s.coins -= costs[type];
     s.powerCooldown = 1.6;
-    if (type === 'shield') { s.shield = 6; s.effect = null; }
-    else {
+    if (type === 'shield') {
+      s.shield = 6;
+      s.effect = null;
+    } else if (type === 'blessing') {
+      s.blessing = { age: 0, healed: false };
+      s.effect = null;
+    } else {
       s.effect = type;
       for (const e of s.enemies) {
         e.h -= type === 'drone' ? 4 : 10;
         burst(e.x, e.y - 18, type === 'drone' ? '#85d4d7' : '#ffc87f', 14);
       }
     }
-    say({ shield: 'Escudo activo', drone: 'Ataque de dron ejecutado', air: 'Bombardeo ejecutado' }[type]);
+    say({ shield: 'Escudo activo', drone: 'Ataque de dron ejecutado', air: 'Bombardeo ejecutado', blessing: 'Bendición invocada' }[type]);
     audio.play(type);
+    ui();
   }
 
   function buy(key, maximum, price) {
-    if (s.phase !== 'shop' || s.paused || profile[key] >= maximum || profile.bank < price) return;
-    profile.bank -= price;
+    const fieldBuy = key === 'support' && s.phase === 'deploy';
+    const available = profile.bank + (fieldBuy ? s.coins : 0);
+    if ((!fieldBuy && s.phase !== 'shop') || s.paused || profile[key] >= maximum || available < price) return;
+    const fromBank = Math.min(profile.bank, price);
+    profile.bank -= fromBank;
+    if (fieldBuy) s.coins -= price - fromBank;
     profile[key]++;
     if (key === 'support') {
-      profile.slots = store.repairSlots(profile, profile.slots);
+      profile.slots = store.repairSlots(profile, fieldBuy ? s.slots : profile.slots);
       s.slots = profile.slots.slice();
       unitSelect = profile.support + 2;
+      if (fieldBuy) {
+        s.supportHealth[unitSelect] = store.supportMaxHealth;
+        selectedCell = s.slots.indexOf(unitSelect);
+      }
     } else unitSelect = profile.mobile;
     weaponSelect = profile.equipped[unitSelect];
-    cash();
+    if (fieldBuy) saveCheckpoint(false);
+    else cash();
     ui();
   }
 
@@ -560,13 +663,11 @@
       s.phase === 'deploy' ? 'Puesto ' + s.wave + ' de 7' :
       s.phase === 'victory' ? 'Misión cumplida · ' + s.payout + ' monedas ingresadas' :
       s.phase === 'defeat' ? 'Escuadrón derrotado' : phases[s.phase];
-    const canFight = fighting();
-    const powerState = Object.keys(costs).map(type => canFight && s.coins >= costs[type] && !s.powerCooldown &&
-      (type === 'shield' || (s.enemies.length > 0 && (type !== 'air' || s.phase === 'combat'))));
+    const powerState = Object.keys(costs).map(canUsePower);
     const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de 7. ' + s.coins + ' monedas.';
     const signature = JSON.stringify([
       status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
-      powerState, audio.muted, audio.volume, audio.ambienceEnabled, balanceWarning, padName
+      powerState, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.musicVolume, balanceWarning, padName
     ]);
     if (signature === lastView) return;
     lastView = signature;
@@ -604,11 +705,15 @@
     $('volume').value = volumePercent;
     $('volumeValue').textContent = volumePercent + '%';
     $('ambient').checked = audio.ambienceEnabled;
+    $('music').checked = audio.musicEnabled;
+    const musicPercent = Math.round(audio.musicVolume * 100);
+    $('musicVolume').value = musicPercent;
+    $('musicVolumeValue').textContent = musicPercent + '%';
     $('gamepadEnabled').checked = profile.settings.gamepad;
     $('reducedEffects').checked = profile.settings.reduced;
     $('gamepadStatus').hidden = !profile.settings.gamepad;
     $('gamepadStatus').textContent = padName
-      ? 'Mando conectado · A salta · X dispara · Y activa escudo · LB dron · RB aéreo · Start pausa'
+      ? 'Mando conectado · A salta · X dispara · Y escudo · B bendición · LB dron · RB aéreo · Start pausa'
       : 'Pulsa un botón en un mando estándar conectado.';
     $('deployment').hidden = !inDeploy;
     $('controls').hidden = !active.includes(s.phase);
@@ -644,26 +749,32 @@
       $('progress').textContent = (profile.complete ? 100 : profile.unlocked - 1) + '/100 misiones completadas';
       $('bank').textContent = profile.bank + ' monedas';
       $('recruit').disabled = profile.mobile === 2 || profile.bank < 30 || s.paused;
-      $('support').disabled = profile.support === 7 || profile.bank < 15 || s.paused;
+      $('support').disabled = profile.support === supportMax || profile.bank < supportPrice || s.paused;
       $('shopNote').textContent = profile.mobile + '/2 móviles · ' + profile.support + '/7 apoyos';
       const units = [0, ...Array.from({ length: profile.mobile }, (_, i) => i + 1),
         ...Array.from({ length: profile.support }, (_, i) => i + 3)];
       options($('unit'), units.map(id => [id, unitName(id)]), unitSelect);
       options($('weapon'), combat.weapons.map((spec, i) => [i, spec.name +
         (profile.equipped[unitSelect] === i ? ' · Equipada' : profile.weapons[unitSelect].includes(i) ? ' · Comprada' : ' · ' + spec.price)]), weaponSelect);
+      $('weaponDetails').textContent = combat.weapons[weaponSelect].description || '';
       const owns = profile.weapons[unitSelect].includes(weaponSelect);
       $('equip').textContent = owns ? 'Equipar' : 'Comprar y equipar';
       $('equip').disabled = s.paused || profile.equipped[unitSelect] === weaponSelect || (!owns && profile.bank < combat.weapons[weaponSelect].price);
     }
 
     if (inDeploy) {
-      $('formationText').textContent = profile.support ? 'Toca un soldado y después la casilla de destino.' : 'Compra apoyos en la tienda para ocupar posiciones.';
+      $('formationText').textContent = profile.support ? 'Toca un soldado y después la casilla de destino.' : 'Compra un apoyo para ocupar una posición.';
+      $('deploySupport').disabled = s.paused || profile.support >= supportMax || profile.bank + s.coins < supportPrice;
+      $('deployFunds').textContent = 'Tesoro ' + profile.bank + ' · En misión ' + s.coins + ' · ' + profile.support + '/' + supportMax + ' apoyos';
       $('unitAssignment').textContent = selectedCell === null ? '' : unitName(s.slots[selectedCell]) + ' seleccionado';
       for (const [i, button] of [...$('grid').children].entries()) {
         const id = s.slots[i];
         const cell = (i < 5 ? 'Fondo ' : 'Frente ') + (i % 5 + 1);
-        button.textContent = id === null ? '·' : 'A' + (id - 2);
-        button.title = id === null ? cell : cell + ' · ' + unitName(id);
+        const eliminated = id !== null && s.supportHealth[id] === 0;
+        button.textContent = id === null ? '·' : 'A' + (id - 2) + (eliminated ? ' ×' : '');
+        button.classList.toggle('knockout', eliminated);
+        button.title = id === null ? cell : cell + ' · ' + unitName(id) +
+          (eliminated ? ' eliminado' : ' · ' + s.supportHealth[id] + ' de salud');
         button.setAttribute('aria-label', button.title);
         button.setAttribute('aria-pressed', String(i === selectedCell));
         button.disabled = s.paused || !profile.support;
@@ -708,9 +819,17 @@
     s.slots.forEach((id, i) => {
       if (id === null) return;
       const { x, y } = cellPos(i);
-      art.knight(g, x, y, { clock: s.clock, weapon: profile.equipped[id], variant: id });
-      label('A' + (id - 2), x, y + 13, 9, '#facc8e', 'center');
+      if (s.supportHealth[id] > 0) {
+        art.knight(g, x, y, { clock: s.clock, weapon: profile.equipped[id], variant: id });
+        supportBar(x, y, id);
+      }
+      label('A' + (id - 2) + (s.supportHealth[id] === 0 ? ' ×' : ''), x, y + 13, 9, '#facc8e', 'center');
     });
+  }
+
+  function supportBar(x, y, id) {
+    rect(x - 11, y - 43, 22, 4, '#21151c');
+    rect(x - 10, y - 42, 20 * (s.supportHealth[id] / store.supportMaxHealth), 2, '#c6a579');
   }
 
   function draw() {
@@ -721,15 +840,20 @@
     if (s.phase === 'travel') {
       for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
     }
+    combat.drawHazards(g, s.hazards, s.clock);
     for (const drop of s.drops) art.collectible(g, drop.x, drop.y, profile.settings.reduced ? 0 : s.clock);
     const p = s.player;
     const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
     for (const ally of s.allies) {
       if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
+      g.save();
+      if (!profile.settings.reduced && ally.hitUntil > s.clock) g.globalAlpha = .68;
       art.knight(g, ally.x, ally.y, {
         dir: ally.dir || p.dir, clock: s.clock + ally.id * .11, moving: ally.id < 3 && walking,
-        airborne: ally.id < 3 && !ally.grounded, weapon: profile.equipped[ally.id], variant: ally.id
+        airborne: ally.id < 3 && !ally.grounded, weapon: profile.equipped[ally.id], variant: ally.id, firing: ally.firingUntil > s.clock
       });
+      g.restore();
+      if (ally.id >= 3) supportBar(ally.x, ally.y, ally.id);
     }
     for (const e of s.enemies) combat.drawIntent(g, e);
     for (const e of s.enemies) {
@@ -742,7 +866,16 @@
       }
     }
     if (profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
-      art.knight(g, p.x, p.y, { dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: profile.equipped[0] });
+      art.knight(g, p.x, p.y, { dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: profile.equipped[0], firing: p.firingUntil > s.clock });
+    }
+    if (s.blessing) {
+      const left = p.x > 86;
+      art.bishop(g, p.x + (left ? -56 : 56), floor, Math.min(1, s.blessing.age / blessingHealAt), s.clock, {
+        dir: left ? 1 : -1,
+        beamX: p.x,
+        reducedMotion: profile.settings.reduced,
+        opacity: Math.min(1, (blessingDuration - s.blessing.age) / .55)
+      });
     }
     if (s.shield > 0) art.shield(g, p.x, p.y, s.shield, s.clock);
     if (s.powerCooldown > 1.18 && s.effect === 'air') {
@@ -773,7 +906,7 @@
       if (s.phase === 'travel') label(Math.min(20, s.obstacles.filter(o => s.world > o.x).length) + '/20 OBSTÁCULOS', 320, 34, 8, '#e1c0ae', 'center');
       rect(495, 10, 135, 29, '#14131adc');
       label(s.coins + ' MONEDAS', 621, 22, 12, '#f7c476', 'right');
-      label('CAPTADAS ' + s.earned + '/' + coinCap(), 621, 34, 8, '#e1c0ae', 'right');
+      label('CAPTADAS ' + s.earned, 621, 34, 8, '#e1c0ae', 'right');
     }
     if (s.phase === 'victory') {
       rect(125, 68, 390, 137, '#18131ce8');
@@ -810,7 +943,8 @@
   $('continueCheckpoint').onclick = resumeCheckpoint;
   $('return').onclick = () => reset(profile.unlocked);
   $('recruit').onclick = () => buy('mobile', 2, 30);
-  $('support').onclick = () => buy('support', 7, 15);
+  $('support').onclick = () => buy('support', supportMax, supportPrice);
+  $('deploySupport').onclick = () => buy('support', supportMax, supportPrice);
   $('equip').onclick = equip;
   $('mute').onclick = () => { audio.setMuted(!audio.muted); ui(); };
   $('testaudio').onclick = async () => { $('audioStatus').textContent = await audio.test(); };
@@ -844,7 +978,7 @@
   const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ' ': 'fire', a: 'left', d: 'right', w: 'jump' };
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.repeat) setPause(!s.paused);
-    const ability = { 1: 'shield', 2: 'drone', 3: 'air' }[event.key];
+    const ability = { 1: 'shield', 2: 'drone', 3: 'air', 4: 'blessing' }[event.key];
     if (ability && fighting() && !event.repeat) power(ability);
     const action = map[event.key];
     if (action && active.includes(s.phase) && !s.paused) {
@@ -876,6 +1010,8 @@
   }
 
   $('volume').addEventListener('change', event => { audio.setVolume(Number(event.target.value) / 100); ui(); });
+  $('music').addEventListener('change', event => { audio.setMusicEnabled(event.target.checked); ui(); });
+  $('musicVolume').addEventListener('change', event => { audio.setMusicVolume(Number(event.target.value) / 100); ui(); });
   $('ambient').addEventListener('change', event => { audio.setAmbienceEnabled(event.target.checked); ui(); });
   for (const [id, field] of [['reducedEffects', 'reduced'], ['gamepadEnabled', 'gamepad'], ['captions', 'captions']]) {
     $(id).addEventListener('change', event => {
@@ -917,6 +1053,7 @@
     if (pad.axes[0] > .35 || padButtons[15]) padActions.add('right');
     if (padButtons[0]) padActions.add('jump');
     if (padButtons[2] || padButtons[7]) padActions.add('fire');
+    if (edge(1)) power('blessing');
     if (edge(3)) power('shield');
     if (edge(4)) power('drone');
     if (edge(5)) power('air');
@@ -948,7 +1085,7 @@
       }
     };
   }
-  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint']);
+  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'selfburst', 'firebomb']);
   audio.onCue?.(({ event, label }) => {
     if (!profile.settings.captions || !captionEvents.has(event) || !label) return;
     $('soundCaption').textContent = label;

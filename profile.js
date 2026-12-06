@@ -40,24 +40,27 @@ const TemplarProfile = (() => {
     }
   }
 
-  function validCheckpoint(value, maxCoins) {
+  const money = (value, fallback = 0) => Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+  const supportMaxHealth = 60;
+
+  function validCheckpoint(value) {
     if (!value || !['travel', 'deploy'].includes(value.phase) ||
         typeof value.attempt !== 'string' || !/^[a-z0-9-]{1,80}$/.test(value.attempt)) return null;
     const wave = number(value.wave, 1, 7, 0);
     const hp = number(value.hp, 1, 100, 0);
     if (!wave || !hp) return null;
-    const earned = number(value.earned, 0, maxCoins);
+    const earned = money(value.earned);
+    const supportHealth = {};
+    for (let id = 3; id <= 9; id++) {
+      const health = value.supportHealth?.[id];
+      if (Number.isInteger(health)) supportHealth[id] = number(health, 0, supportMaxHealth);
+    }
     return {
       attempt: value.attempt, phase: value.phase, wave, hp, earned,
-      coins: number(value.coins, 0, earned), runSeed: number(value.runSeed, 1, 1000000, 1),
+      coins: Math.min(money(value.coins), earned), supportHealth, runSeed: number(value.runSeed, 1, 1000000, 1),
       runTime: Number.isFinite(value.runTime) ? Math.min(86400, Math.max(0, value.runTime)) : 0,
       defeated: number(value.defeated, 0, 2000)
     };
-  }
-
-  function capForMission(mission) {
-    const city = Math.floor((mission - 1) / 10);
-    return 100 + city * 5 + Math.floor(((mission - 1) % 10) / 3) * 5;
   }
 
   const medals = ['bronce', 'plata', 'oro'];
@@ -73,13 +76,13 @@ const TemplarProfile = (() => {
     };
   }
 
-  function readRecord(value, mission) {
+  function readRecord(value) {
     if (!value || !medals.includes(value.medal) || !Number.isInteger(value.clears) || value.clears < 1) return null;
     return {
       clears: number(value.clears, 1, 1_000_000),
       medal: value.medal,
       health: number(value.health, 1, 100),
-      coins: number(value.coins, 0, capForMission(mission)),
+      coins: money(value.coins),
       time: number(value.time, 1, 86_400_000)
     };
   }
@@ -90,7 +93,7 @@ const TemplarProfile = (() => {
       const saved = read(key);
       const old = saved || read('templar02');
       if (!old) return profile;
-      profile.bank = number(old.bank, 0, 1000000, 45);
+      profile.bank = money(old.bank, 45);
       profile.mobile = number(old.mobile, 0, 2);
       profile.support = number(old.support, 0, 7);
       profile.unlocked = number(saved ? old.unlocked : old.mission, 1, total);
@@ -114,9 +117,9 @@ const TemplarProfile = (() => {
         }
       }
       for (let mission = 1; mission <= profile.unlocked; mission++) {
-        const record = readRecord(old.records?.[mission], mission);
+        const record = readRecord(old.records?.[mission]);
         if (record) profile.records[mission] = record;
-        const checkpoint = validCheckpoint(old.checkpoints?.[mission], capForMission(mission));
+        const checkpoint = validCheckpoint(old.checkpoints?.[mission]);
         if (checkpoint) profile.checkpoints[mission] = checkpoint;
       }
     } catch {
@@ -134,5 +137,5 @@ const TemplarProfile = (() => {
     }
   }
 
-  return { load, persist, repairSlots, capForMission, saveRecord, total, cells };
+  return { load, persist, repairSlots, supportMaxHealth, saveRecord, total, cells };
 })();

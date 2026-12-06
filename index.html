@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111114">
   <title>TEMPLAR · The Last Crusade</title>
-  <link rel="stylesheet" href="style.css?v=0.21">
-  <script defer src="world.js?v=0.21"></script>
-  <script defer src="art.js?v=0.21"></script>
-  <script defer src="audio.js?v=0.21"></script>
-  <script defer src="profile.js?v=0.21"></script>
-  <script defer src="combat.js?v=0.21"></script>
-  <script defer src="game.js?v=0.21"></script>
+  <link rel="stylesheet" href="style.css?v=0.22">
+  <script defer src="world.js?v=0.22"></script>
+  <script defer src="art.js?v=0.22"></script>
+  <script defer src="audio.js?v=0.22"></script>
+  <script defer src="profile.js?v=0.22"></script>
+  <script defer src="combat.js?v=0.22"></script>
+  <script defer src="game.js?v=0.22"></script>
 </head>
 <body>
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.21</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.22</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="640" height="360" aria-label="Vista del juego" aria-describedby="battleReadout">El juego requiere un navegador compatible con Canvas.</canvas>
@@ -33,7 +33,7 @@
         <div class="control-group"><button type="button" data-k="jump">Saltar</button><button type="button" data-k="fire" class="accent">Fuego</button></div>
       </div>
       <div id="abilities" class="abilities" hidden>
-        <button id="shield" type="button">Escudo <b>15</b></button><button id="drone" type="button">Dron <b>25</b></button><button id="air" type="button">Aéreo <b>40</b></button>
+        <button id="shield" type="button">Escudo <b>15</b></button><button id="drone" type="button">Dron <b>25</b></button><button id="air" type="button">Aéreo <b>40</b></button><button id="blessing" type="button">Bendición <b>150</b></button>
       </div>
       <div class="command-order">
         <p id="status" role="status"></p>
@@ -44,7 +44,11 @@
     <section id="deployment" class="panel" hidden>
       <div><h2>Despliegue terrestre</h2><p id="formationText"></p><p id="unitAssignment" role="status"></p></div>
       <div id="grid" class="grid" aria-label="Cuadrícula de dos filas"></div>
-      <button id="formationReset" type="button">Restaurar formación</button>
+      <div class="deployment-actions">
+        <button id="deploySupport" type="button">Comprar apoyo <b>15</b></button>
+        <button id="formationReset" type="button">Restaurar formación</button>
+        <output id="deployFunds"></output>
+      </div>
     </section>
     <section id="shop" class="panel shop">
       <div class="campaign">
@@ -58,6 +62,7 @@
         <h2>Tienda militar <output id="bank"></output></h2>
         <div class="offers"><button id="recruit" type="button">Acompañante <b>30</b></button><button id="support" type="button">Apoyo <b>15</b></button></div>
         <div class="fields"><label>Soldado<select id="unit"></select></label><label>Arma<select id="weapon"></select></label><button id="equip" type="button"></button></div>
+        <p id="weaponDetails"></p>
         <p id="shopNote" role="status"></p>
       </div>
     </section>
@@ -83,6 +88,8 @@
       <summary>Ajustes de juego</summary>
       <div class="settings-grid">
         <label for="volume">Volumen <output id="volumeValue"></output><input id="volume" type="range" min="0" max="100" step="5"></label>
+        <label><input id="music" type="checkbox"> Canto gregoriano</label>
+        <label for="musicVolume">Volumen del canto <output id="musicVolumeValue"></output><input id="musicVolume" type="range" min="0" max="100" step="5"></label>
         <label><input id="ambient" type="checkbox"> Ambiente sonoro</label>
         <label><input id="captions" type="checkbox"> Subtítulos de alertas sonoras</label>
         <label><input id="reducedEffects" type="checkbox"> Reducir efectos visuales</label>
@@ -90,7 +97,7 @@
       </div>
       <p id="gamepadStatus" hidden></p>
     </details>
-    <footer><span>Teclado: ← → · ↑ para saltar · espacio para disparar · Esc para pausar · 1/2/3 para apoyo</span><p id="error" role="alert"></p>
+    <footer><span>Teclado: ← → · ↑ para saltar · espacio para disparar · Esc para pausar · 1/2/3 para apoyo · 4 para bendición</span><p id="error" role="alert"></p>
       <p id="bootMessage" role="status">Cargando el juego…</p>
       <noscript>Activa JavaScript para jugar.</noscript></footer>
   </main>

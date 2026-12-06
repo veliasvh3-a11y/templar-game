@@ -1,20 +1,26 @@
 /* Projectile simulation and enemy attacks for the canvas game. */
 window.TemplarCombat = (() => {
   const weapons = [
-    { name: 'Fusil', price: 0, interval: 0.18, range: 440, speed: 470, damage: 1, color: '#ffdb83' },
-    { name: 'Ametralladora', price: 28, interval: 0.09, range: 520, speed: 520, damage: 0.72, color: '#fff0b0' },
-    { name: 'Bazuca', price: 42, interval: 0.74, range: 530, speed: 300, damage: 5, color: '#ffa454' },
-    { name: 'Lanzallamas', price: 36, interval: 0.10, range: 150, speed: 330, damage: 0.75, color: '#ff7749' }
+    { name: 'Fusil', price: 0, interval: 0.18, range: 500, speed: 535, damage: 1.55, color: '#ffdb83', description: 'Disparo preciso de largo alcance.' },
+    { name: 'Ametralladora', price: 28, interval: 0.078, range: 365, speed: 435, damage: 0.90, color: '#fff0b0', description: 'Cadencia alta y fuego de supresión. Frena a la infantería.' },
+    { name: 'Bazuca', price: 42, interval: 0.84, range: 475, speed: 270, damage: 9.5, color: '#ffa454', description: 'Estallido de área contra grupos. Recarga lenta.' },
+    { name: 'Lanzallamas', price: 36, interval: 0.115, range: 124, speed: 270, damage: 0.57, color: '#ff7749', description: 'Cono de corto alcance que deja al objetivo ardiendo.' }
   ];
 
   const bestiary = {
-    merc:   { hp: 2, width: 22, height: 33, speed: 43, touchDamage: 7 },
-    goblin: { hp: 1, width: 22, height: 24, speed: 112, touchDamage: 0 },
-    pig:    { hp: 6, width: 67, height: 33, speed: 60, touchDamage: 17 },
-    demon:  { hp: 3, width: 27, height: 30, speed: 72, touchDamage: 9 },
-    titan:  { hp: 13, width: 46, height: 69, speed: 30, touchDamage: 22 },
-    boss:   { hp: 68, width: 58, height: 78, speed: 25, touchDamage: 25 }
+    merc:   { hp: 3, width: 22, height: 33, speed: 43, touchDamage: 7 },
+    goblin: { hp: 2, width: 22, height: 24, speed: 112, touchDamage: 0 },
+    pig:    { hp: 9, width: 67, height: 33, speed: 60, touchDamage: 17 },
+    demon:  { hp: 5, width: 27, height: 30, speed: 72, touchDamage: 9 },
+    titan:  { hp: 20, width: 46, height: 69, speed: 30, touchDamage: 22 },
+    boss:   { hp: 105, width: 58, height: 78, speed: 25, touchDamage: 25 }
   };
+
+  const flameSpread = [-0.32, -0.16, 0, 0.16, 0.32];
+  const straight = [0];
+  const scoutBurstRadius = 61;
+  const scoutWarning = 0.86;
+  const bombWarning = 0.64;
 
   const mercRoles = ['rifle', 'raider', 'rifle', 'sharpshooter', 'guard', 'raider', 'rifle', 'rifle'];
 
@@ -67,7 +73,7 @@ window.TemplarCombat = (() => {
     if (!distance || (target && distance > spec.range)) return false;
 
     const angle = Math.atan2(dy, dx);
-    const spread = weapon === 3 ? [-0.16, 0, 0.16] : [0];
+    const spread = weapon === 3 ? flameSpread : straight;
     for (const offset of spread) {
       projectiles.push({
         x, y, oldX: x, oldY: y, weapon, color: spec.color,
@@ -152,6 +158,8 @@ window.TemplarCombat = (() => {
         && bullet.weapon < 2 && bullet.vx * target.dir < 0;
       target.h -= bullet.damage * (blocked ? 0.60 : 1);
       target.flash = 0.12;
+      if (bullet.weapon === 1 && target.kind === 'merc') target.suppression = 0.34;
+      if (bullet.weapon === 3) target.burning = 1.10;
       const x = bullet.oldX + first * (bullet.x - bullet.oldX);
       const y = bullet.oldY + first * (bullet.y - bullet.oldY);
       if (bullet.weapon === 2) {
@@ -161,11 +169,12 @@ window.TemplarCombat = (() => {
           const { left, right, top, bottom } = hitboxes[i];
           const dx = Math.max(left - x, 0, x - right);
           const dy = Math.max(top - y, 0, y - bottom);
-          if (dx * dx + dy * dy > 1600) continue;
-          nearby.h -= 2.5;
+          const distanceSquared = dx * dx + dy * dy;
+          if (distanceSquared > 3600) continue;
+          nearby.h -= distanceSquared < 900 ? 5 : 2.75;
           nearby.flash = 0.12;
         }
-        if (burst) burst(x, y, '#ffab53', 18);
+        if (burst) burst(x, y, '#ffab53', 24);
       } else if (burst) {
         burst(x, y, blocked ? '#92d5e0' : bullet.color, bullet.weapon === 3 ? 2 : 4);
       }
@@ -206,15 +215,18 @@ window.TemplarCombat = (() => {
     const role = boss ? bossRole : kind === 'merc'
       ? difficulty < 1.7 ? 'rifle' : mercRoles[Math.abs(Number(variant) || 0) % mercRoles.length] || 'rifle'
       : kind;
-    const movement = role === 'raider' ? 1.45 : role === 'guard' ? 0.86 : 1;
+    const gear = kind !== 'merc' ? null : ['wrap', 'cap'].includes(context.gear)
+      ? context.gear : Number.isInteger(context.city) ? (variant % 2 ? 'wrap' : 'cap') : null;
+    const tactic = gear === 'wrap' ? 'spark' : gear === 'cap' ? 'firebomb' : null;
+    const movement = tactic === 'spark' ? 2.14 : role === 'raider' ? 1.45 : role === 'guard' ? 0.86 : 1;
     return {
-      kind, variant, role, x, y, baseY: y, h: maxHp, maxHp, dir: -1,
+      kind, variant, role, gear, tactic, x, y, baseY: y, h: maxHp, maxHp, dir: -1,
       ...(boss ? { title, stage: 1, intent: null } : {}),
       age: 0, flash: 0, hit: 0, speed: spec.speed * (1 + rank * 0.24) * movement,
       touchDamage: Math.round(spec.touchDamage * (1 + rank * 0.35)),
       attackTimer: 0.85 + Math.abs(x % 13) / 12,
       attackPhase: 'patrol', charge: 0, phaseTimer: 0,
-      aggression: rank, attackCount: 0
+      aggression: rank, attackCount: 0, burning: 0, suppression: 0
     };
   }
 
@@ -279,11 +291,38 @@ window.TemplarCombat = (() => {
     }
   }
 
-  function updateRanged(e, hostile, player, distance, travel) {
+  function updateScout(e, dt, player, hazards, distance, travel) {
+    if (e.attackPhase === 'warning') {
+      e.charge = clamp(1 - e.phaseTimer / scoutWarning, 0, 1);
+      if (e.phaseTimer <= 0) {
+        hazards.push({ kind: 'spark-burst', x: e.x, y: e.y, radius: scoutBurstRadius,
+          life: 0.28, duration: 0.28, damage: 18 + Math.round(e.aggression * 6) });
+        e.h = 0;
+      }
+    } else if (distance < scoutBurstRadius - 5) {
+      e.attackPhase = 'warning';
+      e.phaseTimer = scoutWarning;
+      e.charge = 0.01;
+    } else {
+      e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
+      e.x += e.dir * e.speed * dt * (e.suppression > 0 ? 0.70 : 1);
+    }
+  }
+
+  function throwOrb(e, hazards) {
+    const duration = 0.67;
+    const x = e.x + e.dir * 15;
+    hazards.push({ kind: 'fire-orb', x, startX: x, y: e.y - 22, startY: e.y - 22,
+      targetX: e.bombX, targetY: e.y, radius: 32, life: duration, duration, damage: 8 });
+    e.bombX = null;
+  }
+
+  function updateRanged(e, hostile, player, distance, travel, hazards) {
     const type = e.kind;
     const tactic = mercTactics[e.role] || mercTactics.rifle;
     const attackRange = type === 'merc' ? tactic.range : type === 'demon' ? 365 : 360;
-    const warning = type === 'merc' ? tactic.warning : 0.45;
+    const throwsBomb = Boolean(hazards && e.tactic === 'firebomb' && e.attackCount % 2 === 1);
+    const warning = throwsBomb ? bombWarning : type === 'merc' ? tactic.warning : 0.45;
     if (e.attackPhase === 'warning') {
       e.charge = Math.max(0, 1 - e.phaseTimer / warning);
       if (e.phaseTimer > 0) return;
@@ -293,7 +332,12 @@ window.TemplarCombat = (() => {
       e.attackCount++;
       const damage = Math.round(1 + e.aggression * 2);
       if (type === 'merc') {
-        e.attackTimer = fireMercenary(e, hostile, player, damage) - e.aggression * 0.44;
+        if (throwsBomb) {
+          throwOrb(e, hazards);
+          e.attackTimer = 3.25 - e.aggression * 0.36;
+        } else {
+          e.attackTimer = fireMercenary(e, hostile, player, damage) - e.aggression * 0.44;
+        }
         e.intentAngle = null;
       } else if (type === 'demon') {
         hostileShot(hostile, e, player, { y: e.y - 8, speed: 148, damage: 5 + damage, color: '#ce91ff', size: 4 });
@@ -308,7 +352,8 @@ window.TemplarCombat = (() => {
       e.attackPhase = 'warning';
       e.phaseTimer = warning;
       e.charge = 0.01;
-      if (e.role === 'sharpshooter') e.intentAngle = aim(e, player, e.y - 18);
+      if (throwsBomb) e.bombX = clamp(player.x, 12, 628);
+      else if (e.role === 'sharpshooter') e.intentAngle = aim(e, player, e.y - 18);
     }
   }
 
@@ -393,6 +438,23 @@ window.TemplarCombat = (() => {
   }
 
   function drawIntent(g, e) {
+    if (e.attackPhase === 'warning' && (e.tactic === 'spark' || Number.isFinite(e.bombX))) {
+      const spark = e.tactic === 'spark';
+      const x = spark ? e.x : e.bombX;
+      const radius = spark ? scoutBurstRadius : 32;
+      g.save();
+      g.globalAlpha = 0.50 + e.charge * 0.40;
+      g.strokeStyle = spark ? '#ffe095' : '#f99b69';
+      g.fillStyle = spark ? '#ed9b33' : '#f17446';
+      g.setLineDash([6, 4]);
+      g.beginPath();
+      g.ellipse(x, e.y - 4, radius, 10, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.globalAlpha *= 0.22;
+      g.fill();
+      g.restore();
+      return;
+    }
     const sniper = e.role === 'sharpshooter' && Number.isFinite(e.intentAngle);
     if (e.attackPhase !== 'warning' || (!e.intent && !sniper)) return;
 
@@ -430,7 +492,13 @@ window.TemplarCombat = (() => {
     g.restore();
   }
 
-  function updateEnemy(e, dt, { player, hostile, travel = false, advance = 0 }) {
+  function updateEnemy(e, dt, { player, hostile, hazards, travel = false, advance = 0 }) {
+    if (e.burning > 0) {
+      e.h -= Math.min(e.burning, dt) * 2.10;
+      e.burning = Math.max(0, e.burning - dt);
+      if (e.h <= 0) return;
+    }
+    if (e.suppression > 0) e.suppression = Math.max(0, e.suppression - dt);
     e.age += dt;
     e.flash = Math.max(0, e.flash - dt);
     e.attackTimer -= dt;
@@ -439,18 +507,92 @@ window.TemplarCombat = (() => {
     if (travel) e.x -= advance * dt * 0.45;
     if (e.kind === 'boss') {
       updateBoss(e, dt, player, hostile, distance);
+    } else if (e.tactic === 'spark' && hazards) {
+      updateScout(e, dt, player, hazards, distance, travel);
     } else if (e.kind === 'pig') {
       updatePig(e, dt, player, distance, travel);
     } else {
-      if (e.role !== 'sharpshooter' || e.attackPhase !== 'warning') e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
+      if (e.attackPhase !== 'warning' || (e.role !== 'sharpshooter' && !Number.isFinite(e.bombX))) {
+        e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
+      }
       if (e.kind === 'demon') e.y = e.baseY + Math.sin(e.age * 4.1 + (Number(e.variant) || 0)) * 20;
       const stopAt = e.kind === 'merc' ? (mercTactics[e.role] || mercTactics.rifle).stop : 14;
       if (travel || (distance > stopAt && e.attackPhase !== 'warning')) {
-        e.x += e.dir * e.speed * dt;
+        e.x += e.dir * e.speed * dt * (e.suppression > 0 ? 0.70 : 1);
       }
-      if (e.kind !== 'goblin') updateRanged(e, hostile, player, distance, travel);
+      if (e.kind !== 'goblin') updateRanged(e, hostile, player, distance, travel, hazards);
     }
     if (!travel) e.x = Math.max(0, Math.min(660, e.x));
+  }
+
+  function updateHazards(hazards, dt, offset = 0) {
+    for (let i = hazards.length - 1; i >= 0; i--) {
+      const hazard = hazards[i];
+      hazard.life -= dt;
+      hazard.x -= offset;
+      if (hazard.kind === 'fire-orb') {
+        hazard.startX -= offset;
+        hazard.targetX -= offset;
+        if (hazard.life <= 0) {
+          hazards[i] = { kind: 'ground-fire', x: hazard.targetX, y: hazard.targetY,
+            radius: hazard.radius, damage: hazard.damage, life: 2.45, duration: 2.45 };
+          continue;
+        }
+        const t = 1 - hazard.life / hazard.duration;
+        hazard.x = hazard.startX + (hazard.targetX - hazard.startX) * t;
+        hazard.y = hazard.startY + (hazard.targetY - hazard.startY) * t - Math.sin(Math.PI * t) * 65;
+      }
+      if (hazard.life <= 0 || hazard.x < -160 || hazard.x > 800) hazards.splice(i, 1);
+    }
+  }
+
+  function hazardHits(hazard, unit) {
+    if (hazard.life <= 0 || hazard.kind === 'fire-orb') return false;
+    if (hazard.kind === 'ground-fire') return Math.abs(unit.x - hazard.x) <= hazard.radius
+      && unit.y >= hazard.y - 19 && unit.y <= hazard.y + 12;
+    if (hazard.kind === 'spark-burst') return Math.hypot(unit.x - hazard.x, unit.y - hazard.y + 2) <= hazard.radius;
+    return false;
+  }
+
+  function drawHazards(g, hazards, clock) {
+    g.save();
+    for (const hazard of hazards) {
+      const x = Math.round(hazard.x);
+      const y = Math.round(hazard.y);
+      if (hazard.kind === 'fire-orb') {
+        const lift = Math.sin(clock * 33) * 3;
+        g.fillStyle = '#ffcb81';
+        g.fillRect(x - 1, y - 10 + lift, 3, 5);
+        g.fillStyle = '#521e38';
+        g.fillRect(x - 5, y - 4, 10, 10);
+        g.fillStyle = '#ed7850';
+        g.fillRect(x - 3, y - 2, 6, 6);
+      } else if (hazard.kind === 'ground-fire') {
+        g.globalAlpha = Math.min(1, hazard.life / 0.38);
+        g.fillStyle = '#602837';
+        g.fillRect(x - hazard.radius, y - 2, hazard.radius * 2, 4);
+        for (let dx = -hazard.radius + 3; dx < hazard.radius; dx += 7) {
+          const height = 5 + Math.round((1 + Math.sin(clock * 17 + dx)) * 4);
+          g.fillStyle = '#dc5734';
+          g.fillRect(x + dx - 2, y - height, 5, height);
+          g.fillStyle = '#ffc363';
+          g.fillRect(x + dx - 1, y - height + 3, 3, height - 3);
+        }
+      } else {
+        const progress = 1 - hazard.life / hazard.duration;
+        const radius = hazard.radius * (0.25 + 0.75 * progress);
+        g.globalAlpha = 1 - progress;
+        g.strokeStyle = '#fff0a8';
+        g.fillStyle = '#f79454';
+        g.beginPath();
+        g.ellipse(x, y - 13, radius, radius * 0.55, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.globalAlpha *= 0.38;
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    g.restore();
   }
 
   function moveHostile(hostile, dt) {
@@ -482,5 +624,5 @@ window.TemplarCombat = (() => {
     }
   }
 
-  return { weapons, fire, move, hit, draw, spawn, updateEnemy, enemyBounds, moveHostile, drawHostile, drawIntent };
+  return { weapons, fire, move, hit, draw, spawn, updateEnemy, enemyBounds, moveHostile, drawHostile, drawIntent, updateHazards, hazardHits, drawHazards };
 })();

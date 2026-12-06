@@ -16,7 +16,7 @@ test('la bala rápida alcanza al primer objetivo aunque el cuadro sea largo', as
     hit(projectiles, [farther, nearest]);
     return [nearest.h, farther.h, projectiles[0].dead];
   });
-  expect(result).toEqual([0.28, 1, true]);
+  expect(result).toEqual([1.1, 2, true]);
 });
 
 test('bazuca con daño de área, lanzallamas de corto alcance y fusil dirigido', async ({page}) => {
@@ -41,7 +41,7 @@ test('bazuca con daño de área, lanzallamas de corto alcance y fusil dirigido',
       pointsUp: shots[0].vy < 0,
     };
   });
-  expect(result).toEqual({damages: [5, 2.5, 0], flameCount: 3, tooFar: false, pointsUp: true});
+  expect(result).toEqual({damages: [9.5, 5, 0], flameCount: 5, tooFar: false, pointsUp: true});
 });
 
 test('los cerdos anuncian su embestida y los enemigos a distancia disparan', async ({page}) => {
@@ -110,7 +110,7 @@ test('los mercenarios veteranos tienen alcances y defensas tácticas diferentes'
     roles: ['raider', 'sharpshooter', 'guard'],
     raiderApproached: true,
     lockedAim: true,
-    guardDamage: [0.6, 1, 1]
+    guardDamage: [0.93, 1.55, 1.55]
   });
 });
 
@@ -150,4 +150,95 @@ test('cada familia de jefes fija un ataque anunciado y lo intensifica en la segu
   expect(result.warm[1]).toMatchObject({ moved: true, phases: ['warning', 'charge', 'recover'] });
   expect(result.strong[2]).toMatchObject({ vertical: true, columns: [97, 155, 213] });
   expect(result.strong[3].rows).toEqual([264, 215]);
+});
+
+test('sube la vida del bestiario y cada arma afecta el combate de forma distinta', async ({page}) => {
+  const result = await page.evaluate(() => {
+    const { fire, move, hit, spawn, updateEnemy, weapons } = window.TemplarCombat;
+    const player = {x: 90, y: 280};
+    function attack(weapon, x = 170) {
+      const enemy = spawn('merc', 205, 280);
+      const projectiles = [];
+      const fired = fire(projectiles, {x, y: 266, target: enemy, weapon});
+      move(projectiles, 0.18);
+      hit(projectiles, [enemy]);
+      return { enemy, fired };
+    }
+    const rifle = attack(0);
+    const machineGun = attack(1);
+    const flame = attack(3);
+    const before = flame.enemy.h;
+    const control = spawn('merc', 205, 280);
+    const state = {player, hostile: []};
+    updateEnemy(control, 0.18, state);
+    updateEnemy(machineGun.enemy, 0.18, state);
+    updateEnemy(flame.enemy, 0.18, state);
+    return {
+      hp: ['merc', 'goblin', 'pig', 'demon', 'titan', 'boss'].map(kind => spawn(kind, 200, 280).h),
+      rifleDamage: rifle.enemy.maxHp - rifle.enemy.h,
+      machineGunSuppresses: machineGun.enemy.suppression > 0 && machineGun.enemy.x > control.x,
+      machineGunRapid: weapons[1].interval < weapons[0].interval && weapons[1].range < weapons[0].range,
+      flameContinues: flame.enemy.h < before && flame.enemy.burning > 0,
+      flameRange: attack(3, 60).fired
+    };
+  });
+  expect(result).toEqual({
+    hp: [3, 2, 9, 5, 20, 105],
+    rifleDamage: 1.55,
+    machineGunSuppresses: true,
+    machineGunRapid: true,
+    flameContinues: true,
+    flameRange: false
+  });
+});
+
+test('el explorador avisa antes de estallar y deja una onda que se puede esquivar', async ({page}) => {
+  const result = await page.evaluate(() => {
+    const { spawn, updateEnemy, updateHazards, hazardHits } = window.TemplarCombat;
+    const player = {x: 150, y: 280};
+    const scout = spawn('merc', 235, 280, 1, 1, {city: 0});
+    const regular = spawn('merc', 235, 280);
+    const hazards = [];
+    const state = {player, hostile: [], hazards};
+    for (let frame = 0; frame < 60 && scout.attackPhase !== 'warning'; frame++) updateEnemy(scout, 1 / 60, state);
+    const warned = scout.attackPhase === 'warning' && hazards.length === 0;
+    for (let frame = 0; frame < 80 && !hazards.length; frame++) updateEnemy(scout, 1 / 60, state);
+    const burst = hazards[0];
+    const hit = hazardHits(burst, player);
+    const escaped = !hazardHits(burst, {x: player.x - 55, y: player.y});
+    updateHazards(hazards, .4);
+    return { gear: scout.gear, tactic: scout.tactic, faster: scout.speed > regular.speed,
+      warned, dead: scout.h === 0, type: burst.kind, hit, escaped, expired: !hazards.length };
+  });
+  expect(result).toEqual({ gear: 'wrap', tactic: 'spark', faster: true, warned: true,
+    dead: true, type: 'spark-burst', hit: true, escaped: true, expired: true });
+});
+
+test('el tirador alterna disparo y lanzamiento con fuego localizado en el suelo', async ({page}) => {
+  const result = await page.evaluate(() => {
+    const { spawn, updateEnemy, updateHazards, hazardHits } = window.TemplarCombat;
+    const player = {x: 155, y: 280};
+    const enemy = spawn('merc', 350, 280, 1, 0, {city: 0});
+    const hostile = [];
+    const hazards = [];
+    const state = {player, hostile, hazards};
+    enemy.attackTimer = 0;
+    for (let frame = 0; frame < 60 && hostile.length === 0; frame++) updateEnemy(enemy, 1 / 60, state);
+    const first = [enemy.attackCount, hostile.length, hazards.length];
+    for (let frame = 0; frame < 245 && !Number.isFinite(enemy.bombX); frame++) updateEnemy(enemy, 1 / 60, state);
+    const telegraph = enemy.bombX;
+    player.x += 75;
+    for (let frame = 0; frame < 70 && !hazards.length; frame++) updateEnemy(enemy, 1 / 60, state);
+    const orb = hazards[0];
+    const safeInFlight = !hazardHits(orb, {x: telegraph, y: 280});
+    updateHazards(hazards, 0.35, 10);
+    const arc = orb.y < orb.startY - 30;
+    updateHazards(hazards, 0.36, 5);
+    const ground = hazards[0];
+    return { gear: enemy.gear, tactic: enemy.tactic, first, telegraph, safeInFlight, arc, landed: ground.kind,
+      x: ground.x, burnsGround: hazardHits(ground, {x: ground.x, y: 280}),
+      missesAbove: !hazardHits(ground, {x: ground.x, y: 240}) };
+  });
+  expect(result).toEqual({ gear: 'cap', tactic: 'firebomb', first: [1, 1, 0], telegraph: 155,
+    safeInFlight: true, arc: true, landed: 'ground-fire', x: 140, burnsGround: true, missesAbove: true });
 });

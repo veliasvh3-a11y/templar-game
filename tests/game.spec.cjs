@@ -203,8 +203,8 @@ test('trampas, duendes, monedas y proyectiles usan colisiones reales', async ({p
   await advance(page, 0.05);
   const after = await readState(page);
   expect(after.hp).toBe(83);
-  expect(after.earned).toBe(100);
-  expect(after.coins).toBe(12);
+  expect(after.earned).toBe(106);
+  expect(after.coins).toBe(18);
 });
 
 test('escudo, dron y bombardeo cobran una vez y tienen efectos distintos', async ({page}) => {
@@ -351,8 +351,8 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
     expect(defense.hp).toBeGreaterThan(0);
   }
   const last = await readState(page);
-  expect(last.payout).toBeGreaterThan(0);
-  expect(last.payout).toBeLessThanOrEqual(100);
+  expect(last.payout).toBeGreaterThan(100);
+  expect(last.earned).toBeGreaterThanOrEqual(last.payout);
   expect(await readProfile(page)).toMatchObject({unlocked: 2, bank: last.payout, mobile: 1, support: 1});
   await step(2);
   await saveScreenshot(page, testInfo, '06-victoria-mision-completa');

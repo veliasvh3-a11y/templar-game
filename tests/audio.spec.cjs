@@ -54,3 +54,61 @@ test('Web Audio cambia de ambiente al pasar de recorrido a combate y al pausar',
   expect(status).toBe('Volumen en cero');
   expect(errors).toEqual([]);
 });
+
+test('el canto original espera un gesto y conserva su mezcla independiente', async ({page}) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const prototype = window.AudioBufferSourceNode.prototype;
+    const { start, stop } = prototype;
+    const playback = { notes: [], stops: 0 };
+    window.chantPlayback = playback;
+    prototype.start = function (...args) {
+      if (this.loop && this.buffer?.duration > 10) {
+        const samples = this.buffer.getChannelData(0);
+        let energy = 0;
+        for (let i = 0; i < samples.length; i += 83) energy += samples[i] ** 2;
+        playback.notes.push({ offset: args[1] || 0, rms: Math.sqrt(energy / Math.ceil(samples.length / 83)) });
+      }
+      return start.apply(this, args);
+    };
+    prototype.stop = function (...args) {
+      if (this.loop && this.buffer?.duration > 10) playback.stops++;
+      return stop.apply(this, args);
+    };
+  });
+  await page.goto('/');
+  const playback = () => page.evaluate(() => window.chantPlayback);
+  expect((await playback()).notes).toEqual([]);
+  await page.locator('#start').tap();
+  await expect.poll(async () => (await playback()).notes.length).toBe(1);
+  expect((await playback()).notes[0].rms).toBeGreaterThan(0.06);
+
+  await page.evaluate(() => window.TemplarAudio.setAmbienceEnabled(false));
+  expect((await playback()).stops).toBe(0);
+  await page.locator('#pause').tap();
+  await expect.poll(async () => (await playback()).stops).toBe(1);
+  await page.locator('#resume').tap();
+  await expect.poll(async () => (await playback()).notes.length).toBe(2);
+  expect((await playback()).notes[1].offset).toBeGreaterThan(0);
+  await page.locator('#mute').tap();
+  await expect.poll(async () => (await playback()).stops).toBe(2);
+  await page.locator('#mute').tap();
+  await expect.poll(async () => (await playback()).notes.length).toBe(3);
+
+  const current = await page.evaluate(() => {
+    const audio = window.TemplarAudio;
+    audio.setMusicVolume(0.42);
+    audio.setMusicEnabled(false);
+    return { enabled: audio.musicEnabled, musicVolume: audio.musicVolume, masterVolume: audio.volume };
+  });
+  expect(current).toEqual({ enabled: false, musicVolume: 0.42, masterVolume: 0.8 });
+  expect((await playback()).stops).toBe(3);
+  await page.reload();
+  const persisted = await page.evaluate(() => {
+    const audio = window.TemplarAudio;
+    return { enabled: audio.musicEnabled, musicVolume: audio.musicVolume, ambienceEnabled: audio.ambienceEnabled };
+  });
+  expect(persisted).toEqual({ enabled: false, musicVolume: 0.42, ambienceEnabled: false });
+  expect(errors).toEqual([]);
+});

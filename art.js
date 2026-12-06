@@ -13,8 +13,9 @@ window.TemplarArt = (() => {
   const eye = '#ffcb81';
   const atlas = new Map();
   const footprints = {
-    knight: [33, 42, 4], merc: [29, 42, 4], goblin: [16, 29, 4],
-    pig: [44, 40, 4], demon: [36, 44, 7], titan: [57, 84, 5], boss: [62, 92, 5]
+    knight: [35, 44, 4], merc: [33, 44, 4], goblin: [19, 30, 4],
+    pig: [46, 43, 4], demon: [39, 49, 8], titan: [57, 86, 5], boss: [62, 94, 5],
+    bishop: [25, 49, 4]
   };
   const bossArmor = {
     fan: ['#3d437f', '#584e9f', '#9996d4', '#f0ce84'],
@@ -92,27 +93,50 @@ window.TemplarArt = (() => {
     }[weapon] || 0;
   }
 
-  function gun(g, type) {
+  function gun(g, type, firing) {
+    g.save();
+    if (firing) g.translate(type === 2 ? -3 : -1, 0);
     if (type === 2) {
-      blocks(g, ink, [[0, -23, 24, 9], [20, -24, 9, 11], [3, -15, 4, 5]]);
-      blocks(g, '#5b7467', [[1, -22, 23, 6], [21, -23, 6, 8]]);
-      blocks(g, '#9ca487', [[4, -22, 16, 2], [22, -23, 2, 8]]);
-      pixel(g, 25, -20, 3, 4, shadow);
+      // Shoulder tube, oversized bore and gold hazard bands.
+      blocks(g, ink, [[-7, -25, 32, 11], [-8, -24, 4, 8], [22, -27, 8, 14], [6, -15, 5, 6]]);
+      blocks(g, '#697757', [[-5, -24, 29, 9], [22, -26, 7, 12], [7, -15, 3, 5]]);
+      blocks(g, '#a3a87b', [[-4, -24, 23, 3], [23, -25, 3, 9], [3, -20, 15, 1]]);
+      blocks(g, '#eabe70', [[-4, -23, 2, 6], [18, -23, 2, 7], [24, -23, 2, 6]]);
+      blocks(g, '#343736', [[26, -23, 3, 7], [-6, -18, 27, 2]]);
+      pixel(g, 27, -21, 2, 3, '#0f171b');
     } else if (type === 3) {
-      blocks(g, ink, [[-12, -28, 6, 17], [-14, -25, 4, 10], [3, -21, 20, 7], [21, -19, 7, 4]]);
-      blocks(g, '#c39153', [[-11, -27, 4, 13], [7, -20, 8, 2], [22, -18, 5, 2]]);
-      blocks(g, '#636d6b', [[5, -19, 16, 3], [15, -16, 3, 4]]);
+      // Twin pressure cylinders feed a glowing forked nozzle.
+      blocks(g, ink, [[-15, -29, 9, 20], [-19, -26, 5, 15], [2, -22, 21, 8], [21, -22, 8, 7]]);
+      blocks(g, '#326d72', [[-14, -28, 6, 17], [-18, -25, 3, 12], [3, -21, 13, 6]]);
+      blocks(g, '#91d4ce', [[-13, -27, 2, 12], [-17, -24, 1, 9], [5, -21, 8, 2]]);
+      blocks(g, bronze, [[-14, -24, 6, 2], [-14, -15, 6, 2], [15, -21, 3, 5]]);
+      line(g, -10, -12, -1, -8, 3, ink);
+      line(g, -1, -8, 8, -14, 3, ink);
+      line(g, -10, -12, -1, -8, 1, '#82afab');
+      line(g, -1, -8, 8, -14, 1, '#82afab');
+      blocks(g, steel, [[17, -20, 6, 4], [23, -21, 5, 2], [23, -18, 5, 2]]);
+      pixel(g, 26, -19, 3, 1, firing ? '#ffeea4' : '#f09153');
     } else if (type === 1) {
-      blocks(g, ink, [[1, -21, 15, 8], [14, -20, 15, 5], [8, -15, 7, 6]]);
-      blocks(g, '#596b78', [[3, -20, 12, 4], [16, -19, 12, 2], [9, -15, 5, 4]]);
-      blocks(g, '#b69663', [[5, -18, 2, 2], [11, -14, 2, 2]]);
+      // Ribbed wide barrel, carry handle and hanging brass belt.
+      blocks(g, ink, [[-4, -23, 21, 9], [3, -26, 10, 4], [14, -22, 17, 7], [5, -15, 9, 7]]);
+      blocks(g, '#516e83', [[-2, -22, 17, 6], [15, -21, 14, 5], [6, -15, 7, 5]]);
+      blocks(g, '#8eacc0', [[0, -21, 12, 2], [3, -25, 8, 1], [16, -21, 10, 1], [27, -20, 2, 4]]);
+      blocks(g, '#2b414e', [[17, -20, 2, 4], [21, -20, 2, 4], [25, -20, 1, 4]]);
+      for (let i = 0; i < 4; i++) {
+        const y = -14 + i;
+        pixel(g, 6 + i, y, 4, 1, i % 2 ? '#f0d28b' : '#a66f42');
+      }
     } else {
-      blocks(g, ink, [[1, -20, 14, 7], [13, -19, 11, 4], [10, -14, 4, 4]]);
-      blocks(g, steel, [[4, -19, 9, 3], [14, -18, 8, 1], [11, -14, 2, 3]]);
-      pixel(g, 2, -18, 3, 3, shadow);
+      // Carbine with fine barrel, pale receiver and a separate magazine.
+      blocks(g, ink, [[-3, -22, 17, 8], [12, -20, 13, 4], [7, -15, 6, 7], [3, -24, 6, 2]]);
+      blocks(g, steel, [[-2, -21, 15, 6], [14, -19, 9, 2], [8, -15, 4, 5]]);
+      blocks(g, frost, [[1, -21, 8, 2], [3, -23, 5, 1], [11, -20, 4, 1]]);
+      blocks(g, '#a74946', [[-2, -20, 3, 4], [10, -17, 2, 1]]);
+      pixel(g, 23, -19, 1, 1, ivory);
     }
     blocks(g, ink, [[10, -15, 5, 4], [1, -16, 5, 4]]);
     blocks(g, frost, [[11, -15, 3, 2], [2, -16, 3, 2]]);
+    g.restore();
   }
 
   function armorLeg(g, hip, thigh, boot, lift, front) {
@@ -125,7 +149,7 @@ window.TemplarArt = (() => {
     if (front) pixel(g, thigh - 1, -8, 3, 2, ivory);
   }
 
-  function drawKnight(g, frame, weapon, variant) {
+  function drawKnight(g, frame, weapon, variant, firing) {
     const steps = [0, 4, 1, -4, 0];
     const step = steps[frame];
     const leap = frame === 4;
@@ -133,6 +157,11 @@ window.TemplarArt = (() => {
     armorLeg(g, 3, 3 + Math.floor(step / 2), 3 + step, leap ? 2 : Number(frame === 3), true);
     g.save();
     g.translate(0, frame === 1 || frame === 3 ? 1 : 0);
+    const cape = variant === 2 ? '#68374d' : variant === 1 ? '#385466' : '#8f2f47';
+    const tail = leap ? -20 : -14 - Math.abs(step);
+    line(g, -7, -23, tail, leap ? -16 : -6, 7, ink);
+    line(g, -7, -22, tail, leap ? -16 : -6, 5, cape);
+    line(g, -9, -18, tail, leap ? -15 : -7, 1, variant === 0 ? '#de6b66' : '#a796a6');
     blocks(g, ink, [[-8, -26, 16, 14], [-10, -24, 4, 11], [-8, -12, 14, 3], [-11, -18, 3, 7]]);
     blocks(g, variant === 2 ? '#85505e' : rust, [[-11, -21, 3, 10], [-12, -15, 3, 5]]);
     blocks(g, shadow, [[-7, -24, 14, 13], [-9, -24, 6, 6], [4, -25, 5, 8]]);
@@ -149,7 +178,10 @@ window.TemplarArt = (() => {
     blocks(g, ivory, [[-4, -36, 1, 8], [-3, -36, 5, 1], [0, -31, 1, 6]]);
     blocks(g, shadow, [[-3, -32, 10, 2], [1, -30, 2, 4], [4, -28, 1, 1], [5, -29, 1, 1]]);
     pixel(g, 5, -33, 2, 1, ivory);
-    gun(g, weapon);
+    blocks(g, '#819cb2', [[-3, -31, 4, 1], [3, -31, 3, 1], [4, -24, 3, 1]]);
+    blocks(g, '#a79c8c', [[-3, -38, 6, 1], [-7, -31, 1, 4], [-7, -13, 2, 2]]);
+    blocks(g, ivory, [[-4, -34, 1, 3], [-5, -23, 1, 3], [5, -23, 3, 1], [3, -18, 2, 2]]);
+    gun(g, weapon, firing);
     // Mark the commander, escorts and support roles using shoulder insignia.
     const rank = ['#e9b46b', '#a8d1d2', '#c4a4b9'][variant];
     pixel(g, -8, -23, 3, 2, rank);
@@ -162,8 +194,18 @@ window.TemplarArt = (() => {
     const frame = options.airborne ? 4 : options.moving ? Math.floor(clock * 10) % 4 : Math.floor(clock * 2) % 2 * 2;
     const type = weaponIndex(options.weapon);
     const variant = options.variant >= 3 ? 2 : options.variant ? 1 : 0;
-    paint(g, 'knight:' + frame + ':' + type + ':' + variant, 'knight', x, y, options.dir < 0 ? -1 : 1,
-      ctx => drawKnight(ctx, frame, type, variant));
+    const firing = Boolean(options.firing);
+    const dir = options.dir < 0 ? -1 : 1;
+    paint(g, 'knight:' + frame + ':' + type + ':' + variant + ':' + firing, 'knight', x, y, dir,
+      ctx => drawKnight(ctx, frame, type, variant, firing));
+    if (firing) {
+      const px = Math.round(x) + dir * [23, 28, 28, 27][type];
+      const py = Math.round(y) + (type === 2 ? -20 : -18);
+      const size = [4, 5, 8, 6][type];
+      line(g, px, py, px + dir * size, py, 3, '#f09058');
+      line(g, px, py, px + dir * Math.max(2, size - 2), py, 1, '#fff2b0');
+      if (type === 2) line(g, px + dir * 2, py - 4, px + dir * 2, py + 4, 1, '#ffdc85');
+    }
   }
 
   function drawGoblin(g, frame, variant) {
@@ -184,6 +226,11 @@ window.TemplarArt = (() => {
     pixel(g, step, -4, 4, 2, '#76835b');
     pixel(g, step, -2, 6, 2, ink);
     pixel(g, -8, -8, 2, 2, variant === 1 ? '#bc789a' : '#f2b66f');
+    blocks(g, '#32342a', [[-1, -22, 10, 2], [-1, -16, 6, 2], [2, -14, 7, 2]]);
+    blocks(g, '#c2a371', [[-5, -19, 4, 1], [0, -24, 6, 1], [-7, -11, 3, 1]]);
+    blocks(g, '#ff9067', [[4, -20 + eyeShift, 3, 1], [8, -19 + eyeShift, 1, 1]]);
+    blocks(g, ivory, [[7, -15, 1, 3], [9, -14, 1, 2], [7, -7, 2, 1]]);
+    line(g, -9, -16, -6, -10, 1, '#d6a177');
   }
 
   function drawPig(g, frame, variant, charge) {
@@ -221,6 +268,15 @@ window.TemplarArt = (() => {
     blocks(g, ink, [[24, -14, 7, 6], [26, -19, 5, 7], [31, -10, 7, 4]]);
     blocks(g, ivory, [[25, -13, 5, 4], [27, -18, 3, 7], [32, -10, 5, 2]]);
     pixel(g, 26, -11, 3, 2, bronze);
+    for (let i = 0; i < 5; i++) {
+      const ridge = -23 + i * 6;
+      line(g, ridge, -31, ridge + 3, -36 - i % 2, 2, '#4d3448');
+      if (i % 2 === 0) pixel(g, ridge + 2, -36, 2, 1, '#c9869c');
+    }
+    blocks(g, '#57283c', [[22, -26, 10, 2], [27, -15, 6, 2], [34, -13, 4, 1]]);
+    pixel(g, 28, -24, 3, 2, charge ? '#fff29f' : '#ff996e');
+    line(g, 34, -12, 38, -7, 2, ivory);
+    pixel(g, 37, -8, 2, 2, '#f2c081');
     g.restore();
   }
 
@@ -229,6 +285,16 @@ window.TemplarArt = (() => {
     const middle = Math.floor(wing / 2);
     const membrane = variant === 1 ? '#885273' : '#6b506d';
     for (const d of [-1, 1]) {
+      g.fillStyle = '#292339';
+      g.beginPath();
+      g.moveTo(d * 6, -18);
+      g.lineTo(d * 16, -29 + middle);
+      g.lineTo(d * 33, -29 + wing);
+      g.lineTo(d * 29, -14 + middle);
+      g.lineTo(d * 22, -18 + middle);
+      g.lineTo(d * 18, -9 + middle);
+      g.lineTo(d * 13, -14 + middle);
+      g.fill();
       line(g, d * 6, -18, d * 16, -28 + middle, 5, ink);
       line(g, d * 16, -28 + middle, d * 31, -29 + wing, 5, ink);
       line(g, d * 6, -17, d * 31, -29 + wing, 4, membrane);
@@ -242,6 +308,9 @@ window.TemplarArt = (() => {
       line(g, d * 10, -24, d * 26, -28 + wing, 1, '#a78193');
       line(g, d * 5, -30, d * 9, -39, 3, ink);
       line(g, d * 5, -31, d * 9, -38, 1, '#cab0a5');
+      line(g, d * 9, -38, d * 11, -44, 2, '#cbb1b0');
+      line(g, d * 25, -26 + wing, d * 34, -30 + wing, 1, '#da8d9f');
+      pixel(g, d * 31, -30 + wing, 2, 2, '#e7a987');
       line(g, d * 5, -13, d * 7, -4, 4, ink);
       pixel(g, d * 7 - 1, -4, 3, 2, bronze);
     }
@@ -251,8 +320,10 @@ window.TemplarArt = (() => {
     blocks(g, ink, [[-7, -31, 15, 17], [-8, -25, 17, 9], [-4, -15, 9, 7]]);
     blocks(g, '#644967', [[-6, -29, 13, 11], [-5, -18, 11, 7]]);
     blocks(g, '#a47a93', [[-4, -29, 10, 3], [-6, -25, 4, 5], [-2, -19, 6, 2], [-1, -16, 5, 2]]);
-    blocks(g, charge ? '#fff684' : '#fd757a', [[-2, -24, 3, 2], [4, -24, 3, 2]]);
-    blocks(g, ivory, [[1, -19, 1, 3], [5, -19, 1, 3]]);
+    blocks(g, '#211c30', [[-5, -26, 13, 3], [-3, -21, 10, 3], [0, -17, 6, 2]]);
+    blocks(g, charge ? '#fff684' : '#ff817e', [[-3, -25, 4, 2], [4, -25, 4, 2]]);
+    blocks(g, ivory, [[-1, -24, 1, 1], [5, -24, 1, 1], [1, -19, 1, 3], [5, -19, 1, 3]]);
+    pixel(g, 1, -13, 4, 1, '#df8caa');
   }
 
   const skinColors = [
@@ -261,43 +332,52 @@ window.TemplarArt = (() => {
     ['#8c665f', '#ca9b83', '#e7bf9c']
   ];
 
-  function drawMercenary(g, frame, variant, forcedGear, role) {
+  function drawMercenary(g, frame, variant, forcedGear, role, tactic) {
     const [deep, skin, light] = skinColors[variant % 3];
-    const sports = forcedGear === 'cap' || (forcedGear !== 'wrap' && variant % 2 === 0);
-    const cloth = sports ? '#2959a1' : '#645469';
-    const stripe = sports ? '#87b1d0' : '#a99083';
+    const tracksuit = forcedGear === 'cap' || (forcedGear !== 'wrap' && variant % 2 === 0);
+    const cloth = tracksuit ? '#304d6a' : '#514550';
+    const fabricShade = tracksuit ? '#1f344e' : '#302a3b';
+    const stripe = tracksuit ? '#c1c6b7' : '#a58c89';
     const step = [-3, 0, 3, 0][frame];
     for (const side of [-1, 1]) {
       const x = side * 4;
-      line(g, x, -12, x + side * step, -3, 6, ink);
-      line(g, x, -12, x + side * step, -4, 4, cloth);
-      if (sports) line(g, x + 1, -10, x + side * step + 1, -4, 1, stripe);
-      pixel(g, x + side * step - 3, -3, 8, 3, ink);
-      pixel(g, x + side * step + 1, -2, 3, 1, stripe);
+      line(g, x, -12, x + side * step, -3, 7, ink);
+      line(g, x, -12, x + side * step, -4, 5, cloth);
+      if (tracksuit) {
+        line(g, x + 1, -11, x + side * step + 1, -4, 1, stripe);
+        line(g, x + 2, -11, x + side * step + 2, -4, 1, '#697e8b');
+      }
+      pixel(g, x + side * step - 3, -3, 9, 3, ink);
+      pixel(g, x + side * step + 1, -2, 4, 1, '#a18e85');
     }
-    blocks(g, ink, [[-9, -24, 18, 12], [-6, -34, 13, 12], [6, -31, 4, 6]]);
-    blocks(g, cloth, [[-8, -23, 16, 10], [-6, -26, 12, 5], [-8, -15, 13, 3]]);
-    blocks(g, stripe, [[-8, -22, 2, 7], [-5, -24, 3, 2], [2, -24, 3, 2]]);
-    pixel(g, -7, -14, 11, 2, shadow);
+
+    blocks(g, ink, [[-10, -24, 21, 12], [-8, -27, 16, 5], [-6, -34, 13, 12], [6, -31, 4, 6]]);
+    blocks(g, cloth, [[-9, -23, 18, 8], [-7, -25, 14, 5], [-7, -16, 13, 3]]);
+    blocks(g, fabricShade, [[-6, -21, 13, 3], [-8, -16, 15, 2]]);
+    blocks(g, stripe, [[-8, -22, 2, 6], [-6, -24, 3, 2], [4, -24, 3, 2]]);
+    pixel(g, -7, -14, 13, 2, shadow);
     blocks(g, skin, [[-5, -32, 12, 9], [6, -29, 3, 3]]);
     blocks(g, deep, [[-5, -28, 4, 5], [0, -25, 6, 2]]);
-    blocks(g, light, [[1, -31, 5, 2], [3, -27, 3, 1]]);
-    pixel(g, 4, -30, 3, 1, ink);
-    if (sports) {
-      blocks(g, ink, [[-7, -35, 14, 4], [-4, -37, 9, 3], [4, -33, 10, 3]]);
-      blocks(g, cloth, [[-6, -35, 12, 3], [-3, -36, 7, 2], [8, -32, 5, 1]]);
-      pixel(g, -2, -36, 4, 1, stripe);
-      pixel(g, 4, -35, 2, 2, '#d45e67');
-      pixel(g, -1, -22, 1, 8, stripe);
+    blocks(g, light, [[1, -31, 5, 2], [5, -28, 3, 1]]);
+    if (tracksuit) {
+      // Brown bill and track piping distinguish this outfit from wrapped gear.
+      blocks(g, ink, [[-8, -35, 16, 4], [-6, -39, 12, 5], [5, -34, 13, 3]]);
+      blocks(g, '#83523c', [[-7, -35, 14, 3], [-5, -38, 10, 4], [6, -34, 11, 2]]);
+      blocks(g, '#bf8561', [[-4, -38, 7, 1], [-6, -36, 10, 1], [7, -34, 9, 1]]);
+      pixel(g, 4, -37, 2, 2, '#d6ad77');
+      blocks(g, stripe, [[-1, -22, 1, 8], [2, -24, 5, 1], [-8, -19, 3, 1]]);
+      blocks(g, '#302938', [[-3, -27, 11, 4], [-2, -25, 8, 2]]);
     } else {
-      blocks(g, ink, [[-8, -35, 16, 6], [-5, -38, 10, 4], [-9, -31, 5, 7]]);
-      blocks(g, '#8e7c86', [[-7, -35, 13, 5], [-4, -37, 8, 3], [-8, -31, 3, 6]]);
-      blocks(g, '#c5a898', [[-5, -36, 8, 1], [-7, -34, 8, 1], [-4, -32, 11, 1]]);
-      blocks(g, '#6d5160', [[-8, -25, 3, 2], [-8, -23, 2, 3], [-6, -31, 7, 1]]);
-      pixel(g, -4, -21, 3, 2, '#bd825e');
+      blocks(g, ink, [[-9, -36, 18, 6], [-6, -40, 13, 5], [-10, -32, 6, 10], [-12, -24, 5, 7]]);
+      blocks(g, '#716575', [[-8, -36, 16, 5], [-5, -39, 11, 4], [-9, -32, 5, 12], [-11, -23, 4, 5]]);
+      blocks(g, '#bdacaa', [[-4, -39, 8, 1], [-7, -37, 10, 1], [-8, -35, 12, 1], [-4, -33, 11, 1], [-9, -30, 2, 6]]);
+      blocks(g, '#423242', [[-8, -28, 12, 2], [-3, -26, 11, 4], [-7, -24, 10, 3]]);
+      blocks(g, '#846971', [[-8, -29, 8, 1], [-1, -24, 7, 1], [-10, -22, 2, 3]]);
     }
-    blocks(g, ink, [[1, -20, 16, 6], [16, -19, 8, 3], [11, -16, 3, 4]]);
-    blocks(g, steel, [[3, -19, 13, 2], [17, -18, 5, 1]]);
+    blocks(g, '#211e2c', [[0, -31, 8, 2], [3, -29, 3, 1]]);
+    pixel(g, 4, -30, 2, 1, '#f4a47b');
+    blocks(g, ink, [[1, -21, 17, 7], [16, -19, 10, 3], [11, -16, 3, 4]]);
+    blocks(g, steel, [[3, -20, 14, 2], [17, -18, 7, 1]]);
     blocks(g, cloth, [[4, -17, 6, 3]]);
     blocks(g, light, [[11, -17, 3, 2], [1, -18, 3, 1]]);
     if (role === 'guard') {
@@ -305,11 +385,15 @@ window.TemplarArt = (() => {
       blocks(g, '#6d8393', [[-8, -22, 6, 8], [-7, -13, 5, 2]]);
       blocks(g, '#bac2a6', [[-7, -21, 4, 1], [-7, -19, 1, 5]]);
     } else if (role === 'sharpshooter') {
-      blocks(g, ink, [[22, -19, 5, 3], [9, -22, 7, 3]]);
-      blocks(g, '#a7bbbb', [[23, -18, 3, 1], [10, -22, 5, 1]]);
+      blocks(g, ink, [[23, -19, 8, 3], [9, -23, 8, 3]]);
+      blocks(g, '#a7bbbb', [[25, -18, 5, 1], [10, -23, 6, 1]]);
     } else if (role === 'raider') {
       blocks(g, '#ab5d52', [[-7, -24, 5, 2], [-9, -22, 3, 6], [-10, -18, 2, 4]]);
       pixel(g, -7, -24, 3, 1, '#eab27b');
+    }
+    if (tactic) {
+      blocks(g, ink, [[-5, -18, 5, 6], [-4, -19, 3, 1]]);
+      blocks(g, tactic === 'firebomb' ? '#e89260' : '#a9d8ae', [[-4, -17, 3, 3], [-3, -18, 1, 1]]);
     }
   }
 
@@ -332,6 +416,11 @@ window.TemplarArt = (() => {
         pixel(g, direction * reach - 3, wrist - 3, 7, 7, ink);
         pixel(g, direction * reach - 2, wrist - 3, 5, 5, blue);
         pixel(g, direction * (reach + 2), wrist - 1, 2, 2, crest);
+        line(g, direction * (reach + 2), wrist - 3, direction * (reach + 5), wrist - 6, 2, ink);
+        if (arm % 2 === 0 || boss) {
+          line(g, direction * (reach + 2), wrist + 1, direction * (reach + 5), wrist + 3, 1, '#c7b5b4');
+          pixel(g, direction * (reach + 4), wrist - 5, 2, 1, crest);
+        }
       }
     }
     const step = frame % 2 ? Math.sign(armAngle) : 0;
@@ -362,10 +451,24 @@ window.TemplarArt = (() => {
     blocks(g, ink, [[-4, -51, 8, 11], [-2, -53, 4, 15]]);
     blocks(g, cores[variant], [[-3, -49, 6, 7], [-1, -51, 2, 11]]);
     pixel(g, -1, -48, 2, 4, ivory);
+    for (const side of [-1, 1]) {
+      line(g, side * 12, -54, side * 19, -62, 3, ink);
+      line(g, side * 12, -55, side * 18, -62, 1, sheen);
+      line(g, side * 5, -58, side * 9, -53, 1, crest);
+      pixel(g, side * 5 - 1, -63, 2, 1, '#ffe6ad');
+    }
+    blocks(g, '#151e38', [[-9, -65, 7, 1], [3, -65, 7, 1], [-4, -56, 9, 2]]);
+    pixel(g, -2, -55, 1, 2, '#dcbeae');
+    pixel(g, 2, -55, 1, 2, '#dcbeae');
     if (boss) {
       blocks(g, ink, [[-14, -75, 28, 7], [-15, -84, 5, 11], [-5, -85, 10, 12], [10, -84, 5, 11]]);
       blocks(g, '#ad6c54', [[-13, -74, 26, 4], [-14, -82, 3, 9], [-4, -84, 8, 10], [11, -82, 3, 9]]);
       blocks(g, crest, [[-13, -74, 26, 1], [-3, -82, 6, 2], [-1, -80, 2, 6]]);
+      for (const side of [-1, 1]) {
+        line(g, side * 12, -75, side * 19, -87, 3, '#262135');
+        line(g, side * 13, -77, side * 19, -87, 1, crest);
+        pixel(g, side * 18 - 1, -85, 2, 1, '#ffebad');
+      }
       pixel(g, -2, -77, 4, 3, cores[variant]);
       line(g, -17, -52, -7, -48, 2, crest);
       line(g, 17, -52, 7, -48, 2, crest);
@@ -427,13 +530,14 @@ window.TemplarArt = (() => {
     const role = kind === 'boss' ? (Object.prototype.hasOwnProperty.call(bossArmor, entity.role) ? entity.role : 'fan')
       : kind === 'merc' && ['guard', 'sharpshooter', 'raider'].includes(entity.role) ? entity.role : '';
     const stage = kind === 'boss' && entity.stage === 2 ? 2 : 1;
-    const key = 'enemy:' + kind + ':' + frame + ':' + look + ':' + charge + ':' + gear + ':' + role + ':' + stage + ':' + struck;
+    const tactic = kind === 'merc' && ['spark', 'firebomb'].includes(entity.tactic) ? entity.tactic : '';
+    const key = 'enemy:' + kind + ':' + frame + ':' + look + ':' + charge + ':' + gear + ':' + role + ':' + stage + ':' + struck + ':' + tactic;
     paint(g, key, kind, x, y, direction, (ctx, half, top, bottom) => {
       if (kind === 'titan' || kind === 'boss') drawTitan(ctx, frame, variant % 3, kind === 'boss', charge, role, stage);
       else if (kind === 'pig') drawPig(ctx, frame, variant % 3, charge);
       else if (kind === 'demon') drawDemon(ctx, frame, variant % 3, charge);
       else if (kind === 'goblin') drawGoblin(ctx, frame, variant % 3);
-      else drawMercenary(ctx, frame, variant, gear, role);
+      else drawMercenary(ctx, frame, variant, gear, role, tactic);
       if (struck) {
         ctx.globalCompositeOperation = 'source-atop';
         pixel(ctx, -half, -top, half * 2, top + bottom, 'rgba(255,215,173,0.44)');
@@ -471,6 +575,115 @@ window.TemplarArt = (() => {
     pixel(g, px + ax - 1, py + ay - 1, 3, 3, ivory);
   }
 
+  function solidShape(g, color, points) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) g.lineTo(points[i][0], points[i][1]);
+    g.closePath();
+    g.fill();
+  }
+
+  function drawBishop(g, raised) {
+    const velvet = '#61435c';
+    const gold = '#e9b86c';
+    const pearl = '#f9e9c9';
+    blocks(g, ink, [[-7, -32, 13, 10], [-12, -24, 23, 14], [-12, -15, 20, 12], [-14, -5, 25, 5]]);
+    blocks(g, '#8a6c76', [[-10, -23, 16, 11], [-10, -15, 17, 12], [-12, -5, 22, 3]]);
+    blocks(g, '#dad0c1', [[-9, -22, 14, 11], [-6, -13, 10, 9], [-10, -5, 16, 2]]);
+    blocks(g, pearl, [[-8, -23, 8, 3], [-7, -19, 3, 10], [0, -13, 3, 8], [-11, -4, 20, 1]]);
+    blocks(g, velvet, [[-6, -22, 2, 14], [2, -24, 3, 16], [-6, -14, 3, 2]]);
+    blocks(g, gold, [[-6, -20, 2, 1], [2, -16, 3, 1], [-9, -7, 17, 1], [-9, -4, 18, 1]]);
+    blocks(g, '#ad7659', [[-5, -31, 10, 8], [3, -28, 4, 3]]);
+    blocks(g, '#e3b18a', [[-4, -30, 8, 3], [3, -28, 3, 2]]);
+    blocks(g, '#e3d3bf', [[-4, -25, 8, 2], [-3, -24, 6, 2]]);
+    pixel(g, 3, -29, 2, 1, ink);
+    solidShape(g, ink, [[-8, -31], [-7, -38], [-2, -46], [4, -40], [7, -33], [5, -30], [-6, -30]]);
+    solidShape(g, pearl, [[-6, -32], [-6, -37], [-2, -43], [3, -38], [5, -32]]);
+    blocks(g, gold, [[-4, -38, 6, 1], [-2, -41, 1, 8], [-6, -33, 11, 1]]);
+    pixel(g, -1, -35, 2, 1, '#e47767');
+    line(g, -6, -21, -11, -16, 5, ink);
+    line(g, -6, -21, -11, -16, 3, '#c9bbb1');
+    pixel(g, -13, -17, 4, 3, '#dfab81');
+
+    // Raised hand and two fingertips peer beyond the embroidered sleeve.
+    const handX = raised ? 16 : 12;
+    const handY = raised ? -31 : -20;
+    line(g, 5, -21, handX - 2, handY + 2, 6, ink);
+    line(g, 5, -21, handX - 2, handY + 2, 4, pearl);
+    line(g, handX - 5, handY + 4, handX - 2, handY + 2, 2, gold);
+    blocks(g, '#e6b38b', [[handX - 2, handY, 4, 4], [handX + 1, handY - 2, 1, 3], [handX + 3, handY - 2, 1, 3]]);
+
+    // Gilt crosier with a square pixel curl.
+    blocks(g, ink, [[-15, -40, 4, 41], [-16, -43, 9, 4], [-10, -42, 4, 7], [-13, -38, 6, 4]]);
+    blocks(g, '#8c643f', [[-14, -39, 2, 39], [-15, -42, 7, 2], [-9, -40, 2, 4], [-12, -37, 4, 2]]);
+    blocks(g, '#f4c77c', [[-14, -35, 1, 34], [-14, -42, 5, 1], [-9, -40, 1, 3], [-11, -37, 2, 1]]);
+    pixel(g, -9, -41, 1, 1, pearl);
+    pixel(g, -14, -17, 3, 2, '#e8b085');
+  }
+
+  function blessing(g, x, feetY, progress = 1, clock = 0, options = {}) {
+    const t = options.reducedMotion ? 1 : Math.max(0, Math.min(1, progress));
+    const opacity = Math.max(0, Math.min(1, options.opacity ?? 1));
+    if (t <= 0 || !opacity) return;
+    const base = Math.round(x);
+    const y = Math.round(feetY);
+    const sky = Math.max(22, y - 218);
+    const landing = Math.round(Number.isFinite(options.beamX) ? options.beamX : base);
+    const spread = Math.round(12 + 23 * t);
+    const ray = Math.min(1, Math.max(0, (t - 0.13) / 0.61));
+    g.save();
+    g.globalAlpha *= opacity * Math.min(1, t * 5);
+    for (const dir of [-1, 1]) {
+      const px = landing + dir * (32 + spread);
+      const left = dir < 0 ? px - 68 : px - 25;
+      const cloud = [
+        [0, 17], [0, 13], [8, 13], [8, 9], [17, 9], [17, 5], [25, 5],
+        [25, 1], [41, 1], [41, 3], [49, 3], [49, 0], [65, 0], [65, 4],
+        [75, 4], [75, 8], [85, 8], [85, 11], [92, 11], [92, 16], [96, 16],
+        [96, 21], [4, 21], [4, 17]
+      ];
+      solidShape(g, '#2e3046', cloud.map(([dx, dy]) => [left + (dir < 0 ? dx : 96 - dx), sky + dy]));
+      blocks(g, '#687189', [[left + 9, sky + 13, 80, 5], [left + 24, sky + 6, 48, 8], [left + 39, sky + 3, 25, 4]]);
+      blocks(g, '#a7a5a9', [[left + 25, sky + 8, 40, 2], [left + 67, sky + 13, 13, 2], [left + 12, sky + 17, 66, 1]]);
+      blocks(g, '#4b5067', [[left + 5, sky + 20, 86, 2], [left + 20, sky + 23, 57, 1]]);
+      const fringe = dir < 0 ? left + 79 : left + 4;
+      pixel(g, fringe, sky + 17, 12, 2, '#efd09b');
+    }
+    if (ray > 0) {
+      const columnTop = sky + 8;
+      const columnEnd = Math.round(columnTop + (y - columnTop) * ray);
+      solidShape(g, '#f2b87826', [[landing - 14, columnTop], [landing + 14, columnTop], [landing + 43, columnEnd], [landing - 43, columnEnd]]);
+      solidShape(g, '#ffdb9238', [[landing - 8, columnTop], [landing + 8, columnTop], [landing + 23, columnEnd], [landing - 23, columnEnd]]);
+      solidShape(g, '#ffe8aa59', [[landing - 2, columnTop], [landing + 2, columnTop], [landing + 11, columnEnd], [landing - 11, columnEnd]]);
+      if (ray > .9) {
+        blocks(g, '#eec9887a', [[landing - 26, y + 1, 52, 2], [landing - 18, y + 3, 36, 1]]);
+        for (let i = 0; i < 10; i++) {
+          const cycle = options.reducedMotion ? 0 : clock * 17;
+          const py = Math.round(columnEnd - 3 - (i * 43 + cycle) % Math.max(1, columnEnd - columnTop));
+          const px = landing - 24 + i * 19 % 49;
+          pixel(g, px, py, i % 4 === 0 ? 2 : 1, 2, i % 2 ? '#f5e1a880' : '#f5bd8a');
+        }
+      }
+    }
+    g.restore();
+  }
+
+  function bishop(g, x, feetY, progress = 1, clock = 0, options = {}) {
+    const t = options.reducedMotion ? 1 : Math.max(0, Math.min(1, progress));
+    const opacity = Math.max(0, Math.min(1, options.opacity ?? 1));
+    if (t <= 0 || !opacity) return;
+    const dir = options.dir < 0 ? -1 : 1;
+    const raised = t >= .32;
+    blessing(g, x, feetY, t, clock, options);
+    g.save();
+    g.globalAlpha *= opacity * Math.min(1, t * 5);
+    const offset = Math.round(11 * (1 - Math.min(1, t * 3)));
+    paint(g, 'bishop:' + raised, 'bishop', x - dir * offset, feetY, dir,
+      ctx => drawBishop(ctx, raised));
+    g.restore();
+  }
+
   function flag(g, x, y, progress = 1) {
     const top = -Math.round(68 * Math.max(0, Math.min(1, progress)));
     g.save();
@@ -492,5 +705,5 @@ window.TemplarArt = (() => {
     g.restore();
   }
 
-  return { knight, enemy, flag, collectible, shield };
+  return { knight, enemy, flag, collectible, shield, bishop, blessing };
 })();

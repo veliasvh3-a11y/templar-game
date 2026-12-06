@@ -1,8 +1,8 @@
 # TEMPLAR · The Last Crusade
 
-Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.21 contiene diez ciudades, cien misiones y siete hordas por misión.
+Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.22 contiene diez ciudades, cien misiones y siete hordas por misión.
 
-[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.21.md)
+[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.22.md)
 
 ## Jugar
 
@@ -10,9 +10,11 @@ En pantalla táctil, mantén pulsadas las flechas y combina el movimiento con **
 
 En la tienda puedes reclutar hasta dos acompañantes y siete apoyos. Cada arma se compra y se equipa por soldado. Al llegar a un puesto de defensa, toca un apoyo y después su nueva casilla en la cuadrícula. Cada horda reutiliza el escuadrón adquirido. Si pierdes un apoyo en combate, vuelve a estar disponible para la siguiente horda.
 
-Las monedas recogidas sirven para activar escudo, dron o ataque aéreo. El saldo sin gastar va al tesoro al completar la misión. Escuadrón, armamento, formación y campaña se guardan en el navegador. Los puntos de control se guardan al llegar a cada despliegue y al iniciar el recorrido de la siguiente horda. Para recuperarlos, selecciona la misión y pulsa **Retomar horda**. Cada victoria registra medalla y marcas personales; solo el saldo sin gastar se deposita en el tesoro.
+Durante el despliegue puedes comprar y colocar refuerzos. Los apoyos pierden salud y, si caen, quedan fuera hasta la próxima misión.
 
-En **Ajustes de juego** puedes ajustar el volumen, el ambiente, los subtítulos de alertas y la intensidad de efectos. También puedes habilitar el mando con mapeo estándar. Los controles táctiles y de teclado siguen disponibles.
+Las monedas recogidas sirven para activar escudo, dron, ataque aéreo o bendición. La bendición cuesta 150 monedas y recupera toda la salud del comandante. Las monedas de la misión se pueden acumular sin tope. El saldo sin gastar va al tesoro al completar la misión. Escuadrón, armamento, formación y campaña se guardan en el navegador. Los puntos de control se guardan al llegar a cada despliegue y al iniciar el recorrido de la siguiente horda. Para recuperarlos, selecciona la misión y pulsa **Retomar horda**. Cada victoria registra medalla y marcas personales; solo el saldo sin gastar se deposita en el tesoro.
+
+En **Ajustes de juego** puedes ajustar por separado el volumen general, el canto gregoriano, el ambiente y los subtítulos de alertas y la intensidad de efectos. También puedes habilitar el mando con mapeo estándar. Los controles táctiles y de teclado siguen disponibles.
 
 ## Desarrollo
 
