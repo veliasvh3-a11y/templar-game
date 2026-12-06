@@ -181,3 +181,32 @@ test('el molotov prende el suelo y el demonio lanza llamas que hacen daño', asy
   await capture('llamas-del-demonio');
   expect(errors).toEqual([]);
 });
+
+test('un tirador entra en pantalla aunque el jugador defienda el borde derecho', async ({page}) => {
+  const saved = {
+    bank: 0, unlocked: 1,
+    checkpoints: {
+      1: {attempt:'qa-borde-derecho', phase:'deploy', wave:1, hp:100, coins:0, earned:0,
+        runSeed:98, runTime:10, defeated:0},
+    },
+  };
+  const errors = await openGame(page, saved);
+  await tap(page, 'continueCheckpoint');
+  await tap(page, 'start');
+  await page.evaluate(() => { window.templarQA.stateView().spawn = 999; });
+  await page.keyboard.down('ArrowRight');
+  await advance(page, 4);
+  await page.keyboard.up('ArrowRight');
+  expect((await state(page)).player.x).toBeGreaterThan(600);
+  await page.evaluate(() => {
+    const s = window.templarQA.stateView();
+    s.enemies = [TemplarCombat.spawn('merc', 658, 280, 1, 0, {gear:'cap', horde:true})];
+  });
+  await advance(page, 1);
+  const target = (await state(page)).enemies[0];
+  expect(target.x).toBeLessThanOrEqual(628);
+  await page.keyboard.press('f');
+  await advance(page, .12);
+  expect((await state(page)).enemies[0].h).toBeLessThan(target.h);
+  expect(errors).toEqual([]);
+});

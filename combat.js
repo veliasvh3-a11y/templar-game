@@ -319,7 +319,7 @@ window.TemplarCombat = (() => {
     const duration = 0.67;
     const x = e.x + e.dir * 15;
     hazards.push({ kind: 'fire-orb', x, startX: x, y: e.y - 22, startY: e.y - 22,
-      targetX: e.bombX, targetY: e.y, radius: 32, life: duration, duration, damage: 6 });
+      targetX: e.bombX, targetY: e.y, radius: 32, life: duration, duration, damage: 4 });
     e.bombX = null;
     e.bombFlash = 0.28;
   }
@@ -585,6 +585,10 @@ window.TemplarCombat = (() => {
     if (e.bombFlash > 0) e.bombFlash = Math.max(0, e.bombFlash - dt);
     e.attackTimer -= dt;
     e.phaseTimer -= dt;
+    if (!travel && e.x > 628) {
+      e.x = Math.max(628, e.x - e.speed * dt);
+      return;
+    }
     if (travel) e.x -= advance * dt * 0.45;
     const distance = Math.abs(e.x - player.x);
     if (e.kind === 'boss') {

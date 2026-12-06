@@ -297,10 +297,29 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
       const impact = bullet.y + bullet.vy * arrival;
       return !bullet.dead && arrival > .06 && arrival < .32 && Math.abs(impact - (s.player.y - 15)) < 22;
     });
+    const dangers = [];
+    for (const hazard of s.hazards) {
+      if (hazard.kind === 'fire-orb') dangers.push({ x: hazard.targetX, radius: hazard.radius + 15 });
+      if (hazard.kind === 'ground-fire') dangers.push({ x: hazard.x, radius: hazard.radius + 11 });
+      if (hazard.kind === 'demon-flame') {
+        dangers.push({ x: hazard.x + Math.cos(hazard.angle) * hazard.reach * .6, radius: hazard.reach * .65 });
+      }
+    }
+    for (const enemy of s.enemies) {
+      if (enemy.attackPhase !== 'warning') continue;
+      if (Number.isFinite(enemy.bombX)) dangers.push({ x: enemy.bombX, radius: 48 });
+      if (enemy.tactic === 'spark') dangers.push({ x: enemy.x, radius: 70 });
+    }
+    const targets = s.enemies.filter(enemy => enemy.h > 0 && enemy.x < 625);
+    const target = targets.reduce((nearest, enemy) =>
+      !nearest || Math.abs(enemy.x - s.player.x) < Math.abs(nearest.x - s.player.x) ? enemy : nearest, null);
     return {
       phase: s.phase, wave: s.wave, hp: s.hp, coins: s.coins, payout: s.payout,
-      clearing: s.clear > 0, grounded: s.grounded, trapNear, incoming,
+      clearing: s.clear > 0, grounded: s.grounded, trapNear, incoming, dangers,
+      x: s.player.x, direction: s.player.dir, targetX: target?.x, left: s.left,
       canShield: s.coins >= 15 && !s.powerCooldown && !s.shield,
+      canBless: s.coins >= 150 && !s.powerCooldown && !s.blessing,
+      canAir: s.coins >= 40 && !s.powerCooldown && targets.length > 1,
     };
   }, seconds);
   const jump = async () => {
@@ -314,6 +333,7 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
   await tap(page, 'support');
   await tap(page, 'start');
   const results = [];
+  let supports = 1;
   for (let wave = 1; wave <= 7; wave++) {
     await expectPhase(page, 'travel');
     await page.keyboard.down('ArrowRight');
@@ -329,22 +349,50 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
     await page.keyboard.up('f');
     expect(travel.phase, JSON.stringify(results)).toBe('deploy');
     expect(travel.wave).toBe(wave);
-    expect((await readState(page)).slots.filter(Boolean)).toHaveLength(1);
+    if (wave > 1 && supports < 5 && travel.coins >= 32) {
+      await tap(page, 'deploySupport');
+      supports++;
+    }
+    expect((await readState(page)).slots.filter(Boolean)).toHaveLength(supports);
     await tap(page, 'start');
     await page.keyboard.down('f');
     let defense = await step(0);
-    let looting = false;
-    for (let i = 0; i < 500 && defense.phase === 'combat'; i++) {
-      if (defense.clearing && !looting) {
-        await page.keyboard.down('ArrowRight');
-        looting = true;
-      }
-      if (!looting && defense.hp < 45 && defense.canShield && defense.incoming) {
-        await tap(page, 'shield');
-      }
-      defense = await (defense.grounded && defense.incoming ? jump() : step(.25));
+    let directionKey = null;
+    async function moveWith(key) {
+      if (key === directionKey) return;
+      if (directionKey) await page.keyboard.up(directionKey);
+      directionKey = key;
+      if (directionKey) await page.keyboard.down(directionKey);
     }
-    await page.keyboard.up('ArrowRight');
+    for (let i = 0; i < 650 && defense.phase === 'combat'; i++) {
+      if (defense.clearing) await moveWith('ArrowRight');
+      else {
+        const { x, dangers, direction } = defense;
+        const threatened = dangers.some(zone => Math.abs(x - zone.x) < zone.radius);
+        if (defense.hp < 65 && defense.canBless) await tap(page, 'blessing');
+        else if (defense.hp < 44 && defense.canShield && (threatened || defense.incoming)) {
+          await tap(page, 'shield');
+        } else if (defense.hp < 33 && defense.canAir) await tap(page, 'air');
+
+        if (x > 305) await moveWith('ArrowLeft');
+        else if (threatened) {
+          const left = Math.max(19, x - 65);
+          const right = Math.min(290, x + 65);
+          const safety = distance => Math.min(...dangers.map(zone => Math.abs(distance - zone.x) - zone.radius));
+          await moveWith(x < 42 || (x < 265 && safety(right) > safety(left)) ? 'ArrowRight' : 'ArrowLeft');
+        } else {
+          const desired = Number.isFinite(defense.targetX) && defense.targetX < x - 19 ? -1 : 1;
+          if (!Number.isFinite(defense.targetX) && !defense.left && x > 115) await moveWith('ArrowLeft');
+          else if (direction !== desired) {
+            await moveWith(desired < 0 ? 'ArrowLeft' : 'ArrowRight');
+            defense = await step(.02);
+            await moveWith(null);
+          } else await moveWith(null);
+        }
+      }
+      defense = await (defense.grounded && defense.incoming ? jump() : step(.20));
+    }
+    await moveWith(null);
     await page.keyboard.up('f');
     results.push({wave, healthBefore: travel.hp, healthAfter: defense.hp, coins: defense.coins, payout: defense.payout, phase: defense.phase});
     expect(defense.phase, JSON.stringify(results)).toBe(wave === 7 ? 'victory' : 'travel');
@@ -353,7 +401,7 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
   const last = await readState(page);
   expect(last.payout).toBeGreaterThan(100);
   expect(last.earned).toBeGreaterThanOrEqual(last.payout);
-  expect(await readProfile(page)).toMatchObject({unlocked: 2, bank: last.payout, mobile: 1, support: 1});
+  expect(await readProfile(page)).toMatchObject({unlocked: 2, bank: last.payout, mobile: 1, support: supports});
   await step(2);
   await saveScreenshot(page, testInfo, '06-victoria-mision-completa');
   await testInfo.attach('siete-hordas', {body: JSON.stringify(results, null, 2), contentType: 'application/json'});

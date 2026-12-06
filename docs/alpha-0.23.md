@@ -2,7 +2,7 @@
 
 | Cambio | En partida |
 | --- | --- |
-| Hordas | Los enemigos de defensa tienen más salud. El explorador con turbante corre más rápido antes de anunciar su estallido. |
+| Hordas | Los enemigos de defensa tienen más salud. Tras cada horda vencida recuperas hasta 24 puntos de salud. El explorador con turbante corre más rápido antes de anunciar su estallido. |
 | Mercenario con gorra | Los cócteles molotov dejan ver la botella y su mecha durante el lanzamiento, y llamas en el punto de impacto. El fuego dura varios segundos y causa daño mientras permaneces cerca. |
 | Demonio volador | Conserva su disparo habitual y suma un ataque anunciado en forma de lengua de fuego. El ataque puede dañar al comandante y a los apoyos alcanzados. |
 | Arte | El titán azul muestra la lengua y anima sus diez brazos. Se añadieron siluetas y poses de ataque más marcadas al bestiario. |

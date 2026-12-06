@@ -46,6 +46,19 @@ function carried({ mission, wave, phase, hp, coins, earned, runSeed }) {
   return { mission, wave, phase, hp, coins, earned, runSeed };
 }
 
+async function prepareCheckpointFight(page) {
+  // These scenarios isolate save and debrief behavior; the full mission uses the normal horde.
+  await page.evaluate(() => {
+    const s = window.templarQA.stateView();
+    s.left = 0;
+    s.enemies = [
+      TemplarCombat.spawn('merc', 285, 280),
+      TemplarCombat.spawn('goblin', 321, 280),
+      TemplarCombat.spawn('pig', 365, 280),
+    ];
+  });
+}
+
 test('la ficha táctica cambia con la misión sin desbloquear ciudades futuras', async ({page}, testInfo) => {
   await page.setViewportSize({width: 834, height: 1194});
   const errors = await openGame(page, { bank: 45, unlocked: 12 });
@@ -98,6 +111,7 @@ test('el despliegue guarda y reanuda salud, botín y semilla tras recargar', asy
   await expect(page.locator('#deployment')).toBeVisible();
 
   await tap(page, 'start');
+  await prepareCheckpointFight(page);
   await page.keyboard.down('f');
   try {
     for (let step = 0; step < 32 && (await state(page)).phase === 'combat'; step++) {
@@ -199,6 +213,7 @@ test('la victoria registra el resultado, abona una sola vez y limpia el punto de
   await tap(page, 'continueCheckpoint');
   expect(carried(await state(page))).toMatchObject({mission: 1, phase: 'deploy', wave: 7, coins: 25});
   await tap(page, 'start');
+  await prepareCheckpointFight(page);
   await page.keyboard.down('f');
   try {
     for (let step = 0; step < 48 && (await state(page)).phase === 'combat'; step++) {

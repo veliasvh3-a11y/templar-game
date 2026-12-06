@@ -396,6 +396,15 @@
     s.spawn = Math.max(.56, 1.07 - s.wave * .042 - city() * .018);
   }
 
+  function muzzleOffset(weaponIndex, distance) {
+    return Math.min(muzzle[weaponIndex], Math.max(0, Math.abs(distance) - 4));
+  }
+
+  function unitFire(unit, dir, weapon, target, audible = false) {
+    const barrel = target ? muzzleOffset(weapon, target.x - unit.x) : muzzle[weapon];
+    return fire(unit.x + dir * barrel, unit.y - 18, dir, weapon, target, audible);
+  }
+
   function shotTarget(unit, weaponIndex, dir) {
     const range = combat.weapons[weaponIndex].range;
     let target = null;
@@ -403,10 +412,10 @@
     for (const enemy of s.enemies) {
       if (enemy.h <= 0 || enemy.x >= width) continue;
       const dx = enemy.x - unit.x;
-      if (dir && dx * dir <= muzzle[weaponIndex]) continue;
+      if (dir && dx * dir < 0) continue;
       const box = combat.enemyBounds(enemy);
       const shotY = (box.top + box.bottom) / 2 - (unit.y - 18);
-      const shotX = dx - (Math.sign(dx) || 1) * muzzle[weaponIndex];
+      const shotX = dx - (Math.sign(dx) || dir || 1) * muzzleOffset(weaponIndex, dx);
       const distance = Math.hypot(shotX, shotY);
       if (distance <= range && distance < nearest) {
         target = enemy;
@@ -428,7 +437,7 @@
     if (fireWithInput(p) && s.fired <= 0) {
       const target = shotTarget(p, current, p.dir);
       p.lastFirePress = firePress;
-      if (fire(p.x + p.dir * muzzle[current], p.y - 18, p.dir, current, target, true)) p.firingUntil = s.clock + .09;
+      if (unitFire(p, p.dir, current, target, true)) p.firingUntil = s.clock + .09;
       s.fired = weapon.interval;
     }
     for (const ally of s.allies) {
@@ -441,7 +450,7 @@
       if (!target && !mobile) continue;
       ally.dir = mobile ? p.dir : target.x >= ally.x ? 1 : -1;
       if (mobile) ally.lastFirePress = firePress;
-      if (fire(ally.x + ally.dir * muzzle[equipped], ally.y - 18, ally.dir, equipped, target)) ally.firingUntil = s.clock + .09;
+      if (unitFire(ally, ally.dir, equipped, target)) ally.firingUntil = s.clock + .09;
       ally.ready = combat.weapons[equipped].interval * (mobile ? 1.35 : 2);
     }
   }
@@ -592,7 +601,7 @@
         if (s.wave === 7) finish();
         else {
           s.wave++;
-          s.hp = Math.min(100, s.hp + 16);
+          s.hp = Math.min(100, s.hp + 24);
           startRoad();
           saveCheckpoint();
         }
