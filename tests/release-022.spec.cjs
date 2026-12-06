@@ -72,7 +72,7 @@ test('el botín sigue cayendo y se guarda por encima del antiguo máximo de mone
   expect(errors).toEqual([]);
 });
 
-test('la bendición cuesta 150, muestra su preparación y restaura toda la salud', async ({page}, testInfo) => {
+test('la bendición cuesta 99, muestra su preparación y restaura toda la salud', async ({page}, testInfo) => {
   const errors = await openGame(page);
   await tap(page, 'start');
   const blessing = page.locator('#blessing');
@@ -87,13 +87,13 @@ test('la bendición cuesta 150, muestra su preparación y restaura toda la salud
     await advance(page, 0);
   };
 
-  await setFunds(149, 36);
+  await setFunds(98, 36);
   await expect(blessing).toBeDisabled();
-  await setFunds(150, 100);
+  await setFunds(99, 100);
   await expect(blessing).toBeDisabled();
-  await setFunds(150, 36);
+  await setFunds(99, 36);
   await expect(blessing).toBeEnabled();
-  await expect(blessing).toContainText('150');
+  await expect(blessing).toContainText('99');
   await blessing.tap();
   await page.evaluate(() => {
     const s = window.templarQA.stateView();

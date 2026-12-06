@@ -21,6 +21,7 @@
     victory: 'Misión cumplida', defeat: 'Escuadrón derrotado',
     warning: 'Ataque enemigo inminente', boss: 'Entra el jefe', checkpoint: 'Punto de control guardado',
     blessing: 'Bendición · Vitalidad restaurada', firebomb: 'Bomba de fuego en el aire', selfburst: 'Explosión enemiga',
+    intervention: 'Descienden los ángeles', 'intervention-strike': 'Ataque de los ángeles',
     'demon-flame': 'El demonio escupe fuego', 'mine-warning': 'Bomba del recorrido activada', mine: 'Explosión en el recorrido'
   };
   const sceneTones = [55, 62, 49, 52, 58, 65, 46, 61, 43, 41];
@@ -167,6 +168,17 @@
       chime([293.66, 440, 587.33, 659.25, 880], 0.67, 0.095, 'sine');
       tone(146.83, 146.83, 0.92, 0.10, 'triangle', 0.12);
       tone(1174.66, 1167, 0.62, 0.024, 'sine', 0.46);
+    },
+    intervention() {
+      tone(79, 126, .55, .10, 'sine');
+      tone(293, 392, .43, .06, 'triangle', .12);
+      tone(440, 587, .48, .04, 'sine', .27);
+      grit(.35, .05, 480, 1860, 'bandpass', .14);
+    },
+    'intervention-strike'() {
+      grit(.37, .13, 1880, 320, 'lowpass');
+      tone(165, 44, .44, .16, 'sine');
+      chime([587, 880, 1174], .40, .045, 'triangle');
     },
     firebomb() {
       tone(372, 168, 0.22, 0.07, 'triangle');

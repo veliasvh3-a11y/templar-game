@@ -16,12 +16,15 @@
   const travelEnd = 2450;
   const approachDistance = 350;
   const active = ['travel', 'combat'];
-  const costs = { shield: 15, drone: 25, air: 40, blessing: 150 };
+  const costs = { shield: 15, drone: 25, air: 40, blessing: 99 };
   const supportPrice = 15;
   const supportMax = 7;
   const waveRecovery = 40;
   const blessingDuration = 2.45;
   const blessingHealAt = .82;
+  const interventionDuration = 2.4;
+  const interventionStrikeAt = 1.15;
+  const interventionSpeed = .30;
   const weaponSounds = ['rifle', 'machinegun', 'rocket', 'flame'];
   const muzzle = [23, 29, 27, 27];
   const keys = new Map();
@@ -79,7 +82,7 @@
       spawn: 0, fired: 0, encounter: 0, goblinCount: 0, invulnerable: 0, grounded: true,
       player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [], mines: [],
       projectiles: [], hostile: [], hazards: [], drops: [], allies: [], banner: 0,
-      blessing: null, fireTick: {},
+      blessing: null, intervention: null, interventionUsed: profile.usedInterventions[mission] === true, fireTick: {},
       notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {},
       attempt: '', runTime: 0, defeated: 0, medal: null
     });
@@ -107,7 +110,7 @@
     if (s.paused || !checkpoint || !['shop', 'defeat'].includes(s.phase)) return;
     reset(s.mission);
     const { phase, ...data } = checkpoint;
-    Object.assign(s, data);
+    Object.assign(s, data, { supportHealth: { ...data.supportHealth } });
     startRoad();
     if (phase === 'deploy') {
       s.world = travelEnd;
@@ -146,6 +149,7 @@
     s.projectiles.length = 0;
     s.hostile.length = 0;
     s.hazards.length = 0;
+    s.intervention = null;
     s.fireTick = {};
     s.drops.length = 0;
     s.noticeTime = 0;
@@ -225,6 +229,7 @@
     profile.records[s.mission] = store.saveRecord(profile.records[s.mission], health, s.payout, time);
     profile.bank = Math.min(Number.MAX_SAFE_INTEGER, profile.bank + s.payout);
     if (profile.checkpoints[s.mission]?.attempt === s.attempt) delete profile.checkpoints[s.mission];
+    delete profile.usedInterventions[s.mission];
     s.coins = 0;
     if (s.mission === profile.unlocked) {
       if (s.mission === store.total) profile.complete = true;
@@ -251,6 +256,7 @@
     audio.play('hit');
     if (!s.hp) {
       s.phase = 'defeat';
+      s.intervention = null;
       clearInputs();
       audio.setAmbience(false);
       audio.play('defeat');
@@ -553,8 +559,7 @@
     s.drops = s.drops.filter(drop => drop.age < 12 && drop.x > -24 && drop.x < 690);
   }
 
-  function tick(dt) {
-    if (s.paused) return;
+  function tick(dt, realDt) {
     s.clock += dt;
     if (s.blessing) {
       s.blessing.age += dt;
@@ -563,7 +568,7 @@
     }
     if (s.phase === 'victory') s.banner = profile.settings.reduced ? 1 : Math.min(1, s.banner + dt * .64);
     if (!active.includes(s.phase)) return;
-    s.runTime += dt;
+    s.runTime += realDt;
     s.noticeTime = Math.max(0, s.noticeTime - dt);
     s.shield = Math.max(0, s.shield - dt);
     s.invulnerable = Math.max(0, s.invulnerable - dt);
@@ -629,6 +634,47 @@
     }
   }
 
+  function canIntervene() {
+    return fighting() && s.phase === 'combat' && !s.interventionUsed && !s.clear &&
+      s.enemies.some(enemy => enemy.h > 0);
+  }
+
+  function invokeIntervention() {
+    if (!canIntervene()) return;
+    s.interventionUsed = true;
+    s.intervention = { age: 0, struck: false, targets: [] };
+    profile.usedInterventions[s.mission] = true;
+    cash();
+    say('Intervención celestial');
+    audio.play('intervention');
+    ui();
+  }
+
+  function strikeIntervention(effect) {
+    effect.struck = true;
+    const alive = s.enemies.filter(enemy => enemy.h > 0);
+    const ordinary = alive.filter(enemy => enemy.kind !== 'boss');
+    const visible = enemy => Number(enemy.x >= 0 && enemy.x < width);
+    ordinary.sort((a, b) => visible(b) - visible(a) || a.h - b.h);
+    const quota = Math.round((alive.length + s.left) * .70);
+    const targets = ordinary.slice(0, quota);
+    let remaining = quota - targets.length;
+    const reserveBoss = Number(s.left > 0 && s.wave === 7 && bossMission());
+    const reserveRemoved = Math.min(remaining, s.left - reserveBoss);
+    remaining -= reserveRemoved;
+    if (remaining > 0) targets.push(...alive.filter(enemy => enemy.kind === 'boss').slice(0, remaining));
+    const canceled = reserveRemoved + Math.min(reserveBoss, quota - targets.length - reserveRemoved);
+    s.left -= canceled;
+    s.defeated += canceled;
+    effect.targets = targets.filter(visible).map(enemy => {
+      const { top, bottom } = combat.enemyBounds(enemy);
+      return { x: enemy.x, y: (top + bottom) / 2 };
+    });
+    for (const enemy of targets) enemy.h = 0;
+    say('Intervención celestial · ' + (targets.length + canceled) + ' enemigos abatidos');
+    audio.play('intervention-strike');
+  }
+
   function canUsePower(type) {
     if (!fighting() || s.coins < costs[type] || s.powerCooldown > 0) return false;
     if (type === 'blessing') return s.hp < 100 && !s.blessing;
@@ -658,13 +704,33 @@
     ui();
   }
 
+  function spendRecruitment(price, fieldBuy) {
+    const fromBank = Math.min(profile.bank, price);
+    profile.bank -= fromBank;
+    if (fieldBuy) s.coins -= price - fromBank;
+  }
+
+  function fallenCell() {
+    if (selectedCell !== null && s.supportHealth[s.slots[selectedCell]] === 0) return selectedCell;
+    return s.slots.findIndex(id => s.supportHealth[id] === 0);
+  }
+
+  function replaceSupport() {
+    if (s.phase !== 'deploy' || s.paused || profile.bank + s.coins < supportPrice) return;
+    const cell = fallenCell();
+    if (cell < 0) return;
+    spendRecruitment(supportPrice, true);
+    s.supportHealth[s.slots[cell]] = store.supportMaxHealth;
+    selectedCell = cell;
+    saveCheckpoint(false);
+    ui();
+  }
+
   function buy(key, maximum, price) {
     const fieldBuy = key === 'support' && s.phase === 'deploy';
     const available = profile.bank + (fieldBuy ? s.coins : 0);
     if ((!fieldBuy && s.phase !== 'shop') || s.paused || profile[key] >= maximum || available < price) return;
-    const fromBank = Math.min(profile.bank, price);
-    profile.bank -= fromBank;
-    if (fieldBuy) s.coins -= price - fromBank;
+    spendRecruitment(price, fieldBuy);
     profile[key]++;
     if (key === 'support') {
       profile.slots = store.repairSlots(profile, fieldBuy ? s.slots : profile.slots);
@@ -761,10 +827,11 @@
   function ui() {
     const status = active.includes(s.phase) && s.noticeTime > 0 ? s.notice : orderText();
     const powerState = Object.keys(costs).map(canUsePower);
+    const interventionReady = canIntervene();
     const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de 7. ' + s.coins + ' monedas.';
     const signature = JSON.stringify([
       status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
-      powerState, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.battleMusicEnabled, audio.musicVolume, balanceWarning, padName
+      powerState, interventionReady, s.interventionUsed, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.battleMusicEnabled, audio.musicVolume, balanceWarning, padName
     ]);
     if (signature === lastView) return;
     lastView = signature;
@@ -812,7 +879,7 @@
     $('reducedEffects').checked = profile.settings.reduced;
     $('gamepadStatus').hidden = !profile.settings.gamepad;
     $('gamepadStatus').textContent = padName
-      ? 'Mando conectado · A salta · X dispara · Y escudo · B bendición · LB dron · RB aéreo · Start pausa'
+      ? 'Mando conectado · A salta · X dispara · Y escudo · B bendición · LB dron · RB aéreo · View intervención · Start pausa'
       : 'Pulsa un botón en un mando estándar conectado.';
     $('deployment').hidden = !inDeploy;
     $('controls').hidden = !active.includes(s.phase);
@@ -835,6 +902,8 @@
       victory: s.mission === store.total ? 'Volver a campaña' : 'Siguiente misión'
     }[s.phase] || 'Iniciar misión';
     Object.keys(costs).forEach((type, i) => { $(type).disabled = !powerState[i]; });
+    $('intervention').disabled = !interventionReady;
+    $('interventionStatus').textContent = s.interventionUsed ? 'Usada' : 'Gratis';
 
     if (inShop) {
       options($('city'), world.cities.map((entry, i) => [i, entry.name + (i * 10 + 1 > profile.unlocked ? ' · Bloqueada' : ''), i * 10 + 1 > profile.unlocked]), city());
@@ -865,6 +934,11 @@
       $('formationText').textContent = profile.support
         ? 'Toca un soldado y después su nueva casilla.'
         : 'Puedes comprar un apoyo o comenzar la horda sin él.';
+      const replacementCell = fallenCell();
+      const replacement = $('replaceSupport');
+      replacement.hidden = replacementCell < 0;
+      replacement.disabled = s.paused || replacementCell < 0 || profile.bank + s.coins < supportPrice;
+      if (replacementCell >= 0) $('replaceSupportLabel').textContent = 'Reponer ' + unitName(s.slots[replacementCell]).toLowerCase();
       $('deploySupport').disabled = s.paused || profile.support >= supportMax || profile.bank + s.coins < supportPrice;
       $('deployFunds').textContent = 'Tesoro ' + profile.bank + ' · En misión ' + s.coins + ' · ' + profile.support + '/' + supportMax + ' apoyos';
       $('unitAssignment').textContent = selectedCell === null ? '' : unitName(s.slots[selectedCell]) + ' seleccionado';
@@ -1081,6 +1155,10 @@
     combat.draw(g, s.projectiles, s.clock, profile.settings.reduced);
     combat.drawHostile(g, s.hostile);
     for (const f of particles) rect(f.x, f.y, 2, 2, f.color);
+    if (s.intervention) {
+      const { age, struck, targets } = s.intervention;
+      art.intervention(g, age, age / interventionDuration, struck, profile.settings.reduced, targets);
+    }
 
     if (s.enemies.some(e => e.kind === 'goblin' && e.fromRear && e.x < 0)) {
       rect(8, 217, 92, 23, '#201021e8');
@@ -1134,6 +1212,8 @@
   $('recruit').onclick = () => buy('mobile', 2, 30);
   $('support').onclick = () => buy('support', supportMax, supportPrice);
   $('deploySupport').onclick = () => buy('support', supportMax, supportPrice);
+  $('replaceSupport').onclick = replaceSupport;
+  $('intervention').onclick = invokeIntervention;
   $('equip').onclick = equip;
   $('mute').onclick = () => { audio.setMuted(!audio.muted); ui(); };
   $('testaudio').onclick = async () => { $('audioStatus').textContent = await audio.test(); };
@@ -1171,6 +1251,7 @@
     if (event.key === 'Escape' && !event.repeat) setPause(!s.paused);
     const ability = { 1: 'shield', 2: 'drone', 3: 'air', 4: 'blessing' }[event.key];
     if (ability && fighting() && !event.repeat) power(ability);
+    if (event.key === '5' && !event.repeat) invokeIntervention();
     const key = gameKey(event.key);
     const action = map[key];
     if (action && active.includes(s.phase) && !s.paused) {
@@ -1253,20 +1334,28 @@
     if (edge(3)) power('shield');
     if (edge(4)) power('drone');
     if (edge(5)) power('air');
+    if (edge(8)) invokeIntervention();
   }
 
-  function advance(dt) {
-    tick(dt);
-    if (!s.paused) {
-      for (const f of particles) {
-        f.x += f.vx * dt;
-        f.y += f.vy * dt;
-        f.vy += 190 * dt;
-        f.life -= dt;
-      }
-      for (let i = particles.length - 1; i >= 0; i--) {
-        if (particles[i].life <= 0) particles.splice(i, 1);
-      }
+  function advance(realDt) {
+    if (s.paused) return;
+    const effect = s.intervention;
+    let dt = realDt;
+    if (effect) {
+      effect.age += realDt;
+      if (!effect.struck && effect.age >= interventionStrikeAt) strikeIntervention(effect);
+      if (effect.age >= interventionDuration) s.intervention = null;
+      else dt *= interventionSpeed;
+    }
+    tick(dt, realDt);
+    for (const f of particles) {
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.vy += 190 * dt;
+      f.life -= dt;
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      if (particles[i].life <= 0) particles.splice(i, 1);
     }
   }
 
@@ -1281,7 +1370,7 @@
       }
     };
   }
-  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'selfburst', 'firebomb', 'demon-flame', 'mine-warning', 'mine']);
+  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'intervention', 'intervention-strike', 'selfburst', 'firebomb', 'demon-flame', 'mine-warning', 'mine']);
   audio.onCue?.(({ event, label }) => {
     if (!profile.settings.captions || !captionEvents.has(event) || !label) return;
     $('soundCaption').textContent = label;

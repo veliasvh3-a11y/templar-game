@@ -18,7 +18,7 @@ window.TemplarArt = (() => {
   const footprints = {
     knight: [35, 44, 4], merc: [33, 49, 4], goblin: [19, 30, 4],
     pig: [46, 43, 4], demon: [39, 52, 8], titan: [61, 96, 5], boss: [63, 96, 5],
-    bishop: [25, 49, 4]
+    bishop: [25, 49, 4], seraph: [56, 49, 40]
   };
   const bossArmor = {
     fan: ['#3d437f', '#584e9f', '#9996d4', '#f0ce84'],
@@ -881,6 +881,137 @@ window.TemplarArt = (() => {
     g.restore();
   }
 
+  function seraph(g, pose) {
+    const outline = '#56355c';
+    const umber = '#876274';
+    const plum = '#a88295';
+    const darkGold = '#af795f';
+    const lightGold = '#e9b875';
+    const light = '#f9dea1';
+    const pearl = '#fff6db';
+    const sweep = pose * 2;
+    for (const dir of [-1, 1]) {
+      g.save();
+      g.scale(dir, 1);
+      // The wings appear in three distinct pairs, from the feet to the crown.
+      solidShape(g, outline, [[3, 10], [17, 15], [28, 27 + sweep], [37, 31 + sweep],
+        [47, 28 + sweep], [43, 35 + sweep], [35, 38 + sweep], [25, 37 + sweep], [17, 32], [7, 25]]);
+      solidShape(g, umber, [[6, 12], [17, 17], [28, 29 + sweep], [38, 33 + sweep],
+        [44, 31 + sweep], [38, 36 + sweep], [28, 36 + sweep], [18, 30], [8, 24]]);
+      solidShape(g, lightGold, [[8, 15], [16, 19], [27, 30 + sweep], [37, 34 + sweep],
+        [30, 34 + sweep], [21, 29], [13, 24]]);
+      line(g, 14, 21, 26, 31 + sweep, 1, pearl);
+      line(g, 22, 27, 33, 35 + sweep, 1, plum);
+      solidShape(g, outline, [[2, -3], [15, -17], [32, -28 + sweep], [46, -44 + sweep],
+        [50, -46 + sweep], [49, -35 + sweep], [43, -30 + sweep], [45, -29 + sweep],
+        [37, -23 + sweep], [39, -22 + sweep], [30, -16 + sweep], [29, -11 + sweep], [18, -6], [8, 4]]);
+      solidShape(g, umber, [[4, -3], [16, -16], [33, -27 + sweep], [48, -44 + sweep],
+        [47, -36 + sweep], [40, -30 + sweep], [42, -29 + sweep], [34, -23 + sweep],
+        [36, -22 + sweep], [27, -16 + sweep], [18, -7], [8, 1]]);
+      solidShape(g, lightGold, [[7, -4], [18, -16], [33, -25 + sweep], [47, -42 + sweep],
+        [43, -34 + sweep], [35, -27 + sweep], [29, -20 + sweep], [19, -13]]);
+      line(g, 18, -15, 33, -25 + sweep, 1, pearl);
+      line(g, 33, -25 + sweep, 45, -38 + sweep, 1, light);
+      line(g, 25, -19, 34, -21 + sweep, 1, light);
+      line(g, 31, -24 + sweep, 40, -29 + sweep, 1, pearl);
+      line(g, 19, -10, 28, -15 + sweep, 1, plum);
+      g.restore();
+    }
+
+    solidShape(g, outline, [[0, -19], [10, -11], [14, -2], [12, 14], [6, 31], [0, 37],
+      [-6, 31], [-12, 14], [-14, -2], [-10, -11]]);
+    solidShape(g, '#70698d', [[0, -15], [9, -8], [11, 12], [4, 27], [0, 33],
+      [-4, 27], [-11, 12], [-9, -8]]);
+    solidShape(g, '#efe2cd', [[0, -11], [7, -7], [8, 11], [4, 26], [0, 30],
+      [-2, 20], [-6, 8], [-7, -7]]);
+    solidShape(g, '#b7b3b3', [[4, -6], [7, -5], [6, 15], [1, 28], [0, 20], [3, 10]]);
+    blocks(g, lightGold, [[-7, 14, 14, 2], [-5, 23, 10, 1], [-2, 27, 4, 1]]);
+    for (const dir of [-1, 1]) {
+      g.save();
+      g.scale(dir, 1);
+      solidShape(g, outline, [[0, 5], [12, -6], [27, -3], [36, -4 - sweep], [44, -12 - sweep],
+        [43, -4 - sweep], [39, 2 - sweep], [41, 3 - sweep], [35, 7 - sweep],
+        [29, 11 - sweep], [18, 13], [7, 12]]);
+      solidShape(g, darkGold, [[1, 5], [13, -4], [27, -1], [36, -2 - sweep], [43, -10 - sweep],
+        [40, -3 - sweep], [35, 3 - sweep], [37, 4 - sweep], [28, 9 - sweep], [16, 11], [6, 10]]);
+      solidShape(g, light, [[4, 5], [14, -2], [27, 0], [36, -1 - sweep], [40, -6 - sweep],
+        [36, 1 - sweep], [29, 5 - sweep], [18, 8], [7, 8]]);
+      line(g, 9, 6, 23, 3, 1, pearl);
+      line(g, 26, 3, 36, 0 - sweep, 1, pearl);
+      line(g, 21, 8, 31, 5 - sweep, 1, plum);
+      g.restore();
+    }
+
+    // A veiled face glows beneath a faceted halo.
+    const halo = [[-11, -11], [-13, -16], [-9, -24], [0, -28], [9, -24], [13, -16], [11, -11]];
+    for (let i = 1; i < halo.length; i++) {
+      line(g, ...halo[i - 1], ...halo[i], 3, darkGold);
+      line(g, ...halo[i - 1], ...halo[i], 1, light);
+    }
+    solidShape(g, '#624653', [[-8, -9], [0, -15], [8, -9], [6, -2], [0, 2], [-6, -2]]);
+    blocks(g, lightGold, [[-5, -8, 10, 2], [-7, -6, 14, 2], [-4, -4, 8, 1]]);
+    blocks(g, pearl, [[-2, -10, 4, 2], [-3, -7, 6, 2], [-1, -3, 2, 2], [-1, -27, 2, 4]]);
+  }
+
+  function intervention(g, age, progress, struck, reduced, targets = []) {
+    const descent = reduced ? 1 : Math.min(1, progress * 2.45);
+    const settled = 1 - (1 - descent) ** 2;
+    const alpha = Math.min(1, progress * 14, (1 - progress) * 5);
+    if (alpha <= 0) return;
+    const angels = [[140, 95, .82], [500, 95, .82], [320, 82, 1.12]];
+    g.save();
+    g.globalAlpha *= alpha;
+    pixel(g, 0, 0, 640, 360, '#24204031');
+    solidShape(g, '#d6a0a638', [[26, 0], [614, 0], [533, 38], [426, 49], [316, 44],
+      [212, 49], [100, 34]]);
+    solidShape(g, '#f4c98549', [[102, 0], [538, 0], [461, 24], [377, 29], [319, 39], [261, 29], [179, 24]]);
+    solidShape(g, '#f8db9c51', [[190, 0], [450, 0], [376, 17], [319, 29], [264, 17]]);
+    for (const [x, y] of angels) {
+      solidShape(g, '#eab9a329', [[x - 24, 0], [x + 24, 0], [x + 46, y + 71], [x - 46, y + 71]]);
+    }
+
+    if (struck) {
+      const count = Math.max(1, Math.min(9, targets.length));
+      for (let i = 0; i < count; i++) {
+        const impact = targets[Math.floor(i * targets.length / count)] ?? { x: 620, y: 246 };
+        const x = Math.round(Math.max(8, Math.min(632, impact.x)));
+        const y = Math.round(Math.max(88, Math.min(311, impact.y)));
+        const source = angels[x < 223 ? 0 : x > 417 ? 1 : 2];
+        const from = Math.round(source[0] + (x - source[0]) * .21);
+        const top = source[1] + 18;
+        solidShape(g, '#ecb5783c', [[from - 9, top], [from + 9, top], [x + 22, y], [x - 22, y]]);
+        solidShape(g, '#ffdda379', [[from - 4, top], [from + 4, top], [x + 10, y], [x - 10, y]]);
+        solidShape(g, '#fff1ccbc', [[from - 1, top], [from + 1, top], [x + 3, y], [x - 3, y]]);
+        blocks(g, '#f9d99eab', [[x - 15, y - 2, 30, 3], [x - 10, y + 2, 20, 2]]);
+        if (!reduced) {
+          for (let spark = 0; spark < 5; spark++) {
+            const rise = (Math.floor(age * 56) + spark * 15 + i * 7) % 31;
+            pixel(g, x - 15 + spark * 7, y - 1 - rise, 1 + spark % 2, 2, '#fff3ce');
+          }
+        }
+      }
+    }
+
+    for (const [index, [x, y, scale]] of angels.entries()) {
+      const pose = reduced ? 0 : [0, 1, 0, -1][(Math.floor(age * 9) + index) % 4];
+      const drift = reduced ? 0 : Math.round(Math.sin(age * 3 + index) * 3);
+      g.save();
+      g.translate(x, Math.round(-48 + (y + 48) * settled + drift));
+      g.scale(scale, scale);
+      paint(g, 'seraph:' + pose, 'seraph', 0, 0, 1, ctx => seraph(ctx, pose));
+      g.restore();
+    }
+
+    if (!reduced) {
+      for (let i = 0; i < 17; i++) {
+        const x = 56 + i * 107 % 533;
+        const y = 12 + (i * 43 + Math.floor(age * 26)) % 172;
+        blocks(g, '#ffe4b2a1', [[x, y, 1, 3], [x - 1, y + 1, 3, 1]]);
+      }
+    }
+    g.restore();
+  }
+
   function flag(g, x, y, progress = 1) {
     const top = -Math.round(68 * Math.max(0, Math.min(1, progress)));
     g.save();
@@ -902,5 +1033,5 @@ window.TemplarArt = (() => {
     g.restore();
   }
 
-  return { knight, enemy, flag, collectible, shield, bishop, blessing };
+  return { knight, enemy, flag, collectible, shield, bishop, blessing, intervention };
 })();

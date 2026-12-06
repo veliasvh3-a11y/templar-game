@@ -1,8 +1,8 @@
 # TEMPLAR · The Last Crusade
 
-Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.26 contiene diez ciudades, cien misiones y siete hordas por misión.
+Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.27 contiene diez ciudades, cien misiones y siete hordas por misión.
 
-[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.26.md) · [Créditos de música](docs/music-credits.md)
+[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.27.md) · [Créditos de música](docs/music-credits.md)
 
 La escena se dibuja a 1280 × 720 con escenarios y personajes redibujados para esa resolución. El fondo cambia con cada misión y el informe previo identifica el lugar emblemático que aparece.
 
@@ -14,9 +14,11 @@ En la tienda puedes reclutar hasta dos acompañantes y siete apoyos. Cada arma s
 
 Los recorridos incluyen bombas de proximidad. La luz y la señal en el suelo avisan antes de que estallen.
 
-Durante el despliegue puedes comprar y colocar refuerzos. Los apoyos pierden salud y, si caen, quedan fuera hasta la próxima misión.
+Durante el despliegue puedes comprar y colocar refuerzos. Los apoyos pierden salud y, si caen, puedes reponerlos en el siguiente despliegue. La reposición cuesta 15 monedas y conserva su armamento.
 
-Las monedas recogidas sirven para activar escudo, dron, ataque aéreo o bendición. La bendición cuesta 150 monedas y recupera toda la salud del comandante. Las monedas de la misión se pueden acumular sin tope. El saldo sin gastar va al tesoro al completar la misión. Escuadrón, armamento, formación y campaña se guardan en el navegador. Los puntos de control se guardan al llegar a cada despliegue y al iniciar el recorrido de la siguiente horda. Para recuperarlos, selecciona la misión y pulsa **Retomar horda**. Cada victoria registra medalla y marcas personales; solo el saldo sin gastar se deposita en el tesoro.
+Durante una horda puedes activar la **Intervención celestial** una vez gratis por misión con su botón, con **5** en teclado o con **View** en un mando estándar.
+
+Las monedas recogidas sirven para activar escudo, dron, ataque aéreo o bendición. La bendición cuesta 99 monedas y recupera toda la salud del comandante. Las monedas de la misión se pueden acumular sin tope. El saldo sin gastar va al tesoro al completar la misión. Escuadrón, armamento, formación y campaña se guardan en el navegador. Los puntos de control se guardan al llegar a cada despliegue y al iniciar el recorrido de la siguiente horda. Para recuperarlos, selecciona la misión y pulsa **Retomar horda**. Cada victoria registra medalla y marcas personales; solo el saldo sin gastar se deposita en el tesoro.
 
 En **Ajustes de juego** puedes ajustar los volúmenes general y musical. Allí también puedes activar o desactivar la percusión de combate, el ambiente y los subtítulos de alertas, reducir los efectos visuales o habilitar el mando con mapeo estándar.
 

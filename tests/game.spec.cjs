@@ -331,7 +331,7 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
       clearing: s.clear > 0, grounded: s.grounded, trapNear, mineNear, goblinImpact, incoming, dangers,
       x: s.player.x, direction: s.player.dir, targetX: target?.x, left: s.left, supportHp: s.supportHealth, defeated: s.defeated,
       canShield: s.coins >= 15 && !s.powerCooldown && !s.shield,
-      canBless: s.coins >= 150 && !s.powerCooldown && !s.blessing,
+      canBless: s.coins >= 99 && !s.powerCooldown && !s.blessing,
       canAir: s.coins >= 40 && !s.powerCooldown && targets.length > 1,
     };
   }, seconds);

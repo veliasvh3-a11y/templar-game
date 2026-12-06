@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111114">
   <title>TEMPLAR · The Last Crusade</title>
-  <link rel="stylesheet" href="style.css?v=0.26">
-  <script defer src="world.js?v=0.26"></script>
-  <script defer src="art.js?v=0.26"></script>
-  <script defer src="audio.js?v=0.26"></script>
-  <script defer src="profile.js?v=0.26"></script>
-  <script defer src="combat.js?v=0.26"></script>
-  <script defer src="game.js?v=0.26"></script>
+  <link rel="stylesheet" href="style.css?v=0.27">
+  <script defer src="world.js?v=0.27"></script>
+  <script defer src="art.js?v=0.27"></script>
+  <script defer src="audio.js?v=0.27"></script>
+  <script defer src="profile.js?v=0.27"></script>
+  <script defer src="combat.js?v=0.27"></script>
+  <script defer src="game.js?v=0.27"></script>
 </head>
 <body>
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.26</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.27</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="1280" height="720" aria-label="Vista del juego" aria-describedby="battleReadout">El juego requiere un navegador compatible con Canvas.</canvas>
@@ -33,7 +33,8 @@
         <div class="control-group"><button type="button" data-k="jump">Saltar</button><button type="button" data-k="fire" class="accent">Fuego</button></div>
       </div>
       <div id="abilities" class="abilities" hidden>
-        <button id="shield" type="button">Escudo <b>15</b></button><button id="drone" type="button">Dron <b>25</b></button><button id="air" type="button">Aéreo <b>40</b></button><button id="blessing" type="button">Bendición <b>150</b></button>
+        <button id="shield" type="button">Escudo <b>15</b></button><button id="drone" type="button">Dron <b>25</b></button><button id="air" type="button">Aéreo <b>40</b></button><button id="blessing" type="button">Bendición <b>99</b></button>
+        <button id="intervention" type="button" title="Un uso por misión">Intervención celestial <b id="interventionStatus">Gratis</b></button>
       </div>
       <div class="command-order">
         <p id="status" role="status"></p>
@@ -46,6 +47,7 @@
       <div id="grid" class="grid" aria-label="Cuadrícula de dos filas"></div>
       <div class="deployment-actions">
         <button id="deploySupport" type="button">Comprar apoyo <b>15</b></button>
+        <button id="replaceSupport" type="button" hidden><span id="replaceSupportLabel">Reponer apoyo</span> <b>15</b></button>
         <button id="formationReset" type="button">Restaurar formación</button>
         <output id="deployFunds"></output>
       </div>
@@ -100,7 +102,7 @@
       <p id="gamepadStatus" hidden></p>
       <p class="settings-credits"><a href="https://github.com/veliasvh3-a11y/templar-game/blob/main/docs/music-credits.md" target="_blank" rel="noopener">Créditos de la música</a></p>
     </details>
-    <footer><span>Teclado: ← → · ↑ para saltar · F para disparar · Esc para pausar · 1/2/3 para apoyo · 4 para bendición</span><p id="error" role="alert"></p>
+    <footer><span>Teclado: ← → · ↑ para saltar · F para disparar · Esc para pausar · 1/2/3 para apoyo · 4 para bendición · 5 para intervención</span><p id="error" role="alert"></p>
       <p id="bootMessage" role="status">Cargando el juego…</p>
       <noscript>Activa JavaScript para jugar.</noscript></footer>
   </main>

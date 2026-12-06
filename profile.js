@@ -11,7 +11,7 @@ const TemplarProfile = (() => {
   const fresh = () => ({
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
     weapons: owned.map(() => [0]), equipped: owned.map(() => 0),
-    slots: Array(cells).fill(null), checkpoints: {}, records: {},
+    slots: Array(cells).fill(null), checkpoints: {}, records: {}, usedInterventions: {},
     settings: { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false, captions: false }
   });
 
@@ -117,6 +117,7 @@ const TemplarProfile = (() => {
         }
       }
       for (let mission = 1; mission <= profile.unlocked; mission++) {
+        if (old.usedInterventions?.[mission] === true) profile.usedInterventions[mission] = true;
         const record = readRecord(old.records?.[mission]);
         if (record) profile.records[mission] = record;
         const checkpoint = validCheckpoint(old.checkpoints?.[mission]);
