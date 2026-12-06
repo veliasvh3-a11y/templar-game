@@ -8,12 +8,12 @@ window.TemplarCombat = (() => {
   ];
 
   const bestiary = {
-    merc:   { hp: 3, width: 22, height: 33, speed: 43, touchDamage: 7 },
-    goblin: { hp: 2, width: 22, height: 24, speed: 112, touchDamage: 0 },
-    pig:    { hp: 9, width: 67, height: 33, speed: 60, touchDamage: 17 },
-    demon:  { hp: 5, width: 27, height: 30, speed: 72, touchDamage: 9 },
-    titan:  { hp: 20, width: 46, height: 69, speed: 30, touchDamage: 22 },
-    boss:   { hp: 105, width: 58, height: 78, speed: 25, touchDamage: 25 }
+    merc:   { hp: 4, width: 22, height: 33, speed: 43, touchDamage: 7 },
+    goblin: { hp: 3, width: 22, height: 24, speed: 112, touchDamage: 0 },
+    pig:    { hp: 11, width: 67, height: 33, speed: 60, touchDamage: 17 },
+    demon:  { hp: 6, width: 27, height: 30, speed: 72, touchDamage: 9 },
+    titan:  { hp: 24, width: 46, height: 69, speed: 30, touchDamage: 22 },
+    boss:   { hp: 124, width: 58, height: 78, speed: 25, touchDamage: 25 }
   };
 
   const hordeHealth = { merc: 1.8, goblin: 1.65, pig: 1.55, demon: 1.75, titan: 1.55, boss: 1.38 };

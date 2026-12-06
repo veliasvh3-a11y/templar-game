@@ -205,6 +205,7 @@ window.TemplarWorld = (() => {
   const WIDTH = 640;
   const TILE = 1280;
   const STREET = 280;
+  const RASTER_SCALE = 2;
   const frames = new Map();
 
   function random(seed) {
@@ -217,7 +218,7 @@ window.TemplarWorld = (() => {
 
   function box(g, color, x, y, width, height) {
     g.fillStyle = color;
-    g.fillRect(Math.floor(x), Math.floor(y), width, height);
+    g.fillRect(Math.floor(x * 2) / 2, Math.floor(y * 2) / 2, width, height);
   }
 
   function polygon(g, color, points) {
@@ -231,40 +232,70 @@ window.TemplarWorld = (() => {
 
   function surface(width, height) {
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    return canvas;
+    canvas.width = width * RASTER_SCALE;
+    canvas.height = height * RASTER_SCALE;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(RASTER_SCALE, 0, 0, RASTER_SCALE, 0, 0);
+    return { canvas, ctx, width, height };
   }
 
   function fillSky(g, city, index) {
     const gradient = g.createLinearGradient(0, 0, 0, STREET);
     gradient.addColorStop(0, city.sky[0]);
-    gradient.addColorStop(.58, city.sky[1]);
-    gradient.addColorStop(1, city.sky[2]);
+    gradient.addColorStop(.35, city.sky[1]);
+    gradient.addColorStop(.79, city.sky[2]);
+    gradient.addColorStop(1, city.sky[1]);
     box(g, gradient, 0, 0, WIDTH, STREET);
     const rng = random(1191 + index);
     const sunX = [464, 480, 176, 525, 174, 469, 493, 137, 464, 471][index];
     const sunY = 62 + index % 4 * 13;
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 86; i++) {
       const x = rng() * WIDTH;
-      const y = 8 + rng() * 137;
-      box(g, i % 8 ? '#ffffff18' : '#ffe3b54a', x, y, i % 8 ? 1 : 2, 1);
+      const y = 8 + rng() * 144;
+      box(g, i % 8 ? '#fff6db42' : '#ffe3b574', x, y, i % 8 ? .5 : 1, .5);
+      if (i % 14 === 0) box(g, '#ffecce32', x - 1, y + 1, 3, .5);
     }
-    const glow = g.createRadialGradient(sunX, sunY, 8, sunX, sunY, 80);
-    glow.addColorStop(0, city.moon + '69');
+    const glow = g.createRadialGradient(sunX, sunY, 8, sunX, sunY, 116);
+    glow.addColorStop(0, city.moon + 'af');
+    glow.addColorStop(.32, city.moon + '50');
     glow.addColorStop(1, city.moon + '00');
-    box(g, glow, sunX - 81, sunY - 81, 162, 162);
-    for (let y = -29; y <= 29; y++) {
-      const half = Math.floor(Math.sqrt(29 * 29 - y * y));
-      box(g, y > 16 && y % 4 === 0 ? city.light : city.moon, sunX - half, sunY + y, half * 2 + 1, 1);
+    box(g, glow, sunX - 116, sunY - 116, 232, 232);
+    const disk = g.createLinearGradient(0, sunY - 30, 0, sunY + 31);
+    disk.addColorStop(0, '#fff0d6');
+    disk.addColorStop(.5, city.moon);
+    disk.addColorStop(1, city.light);
+    for (let y = -29; y <= 29; y += .5) {
+      const half = Math.floor(Math.sqrt(29 * 29 - y * y) * 2) / 2;
+      box(g, disk, sunX - half, sunY + y, half * 2 + .5, .5);
     }
-    for (let i = 0; i < 36; i++) {
-      const y = 36 + rng() * 172;
-      const x = rng() * (WIDTH + 140) - 70;
-      const length = 18 + rng() * 124;
-      box(g, i % 3 ? city.sky[0] + '28' : city.moon + '16', x, y, length, 1 + i % 4);
-      if (i % 5 === 0) box(g, city.sky[0] + '35', x + 7, y + 3, length - 10, 4);
+    for (let k = 0; k < 13; k++) {
+      const y = 166 + k * 3.5;
+      box(g, k % 3 === 0 ? city.moon + '11' : city.sky[0] + '0b', 0, y, WIDTH, 1 + k % 2);
     }
+  }
+
+  function fillClouds(g, city, rng) {
+    for (let i = 0; i < 34; i++) {
+      const x = rng() * TILE;
+      const y = 32 + rng() * 145;
+      const w = 35 + rng() * 154;
+      const h = 2 + rng() * 8;
+      // Build complete silhouettes on both sides of the wrap seam.
+      for (const lap of [x, x - TILE]) {
+        polygon(g, city.sky[0] + '48', [[lap, y], [lap + w * .18, y - h * .58], [lap + w * .45, y - h],
+          [lap + w * .68, y - h * .28], [lap + w, y + h * .23], [lap + w * .73, y + h * .75], [lap + w * .23, y + h * .56]]);
+        box(g, city.moon + '24', lap + w * .13, y + h * .37, w * .59, .5);
+        box(g, city.sky[0] + '25', lap + w * .35, y + h * .68, w * .53, 1.5);
+      }
+    }
+  }
+
+  function horizonHaze(g, city, start, end, opacity) {
+    const mist = g.createLinearGradient(0, start, 0, end);
+    mist.addColorStop(0, city.sky[2] + '00');
+    mist.addColorStop(.85, city.sky[2] + opacity);
+    mist.addColorStop(1, city.sky[1] + '1a');
+    box(g, mist, 0, start, TILE, end - start);
   }
 
   function lamps(g, x, y, color, light) {
@@ -305,29 +336,71 @@ window.TemplarWorld = (() => {
       polygon(g, color, [[x - 3, y + 2], [x + width * .23, y - peak], [x + width * .78, y - peak], [x + width + 3, y + 2]]);
       if (motif === 'port' && height > 70) box(g, color, x + 6, y - 20, 6, 15);
     }
-    if (!detail) return;
-    box(g, trim, x, y, width, 2);
-    box(g, trim + '77', x + width - 4, y + 2, 3, height - 2);
-    const stride = motif === 'tower' || motif === 'block' ? 11 : 15;
-    for (let yy = y + 10; yy < base - 10; yy += 16) {
-      for (let xx = x + 6; xx < x + width - 6; xx += stride) {
-        const chance = rng();
-        box(g, '#10172075', xx, yy, 5, motif === 'fort' ? 3 : 7);
-        if (chance > .72) {
-          box(g, city.light + (chance > .93 ? 'aa' : '48'), xx + 1, yy + 1, 3, motif === 'fort' ? 1 : 4);
+    const wall = g.createLinearGradient(x, y, x + width, base);
+    wall.addColorStop(0, city.moon + (detail ? '28' : '14'));
+    wall.addColorStop(.45, city.trim + '08');
+    wall.addColorStop(1, '#06101975');
+    box(g, wall, x, y, width, height);
+
+    if (!detail) {
+      box(g, city.trim + '42', x + .5, y + 1, width - 1, .5);
+      if (height > 37) {
+        for (let yy = y + 9; yy < base - 4; yy += 9) {
+          for (let xx = x + 5.5; xx < x + width - 5; xx += 6.5) {
+            if (rng() > .78) box(g, city.light + '58', xx, yy, 1, 2);
+          }
         }
       }
-      if (motif !== 'tower' && motif !== 'block') box(g, trim + '5b', x, yy + 10, width - 3, 1);
+      return;
+    }
+    const dark = '#111824';
+    const masonry = ['fort', 'gothic', 'mansard', 'arcade', 'dome', 'spire'].includes(motif);
+    box(g, trim, x, y, width, 1.5);
+    box(g, city.moon + '72', x - .5, y - .5, width + 1, .5);
+    box(g, '#1119259a', x + width - 5, y + 2, 5, height - 2);
+    box(g, city.moon + '25', x + .5, y + 2, .5, height - 2);
+    const stride = motif === 'tower' || motif === 'block' ? 10 : 14;
+    const slit = motif === 'fort' ? 3 : 7;
+    for (let yy = y + 11; yy < base - 11; yy += 13.5) {
+      for (let xx = x + 5; xx < x + width - 9; xx += stride) {
+        const chance = rng();
+        box(g, '#151b24af', xx - 1, yy - 1, 6, slit + 2);
+        box(g, '#0f1420', xx, yy, 4, slit);
+        if (chance > .66) {
+          box(g, city.light + (chance > .9 ? 'dd' : '68'), xx + .5, yy + .5, 3, slit - 1);
+          box(g, city.moon + '62', xx + .5, yy + .5, 1, Math.max(.5, slit - 2));
+        } else {
+          box(g, '#6d839650', xx + .5, yy + .5, 1, slit - 1);
+        }
+        box(g, '#1e242e', xx + 2, yy + .5, .5, slit - 1);
+        box(g, trim + 'ae', xx - 1.5, yy + slit + .5, 7, .5);
+        if (masonry && chance < .35) box(g, city.trim + '6f', xx - 1, yy - 2, 6, .5);
+      }
+      if (masonry) box(g, trim + '51', x + 1.5, yy + 10, width - 6, .5);
+    }
+    if (masonry) {
+      for (let wallY = y + 6; wallY < base - 5; wallY += 6) {
+        const px = x + .5 + (Math.floor(wallY / 6) % 2) * 2.5;
+        box(g, city.moon + '30', px, wallY, 3.5, .5);
+        box(g, dark + '6b', px + 2, wallY + .5, 3.5, .5);
+      }
     }
     if (width > 30) {
-      box(g, '#12191e', x + width * .4, base - 14, 11, 14);
-      box(g, trim, x + width * .4 - 1, base - 15, 13, 1);
+      const door = x + width * .4;
+      box(g, dark, door, base - 14, 11, 14);
+      box(g, trim, door - 1, base - 15, 13, 1);
+      box(g, city.moon + '48', door - .5, base - 13, .5, 11);
+      box(g, '#75889462', door + 1.5, base - 11, 2, 9);
+      box(g, city.light + '91', door + 8, base - 7, 1, .5);
     }
+
   }
 
   function landmark(g, index, city, x, y) {
     const c = city.middle;
     const bright = city.trim;
+    const edge = city.moon + '57';
+    const recess = '#10182652';
     switch (index) {
       case 0:
         box(g, c, x - 31, y - 100, 62, 100);
@@ -336,6 +409,16 @@ window.TemplarWorld = (() => {
         box(g, c, x - 6, y - 154, 12, 12);
         box(g, c, x - 1, y - 186, 3, 35);
         box(g, city.light, x - 1, y - 187, 3, 2);
+        box(g, recess, x + 17, y - 130, 3, 30);
+        box(g, recess, x + 21, y - 100, 10, 100);
+        box(g, edge, x - 31, y - 100, .5, 95);
+        box(g, edge, x - 20, y - 132, .5, 32);
+        for (let col = -23; col <= 19; col += 7) {
+          for (let yy = y - 98; yy < y - 16; yy += 7) {
+            box(g, '#10192558', x + col, yy, 3.5, 4);
+            if ((col + yy) % 4 === 0) box(g, city.light + '58', x + col + .5, yy + .5, 2, 1);
+          }
+        }
         for (let yy = y - 127; yy < y - 5; yy += 8) {
           box(g, bright + '7a', x - 16, yy, 3, 4);
           box(g, bright + '7a', x + 11, yy, 3, 4);
@@ -351,6 +434,16 @@ window.TemplarWorld = (() => {
         box(g, '#262c36', x - 19, y - 26, 34, 26);
         polygon(g, '#262c36', [[x - 19, y - 24], [x - 11, y - 34], [x + 7, y - 34], [x + 15, y - 24]]);
         box(g, bright + '80', x - 76, y - 42, 153, 2);
+        for (let row = 0; row < 7; row++) {
+          const yy = y - 40 + row * 5.5;
+          for (let xx = x - 72 + (row % 2) * 6; xx < x + 75; xx += 12) {
+            if (Math.abs(xx - x) < 24 && row >= 2) continue;
+            box(g, edge, xx, yy, 9.5, .5);
+            box(g, recess, xx - 1, yy + 1, .5, 3.5);
+          }
+        }
+        box(g, edge, x - 60.5, y - 84, .5, 27);
+        box(g, edge, x + 40.5, y - 77, .5, 17);
         break;
       case 2:
         box(g, c, x - 55, y - 57, 110, 57);
@@ -360,6 +453,12 @@ window.TemplarWorld = (() => {
           box(g, bright + '89', x + offset - 1, y - height - 22, 3, 19);
         }
         box(g, '#222334', x - 13, y - 36, 26, 36);
+        for (const [offset, height] of [[-43, 86], [-28, 110], [-14, 100], [18, 92], [35, 108], [48, 77]]) {
+          const base = y - 34;
+          polygon(g, edge, [[x + offset - 6, base], [x + offset, base - height + 12], [x + offset - 4.5, base]]);
+          for (let yy = base - height + 29; yy < base - 2; yy += 11) box(g, recess, x + offset - 1.5, yy, 3, 4);
+        }
+        box(g, edge, x - 55, y - 51, 108, .5);
         break;
       case 3:
         box(g, c, x - 74, y - 51, 136, 51);
@@ -371,7 +470,14 @@ window.TemplarWorld = (() => {
         box(g, city.light, x + 45, y - 114, 13, 13);
         box(g, '#433843', x + 51, y - 112, 1, 7);
         box(g, '#433843', x + 51, y - 106, 4, 1);
+        box(g, edge, x + 38.5, y - 119, .5, 114);
+        box(g, recess, x + 59, y - 100, 6, 100);
+        box(g, '#fff0d4a0', x + 45, y - 114, 13, .5);
         for (let yy = y - 94; yy < y - 22; yy += 12) box(g, bright, x + 49, yy, 4, 8);
+        for (let xx = x - 67; xx < x + 33; xx += 10) {
+          box(g, recess, xx, y - 39, 3, 16);
+          box(g, edge, xx - 1, y - 40, 4.5, .5);
+        }
         break;
       case 4:
         box(g, c, x - 84, y - 48, 160, 48);
@@ -381,16 +487,22 @@ window.TemplarWorld = (() => {
           box(g, c, x + offset - 8, y - height - 3, 15, 5);
           box(g, c + '80', x + offset + 7, y - height - 12, 33, 5);
           box(g, c + '55', x + offset + 19, y - height - 19, 51, 5);
+          polygon(g, edge, [[x + offset - 8, y - 49], [x + offset - 5, y - height + 2], [x + offset - 4.5, y - height + 2], [x + offset - 7.5, y - 49]]);
+          for (let yy = y - height + 8; yy < y - 50; yy += 8) box(g, recess, x + offset - 4, yy, 9, .5);
         }
         break;
       case 5:
         polygon(g, c, [[x - 58, y], [x - 32, y - 53], [x - 13, y - 109], [x - 4, y - 158], [x + 4, y - 158], [x + 13, y - 109], [x + 32, y - 53], [x + 58, y], [x + 36, y], [x + 22, y - 34], [x, y - 49], [x - 22, y - 34], [x - 36, y]]);
         box(g, c, x - 1, y - 178, 3, 24);
         for (const [offset, width] of [[119, 31], [88, 52], [53, 89]]) box(g, c, x - width / 2, y - offset, width, 5);
-        for (let i = 0; i < 4; i++) {
-          const yy = y - 79 + i * 7;
-          box(g, bright + '80', x - 12, yy, 24, 2);
+        for (let depth = 46; depth <= 146; depth += 9) {
+          const t = (158 - depth) / 158;
+          const half = 4 + t * t * 43;
+          const yy = y - depth;
+          polygon(g, edge, [[x - half, yy], [x + half, yy + 8], [x + half, yy + 8.5], [x - half, yy + .5]]);
+          polygon(g, edge, [[x + half, yy], [x - half, yy + 8], [x - half, yy + 8.5], [x + half, yy + .5]]);
         }
+        box(g, edge, x - 23, y - 53, 46, .5);
         break;
       case 6:
         polygon(g, c, [[x - 128, y], [x - 85, y - 25], [x - 54, y - 41], [x - 14, y - 48], [x + 32, y - 46], [x + 71, y - 29], [x + 112, y]]);
@@ -401,6 +513,11 @@ window.TemplarWorld = (() => {
         spire(g, c, x - 29, y - 116, 15, 16);
         box(g, city.light, x - 30, y - 132, 3, 5);
         for (let px = x - 46; px < x + 53; px += 12) box(g, bright, px, y - 55, 6, 2);
+        for (let yy = y - 51; yy < y - 16; yy += 5.5) {
+          box(g, edge, x - 50 + (yy % 2) * 2, yy, 96, .5);
+        }
+        box(g, edge, x - 39, y - 113, .5, 51);
+        box(g, recess, x - 24, y - 112, 6, 47);
         break;
       case 7:
         box(g, c, x - 54, y - 67, 87, 13);
@@ -414,6 +531,13 @@ window.TemplarWorld = (() => {
         box(g, bright, x + 64, y - 119, 18, 3);
         box(g, c, x + 72, y - 164, 3, 36);
         box(g, city.light, x + 72, y - 165, 3, 2);
+        box(g, edge, x + 70, y - 105, .5, 99);
+        box(g, edge, x + 67, y - 118, 12, .5);
+        box(g, recess, x + 66, y - 116, 14, 1);
+        for (let px = x - 54; px < x + 35; px += 16) {
+          box(g, edge, px, y - 45, .5, 39);
+          box(g, recess, px + 4, y - 43, 1, 38);
+        }
         break;
       case 8:
         box(g, c, x - 93, y - 46, 186, 46);
@@ -424,6 +548,13 @@ window.TemplarWorld = (() => {
           box(g, bright, x + i * 16 - 2, y - 56 + Math.abs(i) * 3, 4, 12);
         }
         box(g, city.light, x - 1, y - 119, 3, 4);
+        dome(g, recess, x, y - 50, 24, 20);
+        dome(g, edge, x, y - 52, 16, 13);
+        box(g, recess, x - 7, y - 57, 14, 5);
+        for (let xx = x - 78; xx < x + 81; xx += 21) {
+          spire(g, edge, xx, y - 19, 19, 10);
+          box(g, recess, xx - 3, y - 31, 6, 13);
+        }
         break;
       case 9:
         box(g, c, x - 77, y - 57, 154, 57);
@@ -439,6 +570,16 @@ window.TemplarWorld = (() => {
           spire(g, c, x + offset, yTop + 1, 18, 10);
         }
         for (let px = x - 31; px < x + 35; px += 12) box(g, bright, px, y - 78, 4, 6);
+        for (let fold = -3; fold <= 3; fold++) {
+          const span = fold * 11;
+          polygon(g, fold < 0 ? edge : recess, [[x + span, y - 84], [x + span * .55, y - 110], [x, y - 123], [x + span * .64 + 1, y - 109], [x + span + 1, y - 84]]);
+        }
+        box(g, edge, x - 42, y - 83, 84, .5);
+        for (let xx = x - 63; xx <= x + 65; xx += 16) {
+          dome(g, recess, xx, y - 27, 8, 8);
+          box(g, recess, xx - 4, y - 27, 8, 12);
+          box(g, city.light + '56', xx - 2, y - 29, 4, 11);
+        }
         break;
     }
   }
@@ -533,30 +674,142 @@ window.TemplarWorld = (() => {
     }
   }
 
+  const surfaces = ['asphalt', 'stone', 'mosaic', 'cobble', 'rail', 'cobble', 'planks', 'rail', 'mosaic', 'stone'];
+
+  function asphalt(g, city) {
+    for (let x = 0; x < TILE; x += 78) {
+      box(g, '#8a7c6856', x + 7, 37, 31, 1);
+      box(g, '#101720b0', x + 13, 61, 25, 4);
+      for (let i = 0; i < 6; i++) box(g, city.trim + 'a4', x + 14 + i * 4, 61.5, .5, 3);
+    }
+  }
+
+  function paving(g, city, narrow) {
+    for (let y = 9, row = 0; y < 74; y += 6 + row * .9, row++) {
+      const stride = (narrow ? 12 : 23) + row * 4;
+      box(g, city.trim + '49', 0, y, TILE, .5);
+      box(g, '#121725a0', 0, y + .5, TILE, .5);
+      for (let x = (row % 2 - 1) * stride * .5; x < TILE; x += stride) {
+        polygon(g, '#11172375', [[x, y + .5], [x + 1, y + .5], [x + 5, y + 6 + row * .9], [x + 4, y + 6 + row * .9]]);
+        box(g, city.moon + '24', x + 6, y + 2.5, 7 + row, .5);
+      }
+    }
+  }
+
+  function rails(g, city) {
+    for (const y of [26, 42]) {
+      box(g, '#141921', 0, y, TILE, 3);
+      box(g, city.trim + 'af', 0, y, TILE, 1);
+      box(g, city.light + '50', 0, y + .5, TILE, .5);
+    }
+    for (let x = 1; x < TILE; x += 29) {
+      box(g, '#111b2788', x, 20, 2.5, 29);
+      box(g, city.trim + '62', x, 32, 2.5, 5);
+      box(g, city.light + 'a7', x + 1, 41, .5, 1);
+    }
+  }
+
+  function mosaic(g, city) {
+    paving(g, city, false);
+    for (let x = 8; x < TILE - 30; x += 46) {
+      const y = 37;
+      polygon(g, city.trim + '65', [[x, y], [x + 11, y - 4.5], [x + 24, y], [x + 11, y + 5.5]]);
+      polygon(g, city.light + '41', [[x + 6, y], [x + 11, y - 2], [x + 18, y], [x + 11, y + 2]]);
+    }
+  }
+
+  function planks(g, city) {
+    for (let y = 7, row = 0; y < 75; y += 5 + row * 1.2, row++) {
+      box(g, '#101622af', 0, y, TILE, 1);
+      box(g, city.moon + '29', 0, y + 1, TILE, .5);
+      for (let x = (row % 2) * 55; x < TILE; x += 112) {
+        box(g, city.light + '52', x + 5, y + 2, 1, 1);
+        box(g, '#111520a0', x + 7, y + 1, 1, 4 + row);
+        box(g, city.trim + '4a', x + 11, y + 3, 37, .5);
+      }
+    }
+  }
+
+  function streetSurface(g, city, index, rng) {
+    const street = g.createLinearGradient(0, 0, 0, 80);
+    street.addColorStop(0, city.near);
+    street.addColorStop(.24, city.trim);
+    street.addColorStop(.52, city.near);
+    street.addColorStop(1, '#161b25');
+    box(g, street, 0, 0, TILE, 80);
+    box(g, city.moon + '78', 0, 0, TILE, .5);
+    box(g, city.trim, 0, .5, TILE, 1.5);
+    box(g, '#10151dae', 0, 5, TILE, 1.5);
+    switch (surfaces[index]) {
+      case 'rail': rails(g, city); break;
+      case 'mosaic': mosaic(g, city); break;
+      case 'stone': paving(g, city, false); break;
+      case 'cobble': paving(g, city, true); break;
+      case 'planks': planks(g, city); break;
+      default: asphalt(g, city);
+    }
+    for (let i = 0; i < 520; i++) {
+      const y = 8 + rng() * 65;
+      box(g, i % 4 ? city.moon + '23' : '#0a121e8a', rng() * (TILE - 12), y,
+        1 + rng() * (1 + y * .065), i % 7 ? .5 : 1);
+    }
+  }
+
+  function lowerForeground(g, city, index, rng, width) {
+    const seaWall = index === 1 || index === 6 || index === 9;
+    for (let x = 16; x < width; x += 101 + index * 6) {
+      // Only foreground silhouettes below the gameplay floor. Their faster
+      // travel keeps the route silhouettes and combat silhouettes unobstructed.
+      const diagonal = rng() > .54 ? 6 : -6;
+      box(g, '#0f1621', x - 5, 17, 16, 20);
+      box(g, city.near, x - 5, 17, 14, 2);
+      polygon(g, '#151c26', [[x, 17], [x + 5, 17], [x + 5 + diagonal, 2], [x + diagonal, 2]]);
+      box(g, city.trim + 'a0', x + diagonal, 2, 6, 1.5);
+      if (seaWall) {
+        polygon(g, '#18232de0', [[x + 12, 21], [x + 40, 14], [x + 70, 18], [x + 70, 24], [x + 12, 26]]);
+        box(g, city.near, x + 17, 21, 28, .5);
+      }
+    }
+  }
+
+  function lightWell(g, city, x, y) {
+    const glow = g.createRadialGradient(x, y, 2, x, y, 36);
+    glow.addColorStop(0, city.light + '60');
+    glow.addColorStop(.45, city.light + '1a');
+    glow.addColorStop(1, city.light + '00');
+    box(g, glow, x - 36, y - 36, 72, 72);
+    polygon(g, city.light + '1b', [[x - 3, y], [x + 4, y], [x + 18, STREET], [x - 19, STREET]]);
+  }
+
   function buildLayers(index) {
     const city = cities[index];
     const sky = surface(WIDTH, STREET);
-    fillSky(sky.getContext('2d'), city, index);
+    const clouds = surface(TILE, 184);
     const back = surface(TILE, STREET);
     const middle = surface(TILE, STREET);
     const near = surface(TILE, STREET);
     const front = surface(TILE, 80);
-    const farG = back.getContext('2d');
-    const midG = middle.getContext('2d');
-    const nearG = near.getContext('2d');
-    const frontG = front.getContext('2d');
+    const low = surface(TILE, 24);
+    const farG = back.ctx;
+    const midG = middle.ctx;
+    const nearG = near.ctx;
     const rng = random(19183 + index * 9353);
 
+    fillSky(sky.ctx, city, index);
+    fillClouds(clouds.ctx, city, rng);
     for (let i = 0; i < 42; i++) {
       const x = i * 31;
       const h = 25 + rng() * 55;
       if (index === 1 || index === 6 || index === 9) {
-        polygon(farG, city.far, [[x, 249], [x + 30, 240 - h], [x + 77, 247 - h * .71], [x + 141, 249]]);
+        const points = [[x, 249], [x + 30, 240 - h], [x + 77, 247 - h * .71], [x + 141, 249]];
+        polygon(farG, city.far, points);
+        polygon(farG, city.moon + '29', [points[0], points[1], [x + 45, 247 - h * .72], [x + 42, 249]]);
       } else {
         building(farG, city, x, 256, 21 + rng() * 20, h, city.far, rng, false);
       }
     }
     box(farG, city.far, 0, 241, TILE, 39);
+    horizonHaze(farG, city, 196, STREET, '64');
 
     for (let i = 0; i < 23; i++) {
       const x = 5 + i * 56;
@@ -566,6 +819,7 @@ window.TemplarWorld = (() => {
     landmark(midG, index, city, 438, 245);
     landmark(midG, index, city, 1084, 259);
     box(midG, city.middle, 0, 248, TILE, 32);
+    horizonHaze(midG, city, 217, STREET, '31');
 
     for (let i = 0; i < 18; i++) {
       const x = 4 + i * 72;
@@ -573,62 +827,65 @@ window.TemplarWorld = (() => {
       const h = landmarkGap ? 15 + rng() * 16 : 43 + rng() * 45;
       building(nearG, city, x, STREET, 37 + rng() * 32, h, city.near, rng, true);
     }
+    for (const x of [126, 356, 562, 796, 1002, 1218]) streetDetail(nearG, city, x, STREET);
     for (let i = 0; i < 10; i++) {
       const x = 14 + i * 127 + rng() * 28;
-      if (i % 3) lamps(nearG, x, STREET, '#1e2530', city.light);
-      else {
+      if (i % 3) {
+        lightWell(nearG, city, x + 16, STREET - 46);
+        lamps(nearG, x, STREET, '#1b2029', city.light);
+        box(nearG, city.trim + '99', x, STREET - 44, .5, 31);
+      } else {
         box(nearG, city.near, x, 250, 33, 30);
         box(nearG, city.trim, x, 250, 32, 3);
         box(nearG, city.trim + '80', x + 4, 260, 24, 2);
+        box(nearG, city.moon + '68', x + 2, 250, 28, .5);
       }
     }
-    for (const x of [126, 356, 562, 796, 1002, 1218]) streetDetail(nearG, city, x, STREET);
 
-    const street = frontG.createLinearGradient(0, 0, 0, 80);
-    street.addColorStop(0, city.near);
-    street.addColorStop(.5, '#242933');
-    street.addColorStop(1, '#161b25');
-    box(frontG, street, 0, 0, TILE, 80);
-    box(frontG, city.trim, 0, 0, TILE, 2);
-    box(frontG, '#10151d', 0, 5, TILE, 3);
-    box(frontG, city.trim + '47', 0, 20, TILE, 1);
-    for (let x = 0; x < TILE - 40; x += 64) {
-      box(frontG, city.trim + '61', x + 9, 34, 28, 2);
-      box(frontG, city.trim + '40', x + 2, 54, 2, 16);
-      box(frontG, city.trim + '40', x, 54, 64, 1);
-    }
-    for (let i = 0; i < 260; i++) {
-      box(frontG, i % 3 ? '#c1a08a23' : '#070d1680', rng() * (TILE - 12), 10 + rng() * 65, 2 + rng() * 8, 1 + i % 2);
-    }
-
-    return { sky, back, middle, near, front };
+    streetSurface(front.ctx, city, index, rng);
+    lowerForeground(low.ctx, city, index, rng, TILE);
+    return { sky, clouds, back, middle, near, front, low };
   }
 
-  function tiled(g, canvas, x, y) {
-    const offset = ((Math.floor(x) % TILE) + TILE) % TILE;
-    g.drawImage(canvas, -offset, y);
-    if (offset > TILE - WIDTH) g.drawImage(canvas, TILE - offset, y);
+  function tiled(g, layer, x, y) {
+    const { canvas, width, height } = layer;
+    const snapped = Math.floor(x * RASTER_SCALE) / RASTER_SCALE;
+    const offset = ((snapped % width) + width) % width;
+    const head = Math.min(WIDTH, width - offset);
+    g.drawImage(canvas, offset * RASTER_SCALE, 0, head * RASTER_SCALE, canvas.height,
+      0, y, head, height);
+    if (head < WIDTH) {
+      const tail = WIDTH - head;
+      g.drawImage(canvas, 0, 0, tail * RASTER_SCALE, canvas.height, head, y, tail, height);
+    }
   }
 
-  function background(g, { city = 0, mission = 1, wave = 1, scroll = 0, clock = 0, defense = false } = {}) {
+  function background(g, { city = 0, mission = 1, wave = 1, scroll = 0, clock = 0, defense = false, reduced = false } = {}) {
     const index = cities[city] ? city : 0;
-    if (!frames.has(index)) {
-      if (frames.size >= 3) frames.delete(frames.keys().next().value);
-      frames.set(index, buildLayers(index));
+    let layers = frames.get(index);
+    // Keep the active city and the most recently viewed neighbor only.
+    if (layers) frames.delete(index);
+    else {
+      if (frames.size >= 2) frames.delete(frames.keys().next().value);
+      layers = buildLayers(index);
     }
-    const { sky, back, middle, near, front } = frames.get(index);
+    frames.set(index, layers);
+    const { sky, clouds, back, middle, near, front, low } = layers;
     const district = defense ? (wave - 1) * 163 + (mission - 1) * 111 : (mission - 1) * 111;
     const offset = scroll + district;
-    g.drawImage(sky, 0, 0);
+    const atmosphere = reduced ? 0 : clock;
+    g.drawImage(sky.canvas, 0, 0, sky.width, sky.height);
+    tiled(g, clouds, offset * .06 + atmosphere * 1.5, 0);
     tiled(g, back, offset * .16, 0);
     tiled(g, middle, offset * .37, 0);
     tiled(g, near, offset * .71, 0);
     tiled(g, front, offset, STREET);
+    tiled(g, low, offset * 1.22, 336);
     const fleck = cities[index].light;
-    for (let i = 0; i < 21; i++) {
-      const x = ((32 + i * 67 + clock * (10 + i % 5) - offset * .42) % WIDTH + WIDTH) % WIDTH;
-      const y = (73 + i * 37 + Math.sin(clock + i) * 10) % 269;
-      box(g, fleck + (i % 6 ? '53' : 'aa'), x, y, i % 6 ? 1 : 2, 1);
+    for (let i = 0; i < 23; i++) {
+      const x = ((32 + i * 67 + atmosphere * (10 + i % 5) - offset * .42) % WIDTH + WIDTH) % WIDTH;
+      const y = (73 + i * 37 + Math.sin(atmosphere + i) * 10) % 269;
+      box(g, fleck + (i % 6 ? '67' : 'bd'), x, y, i % 6 ? .5 : 1.5, .5);
     }
   }
 

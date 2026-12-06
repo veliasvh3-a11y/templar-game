@@ -14,9 +14,9 @@ test('la bala rápida alcanza al primer objetivo aunque el cuadro sea largo', as
     fire(projectiles, {x: 40, y: 272, weapon: 1});
     move(projectiles, 0.30);
     hit(projectiles, [farther, nearest]);
-    return [nearest.h, farther.h, projectiles[0].dead];
+    return [Number((nearest.maxHp - nearest.h).toFixed(2)), farther.maxHp - farther.h, projectiles[0].dead];
   });
-  expect(result).toEqual([1.1, 2, true]);
+  expect(result).toEqual([.9, 0, true]);
 });
 
 test('bazuca con daño de área, lanzallamas de corto alcance y fusil dirigido', async ({page}) => {
@@ -175,7 +175,7 @@ test('sube la vida del bestiario y cada arma afecta el combate de forma distinta
     updateEnemy(flame.enemy, 0.18, state);
     return {
       hp: ['merc', 'goblin', 'pig', 'demon', 'titan', 'boss'].map(kind => spawn(kind, 200, 280).h),
-      rifleDamage: rifle.enemy.maxHp - rifle.enemy.h,
+      rifleDamage: Number((rifle.enemy.maxHp - rifle.enemy.h).toFixed(2)),
       machineGunSuppresses: machineGun.enemy.suppression > 0 && machineGun.enemy.x > control.x,
       machineGunRapid: weapons[1].interval < weapons[0].interval && weapons[1].range < weapons[0].range,
       flameContinues: flame.enemy.h < before && flame.enemy.burning > 0,
@@ -183,7 +183,7 @@ test('sube la vida del bestiario y cada arma afecta el combate de forma distinta
     };
   });
   expect(result).toEqual({
-    hp: [3, 2, 9, 5, 20, 105],
+    hp: [4, 3, 11, 6, 24, 124],
     rifleDamage: 1.55,
     machineGunSuppresses: true,
     machineGunRapid: true,
@@ -254,9 +254,9 @@ test('la defensa refuerza el bestiario y el explorador de turbante corre más', 
       speedRatio: spawn('merc', 240, 280, 1, 0, {gear: 'wrap'}).speed / spawn('merc', 240, 280).speed
     };
   });
-  expect(values.route).toEqual([3, 2, 9, 5, 20, 105]);
-  expect(values.defense).toEqual([5, 3, 14, 9, 31, 145]);
-  expect(values.cap).toBe(7);
+  expect(values.route).toEqual([4, 3, 11, 6, 24, 124]);
+  expect(values.defense).toEqual([7, 5, 17, 11, 37, 171]);
+  expect(values.cap).toBe(9);
   expect(values.speedRatio).toBeCloseTo(2.85);
 });
 

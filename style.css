@@ -28,7 +28,7 @@ h1 { font: 900 clamp(1.05rem, 3.4vw, 1.65rem) Georgia, serif; letter-spacing: .1
 h1 span { color: var(--dim); font: 700 .59em system-ui, sans-serif; letter-spacing: .14em; }
 #sector, .version, footer { font: .78rem ui-monospace, monospace; color: var(--dim); }
 .frame { position: relative; border: 1px solid #655259; box-shadow: 0 7px 24px #0009; background: #100e12; }
-canvas { display: block; width: 100%; max-height: min(58vh, 550px); object-fit: contain; image-rendering: pixelated; }
+canvas { display: block; width: 100%; max-height: min(58vh, 550px); object-fit: contain; image-rendering: auto; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: #100a11d9; padding: 8px; overflow: auto; }
 .overlay div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; width: min(420px, 100%); padding: 12px; background: #252027; border: 1px solid #806669; }
 .overlay h2, .overlay output { width: 100%; text-align: center; }

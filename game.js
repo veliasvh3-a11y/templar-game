@@ -11,7 +11,8 @@
   const store = TemplarProfile;
   const profile = store.load();
   const floor = 280;
-  const width = canvas.width;
+  const width = 640;
+  const height = 360;
   const travelEnd = 2450;
   const active = ['travel', 'combat'];
   const phases = { travel: 'Avanza hasta el siguiente puesto de defensa', combat: 'Defiende la posición', shop: 'Prepara el escuadrón' };
@@ -873,8 +874,36 @@
     }
   }
 
+  function shadow(x, y, radius, altitude = 0) {
+    const spread = radius + Math.min(7, altitude * .1);
+    g.save();
+    g.globalAlpha = Math.max(.18, .75 - altitude * .009);
+    g.fillStyle = '#100a14';
+    g.beginPath();
+    g.ellipse(x + radius * .18, y + .5, spread, spread * .23, 0, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha *= .8;
+    g.beginPath();
+    g.ellipse(x, y - .5, radius * .64, radius * .15, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
   function formation() {
-    polygon([[22, 234], [466, 234], [638, 289], [-4, 289]], '#24242adf', '#91745d');
+    polygon([[22, 234], [466, 234], [638, 289], [625, 294], [0, 294], [-4, 289]], '#191921', '#706074');
+    polygon([[22, 234], [466, 234], [638, 289], [-4, 289]], '#2b2b35df', '#ac947f');
+    const light = g.createLinearGradient(0, 233, 0, 291);
+    light.addColorStop(0, '#a08d7e36');
+    light.addColorStop(1, '#16172480');
+    polygon([[23, 235], [466, 235], [634, 288], [0, 288]], light);
+    for (let i = 0; i < 10; i++) {
+      const near = 8 + i * 60;
+      const far = 27 + i * 42;
+      polygon([[far, 235], [far + .5, 235], [near + 1, 287], [near, 287]], '#c9ae9024');
+    }
+    for (let i = 0; i < 4; i++) {
+      rect(23 - i * 5, 238 + i * 12, 453 + i * 43, .5, '#d8b7992c');
+    }
     for (let i = 0; i < s.slots.length; i++) {
       const { x, y } = cellPos(i);
       const middle = i < 5 ? 13 : 16;
@@ -887,6 +916,7 @@
       if (id === null) return;
       const { x, y } = cellPos(i);
       if (s.supportHealth[id] > 0) {
+        shadow(x, y, 11);
         art.knight(g, x, y, { clock: s.clock, weapon: profile.equipped[id], variant: id });
         supportBar(x, y, id);
       }
@@ -900,17 +930,32 @@
   }
 
   function draw() {
+    g.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     g.imageSmoothingEnabled = false;
     const defense = ['deploy', 'combat', 'victory'].includes(s.phase);
-    world.background(g, { city: city(), mission: localMission(), wave: s.wave, scroll: s.phase === 'travel' ? s.world : 0, clock: s.clock, defense });
+    world.background(g, {
+      city: city(), mission: localMission(), wave: s.wave,
+      scroll: s.phase === 'travel' ? s.world : 0, clock: s.clock, defense,
+      reduced: profile.settings.reduced
+    });
     if (defense) formation();
     if (s.phase === 'travel') {
       for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
       for (const mine of s.mines) world.drawMine(g, mine, mine.x - s.world + s.player.x, s.clock, profile.settings.reduced);
     }
+    const p = s.player;
+    shadow(p.x, s.grounded ? p.y : floor, 12, s.grounded ? 0 : floor - p.y);
+    for (const ally of s.allies) {
+      if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
+      const air = ally.id < 3 && !ally.grounded;
+      shadow(ally.x, air ? floor : ally.y, 10, air ? floor - ally.y : 0);
+    }
+    for (const e of s.enemies) {
+      const radius = e.kind === 'pig' ? 23 : (e.kind === 'titan' || e.kind === 'boss') ? 19 : 10;
+      shadow(e.x, e.kind === 'demon' ? floor : e.y, radius, e.kind === 'demon' ? floor - e.y : 0);
+    }
     combat.drawHazards(g, s.hazards, s.clock);
     for (const drop of s.drops) art.collectible(g, drop.x, drop.y, profile.settings.reduced ? 0 : s.clock);
-    const p = s.player;
     const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
     for (const ally of s.allies) {
       if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
@@ -931,6 +976,10 @@
         label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), nameX, e.y - 94, 10, '#ffd89f', 'center');
         rect(e.x - 26, e.y - 86, 52, 4, '#322430');
         rect(e.x - 25, e.y - 85, 50 * Math.max(0, e.h) / e.maxHp, 2, '#d27565');
+      } else if (e.flash > 0 && (e.kind === 'pig' || e.kind === 'titan')) {
+        const barY = e.y - (e.kind === 'titan' ? 80 : 41);
+        rect(e.x - 13, barY, 26, 3, '#201424');
+        rect(e.x - 12, barY + 1, Math.max(0, 24 * e.h / e.maxHp), 1.5, '#cb746b');
       }
     }
     if (profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
