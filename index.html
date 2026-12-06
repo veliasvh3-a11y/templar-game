@@ -5,24 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111114">
   <title>TEMPLAR · The Last Crusade</title>
-  <link rel="stylesheet" href="style.css?v=0.28">
-  <script defer src="world.js?v=0.28"></script>
-  <script defer src="art.js?v=0.28"></script>
-  <script defer src="audio.js?v=0.28"></script>
-  <script defer src="profile.js?v=0.28"></script>
-  <script defer src="combat.js?v=0.28"></script>
-  <script defer src="game.js?v=0.28"></script>
+  <link rel="stylesheet" href="style.css?v=0.29">
+  <script defer src="world.js?v=0.29"></script>
+  <script defer src="art.js?v=0.29"></script>
+  <script defer src="audio.js?v=0.29"></script>
+  <script defer src="profile.js?v=0.29"></script>
+  <script defer src="combat.js?v=0.29"></script>
+  <script defer src="game.js?v=0.29"></script>
 </head>
 <body>
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.28</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.29</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="1280" height="720" aria-label="Vista del juego" aria-describedby="battleReadout">El juego requiere un navegador compatible con Canvas.</canvas>
       <p id="battleReadout" class="sr-only"></p>
       <output id="soundCaption" class="sound-caption" aria-live="off" hidden></output>
+      <div class="dragon-prompt" id="dragonPrompt" role="group" aria-labelledby="dragonTitle" hidden>
+        <h2 id="dragonTitle">Repele al dragón</h2>
+        <p>Pulsa las letras en orden</p>
+        <output id="dragonSequence" aria-live="polite"></output>
+        <progress id="dragonClock" max="1.5" value="1.5" aria-label="Tiempo para repeler al dragón"></progress>
+        <div id="dragonKeys" aria-label="Teclas táctiles"></div>
+      </div>
       <div class="overlay" id="pauseMenu" role="dialog" aria-labelledby="pauseTitle" hidden>
         <div><h2 id="pauseTitle">En pausa</h2><button id="resume" type="button">Continuar</button><button id="restart" type="button">Reiniciar desde cero</button><button id="return" type="button">Volver a campaña</button><button id="testaudio" type="button">Probar audio</button><output id="audioStatus"></output></div>
       </div>
@@ -65,6 +72,7 @@
         <div class="offers"><button id="recruit" type="button">Acompañante <b>30</b></button><button id="support" type="button">Apoyo <b>15</b></button></div>
         <div class="fields"><label>Soldado<select id="unit"></select></label><label>Arma<select id="weapon"></select></label><button id="equip" type="button"></button></div>
         <p id="weaponDetails"></p>
+        <p id="armoryScope"></p>
         <p id="shopNote" role="status"></p>
       </div>
     </section>

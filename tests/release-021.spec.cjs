@@ -205,13 +205,13 @@ test('la victoria registra el resultado, abona una sola vez y limpia el punto de
   const squad = Array.from({length: 10}, () => [0, 2]);
   const errors = await openGame(page, {
     bank: 120, unlocked: 1, mobile: 2, support: 7,
-    equipped: Array(10).fill(2), weapons: squad,
     checkpoints: {
-      1: {mission: 1, phase: 'deploy', wave: 7, hp: 100, coins: 25, earned: 25, runSeed: 98, attempt: 'qa-wave-seven', runTime: 1200, defeated: 0},
+      1: {mission: 1, phase: 'deploy', wave: 5, hp: 100, coins: 25, earned: 25, runSeed: 98, attempt: 'qa-wave-five', runTime: 1200, defeated: 0,
+        loadout: {equipped: Array(10).fill(2), weapons: squad}},
     },
   });
   await tap(page, 'continueCheckpoint');
-  expect(carried(await state(page))).toMatchObject({mission: 1, phase: 'deploy', wave: 7, coins: 25});
+  expect(carried(await state(page))).toMatchObject({mission: 1, phase: 'deploy', wave: 5, coins: 25});
   await tap(page, 'start');
   await prepareCheckpointFight(page);
   await page.keyboard.down('f');
@@ -238,9 +238,9 @@ test('la victoria registra el resultado, abona una sola vez y limpia el punto de
   expect(won.records['1'].medal).toBeTruthy();
   await expect(page.locator('#summary')).toBeVisible();
 
-  const path = testInfo.outputPath('resultado-horda-7.png');
+  const path = testInfo.outputPath('resultado-horda-5.png');
   await page.screenshot({path, animations: 'disabled'});
-  await testInfo.attach('resultado-horda-7', {path, contentType: 'image/png'});
+  await testInfo.attach('resultado-horda-5', {path, contentType: 'image/png'});
   await page.reload();
   await page.locator('#mission').selectOption('1');
   await expect(page.locator('#record')).toBeVisible();

@@ -1,6 +1,7 @@
 'use strict';
 
 window.TemplarWorld = (() => {
+  const wavesPerMission = 5;
   const cities = [
     { name: 'Nueva York', district: 'Manhattan', sky: ['#121b2c', '#374454', '#b26b58'], far: '#454a5d', middle: '#323c51', near: '#222d3b', trim: '#536070', light: '#d99c67', moon: '#f5bc83', motif: 'tower' },
     { name: 'Ceuta', district: 'Murallas Reales', sky: ['#17232d', '#3b686b', '#c28a66'], far: '#547071', middle: '#3e5b61', near: '#283e45', trim: '#65736e', light: '#e5ad68', moon: '#f7d8a2', motif: 'fort' },
@@ -320,12 +321,12 @@ window.TemplarWorld = (() => {
 
   function briefing(cityIndex, missionNumber) {
     const [title, district, routeId] = operation(cityIndex, missionNumber);
-    let objective = 'Alcanza los puestos de defensa, resiste siete hordas e iza el lábaro.';
-    if (missionNumber === 5) objective = 'Completa siete defensas y derrota al jefe en la última.';
+    let objective = 'Alcanza los puestos de defensa, resiste cinco hordas e iza el lábaro.';
+    if (missionNumber === 5) objective = 'Completa cinco defensas y derrota al jefe en la última.';
     if (missionNumber === 10) {
       objective = cityIndex === cities.length - 1
-        ? 'Derrota al último jefe tras siete defensas e iza el lábaro para cerrar la campaña.'
-        : 'Derrota al jefe en la séptima defensa y abre la ruta a la siguiente ciudad.';
+        ? 'Derrota al último jefe tras cinco defensas e iza el lábaro para cerrar la campaña.'
+        : 'Derrota al jefe en la quinta defensa y abre la ruta a la siguiente ciudad.';
     }
     const route = routes[routeId];
     return { title, district, landmark: missionLandmark(cityIndex, missionNumber)[0], objective, route: route.name, approach: route.tip };
@@ -1866,5 +1867,5 @@ window.TemplarWorld = (() => {
     }
   }
 
-  return { cities, briefing, background, obstacles, mines, drawMine, drawObstacle };
+  return { cities, wavesPerMission, briefing, background, obstacles, mines, drawMine, drawObstacle };
 })();

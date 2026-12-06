@@ -15,7 +15,7 @@ test('la campaña contiene diez ciudades con paisajes y recorridos diferenciados
     const generated = [];
     for (let city = 0; city < cities.length; city++) {
       for (let mission = 1; mission <= 10; mission++) {
-        for (let wave = 1; wave <= 7; wave++) generated.push(obstacles(city, mission, wave, 15));
+        for (let wave = 1; wave <= 5; wave++) generated.push(obstacles(city, mission, wave, 15));
       }
     }
     const valid = generated.every(route => route.length === 20 && route.every((item, index) =>
@@ -39,14 +39,14 @@ test('la campaña contiene diez ciudades con paisajes y recorridos diferenciados
     cities: ['Nueva York', 'Ceuta', 'Barcelona', 'Londres', 'Birmingham', 'París', 'Marsella', 'Berlín', 'Milán', 'Constantinopla'],
     distinctArt: 10,
     scrollingChangesScene: true,
-    routes: 700,
+    routes: 500,
     valid: true,
     stableSeed: true,
     variedSeed: true,
   });
 });
 
-test('migra ahorros, escuadrón, armamento y progreso del guardado de Alpha 0.6', async ({page}) => {
+test('migra ahorros, escuadrón y progreso, y deja el armamento a cargo de cada misión del guardado de Alpha 0.6', async ({page}) => {
   await page.addInitScript(() => {
     localStorage.setItem('templar02', JSON.stringify({bank: 100, mobile: 2, support: 5, weapon: 2, mission: 12}));
   });
@@ -54,8 +54,9 @@ test('migra ahorros, escuadrón, armamento y progreso del guardado de Alpha 0.6'
   const profile = await page.evaluate(() => window.templarQA.profile());
   expect(profile).toMatchObject({bank: 100, mobile: 2, support: 5, unlocked: 5});
   expect(profile.slots.filter(Boolean).sort((a, b) => a - b)).toEqual([3, 4, 5, 6, 7]);
-  expect(profile.weapons.every(weapons => weapons.includes(2))).toBe(true);
-  expect(profile.equipped.every(weapon => weapon === 2)).toBe(true);
+  const state = await page.evaluate(() => window.templarQA.state());
+  expect(state.loadout.equipped).toEqual(Array(10).fill(0));
+  expect(state.loadout.weapons).toEqual(Array.from({length: 10}, () => [0]));
   await expect(page.locator('#city option:checked')).toHaveText('Ceuta');
   await expect(page.locator('#recruit')).toBeDisabled();
 });
@@ -76,8 +77,8 @@ test('los límites de compra y el equipamiento individual resisten una recarga',
   await page.locator('#equip').tap();
   const profile = await page.evaluate(() => window.templarQA.profile());
   expect(profile.bank).toBe(912);
-  expect(profile.equipped[9]).toBe(2);
-  expect(profile.equipped[0]).toBe(0);
+  expect(profile.preparedWeapons[1].equipped[9]).toBe(2);
+  expect(profile.preparedWeapons[1].equipped[0]).toBe(0);
   expect(profile.slots.filter(Boolean)).toHaveLength(7);
   await page.reload();
   expect(await page.evaluate(() => window.templarQA.profile())).toEqual(profile);
@@ -123,7 +124,7 @@ test('traslada una partida guardada de una ruta conservada y conserva intacto el
   }, old);
   await page.goto('/?qa=1');
   const readProfile = () => page.evaluate(() => window.templarQA.profile());
-  expect(await readProfile()).toMatchObject({unlocked: 5, bank: 68, equipped: [0, 0, 0, 2, 0, 0, 0, 0, 0, 0]});
+  expect(await readProfile()).toMatchObject({unlocked: 5, bank: 68, preparedWeapons: {}});
   expect((await readProfile()).records).toEqual({3: record});
   expect((await readProfile()).checkpoints).toEqual({5: kept});
   expect((await readProfile()).usedInterventions).toEqual({5: true});
@@ -131,6 +132,7 @@ test('traslada una partida guardada de una ruta conservada y conserva intacto el
   await page.locator('#continueCheckpoint').tap();
   expect(await page.evaluate(() => window.templarQA.state())).toMatchObject({
     mission: 5, hp: 61, coins: 19, wave: 5, interventionUsed: true,
+    loadout: {equipped: Array(10).fill(0)},
   });
   await page.reload();
   expect((await readProfile()).checkpoints).toEqual({5: kept});

@@ -198,13 +198,13 @@ test('la percusión grabada se mezcla con el canto al entrar en defensa', async 
   expect(await page.evaluate(() => window.templarQA.state().phase)).toBe('deploy');
   await expect.poll(async () => (await currentMix()).active).toEqual({chant: 0, drums: 0});
 
-  await expect(page.locator('#status')).toContainText('Puesto 1 de 7 alcanzado');
+  await expect(page.locator('#status')).toContainText('Puesto 1 de 5 alcanzado');
   await expect(page.locator('#start')).toHaveText('Comenzar horda 1');
 
   const download = page.waitForResponse('**/assets/war-drums.mp3');
   await page.locator('#start').tap();
   expect((await download).ok()).toBe(true);
-  await expect(page.locator('#status')).toContainText('Horda 1 de 7 en curso');
+  await expect(page.locator('#status')).toContainText('Horda 1 de 5 en curso');
   await expect.poll(async () => (await currentMix()).active).toEqual({chant: 1, drums: 1});
   expect((await currentMix()).starts.drums[0].rms).toBeGreaterThan(.03);
 

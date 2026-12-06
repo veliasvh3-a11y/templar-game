@@ -15,6 +15,7 @@ window.TemplarCombat = (() => {
     pig:    { hp: 16, width: 67, height: 33, speed: 60, touchDamage: 17 },
     demon:  { hp: 9, width: 27, height: 30, speed: 72, touchDamage: 9 },
     titan:  { hp: 35, width: 46, height: 69, speed: 30, touchDamage: 22 },
+    wizard: { hp: 16, width: 29, height: 43, speed: 54, touchDamage: 7 },
     boss:   { hp: 170, width: 58, height: 78, speed: 25, touchDamage: 25 }
   };
 
@@ -680,7 +681,24 @@ window.TemplarCombat = (() => {
     g.restore();
   }
 
-  function updateEnemy(e, dt, { player, hostile, hazards, travel = false, advance = 0 }) {
+  function updateWizard(e, dt, castCurse) {
+    if (e.attackPhase === 'warning') {
+      e.charge = clamp(1 - e.phaseTimer / 1.15, 0, 1);
+      if (e.phaseTimer <= 0) {
+        castCurse?.();
+        e.attackPhase = 'patrol';
+        e.attackTimer = 8;
+        e.charge = 0;
+      }
+    } else if (e.x > 560) {
+      e.x = Math.max(560, e.x - e.speed * dt);
+    } else if (e.attackTimer <= 0) {
+      e.attackPhase = 'warning';
+      e.phaseTimer = 1.15;
+    }
+  }
+
+  function updateEnemy(e, dt, { player, hostile, hazards, castCurse, travel = false, advance = 0 }) {
     if (e.burning > 0) {
       e.h -= Math.min(e.burning, dt) * 2.10;
       e.burning = Math.max(0, e.burning - dt);
@@ -709,7 +727,9 @@ window.TemplarCombat = (() => {
     }
     if (travel) e.x -= advance * dt * 0.45;
     const distance = Math.abs(e.x - player.x);
-    if (e.kind === 'boss') {
+    if (e.kind === 'wizard') {
+      updateWizard(e, dt, castCurse);
+    } else if (e.kind === 'boss') {
       updateBoss(e, dt, player, hostile, distance);
     } else if (e.tactic === 'spark' && hazards) {
       updateScout(e, dt, player, hazards, distance, travel);

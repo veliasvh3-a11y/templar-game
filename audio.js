@@ -22,6 +22,10 @@
     warning: 'Ataque enemigo inminente', boss: 'Entra el jefe', checkpoint: 'Punto de control guardado',
     blessing: 'Bendición · Vitalidad restaurada', firebomb: 'Bomba de fuego en el aire', selfburst: 'Explosión enemiga',
     intervention: 'Descienden los ángeles', 'intervention-strike': 'Ataque de los ángeles',
+    'wizard-cast': 'El brujo paraliza a los apoyos',
+    'dragon-challenge': 'Ruge el dragón rojo',
+    'dragon-failure': 'Torbellino de calaveras',
+    'dragon-success': 'San Miguel detiene al dragón',
     'demon-flame': 'El demonio escupe fuego', 'mine-warning': 'Bomba del recorrido activada', mine: 'Explosión en el recorrido'
   };
   const sceneTones = [55, 62, 49, 52, 58, 65, 46, 61, 43, 41];
@@ -179,6 +183,27 @@
       grit(.37, .13, 1880, 320, 'lowpass');
       tone(165, 44, .44, .16, 'sine');
       chime([587, 880, 1174], .40, .045, 'triangle');
+    },
+    'wizard-cast'() {
+      tone(630, 248, .29, .09, 'triangle');
+      tone(113, 78, .35, .10, 'sine', .05);
+      grit(.29, .08, 1120, 360, 'bandpass');
+    },
+    'dragon-challenge'() {
+      grit(.46, .22, 380, 125, 'lowpass');
+      tone(82, 57, .39, .13, 'sawtooth');
+      tone(491, 531, .16, .08, 'triangle', .30);
+    },
+    'dragon-failure'() {
+      grit(.72, .24, 450, 1600, 'bandpass');
+      grit(.56, .13, 1350, 225, 'lowpass', .23);
+      tone(144, 43, .52, .16, 'sawtooth', .33);
+    },
+    'dragon-success'() {
+      grit(.24, .12, 1440, 60, 'lowpass', .18);
+      tone(740, 1280, .35, .09, 'triangle');
+      tone(90, 43, .34, .15, 'sine', .23);
+      tone(1047, 784, .34, .05, 'sine', .24);
     },
     firebomb() {
       tone(372, 168, 0.22, 0.07, 'triangle');

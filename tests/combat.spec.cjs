@@ -119,7 +119,7 @@ test('cada familia de jefes fija un ataque anunciado y lo intensifica en la segu
     const { spawn, updateEnemy } = window.TemplarCombat;
     const player = {x: 155, y: 280};
     function attack(city, weakened) {
-      const boss = spawn('boss', 350, 280, 2, 0, {city, mission: 10, wave: 7});
+      const boss = spawn('boss', 350, 280, 2, 0, {city, mission: 10, wave: 5});
       if (weakened) boss.h = 1;
       boss.attackTimer = 0;
       const hostile = [];

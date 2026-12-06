@@ -63,7 +63,7 @@ test('el duende mantiene 420 px/s desde ambos lados e incluso en la última hord
     const speeds = [];
     for (const travel of [true, false]) {
       for (const origin of [40, 560]) {
-        const goblin = spawn('goblin', origin, 280, travel ? 1 : 7, 0, {horde: !travel, wave: 7});
+        const goblin = spawn('goblin', origin, 280, travel ? 1 : 7, 0, {horde: !travel, wave: 5});
         updateEnemy(goblin, .25, {player, hostile: [], hazards: [], travel, advance: 0});
         speeds.push({speed: goblin.speed, distance: Math.abs(goblin.x - origin), direction: goblin.dir});
       }

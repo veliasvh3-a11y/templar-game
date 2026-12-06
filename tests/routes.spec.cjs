@@ -36,7 +36,7 @@ test('los perfiles cambian la secuencia y mantienen los veinte obstáculos dentr
         const plan = briefing(city, mission).route;
         const counts = plans.get(plan) || {spike: 0, step: 0, platform: 0, routes: 0};
         plans.set(plan, counts);
-        for (let wave = 1; wave <= 7; wave++) {
+        for (let wave = 1; wave <= 5; wave++) {
           const points = obstacles(city, mission, wave, 29);
           layouts.add(points.map(point => point.type).join(','));
           counts.routes++;

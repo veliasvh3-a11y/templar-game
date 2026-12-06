@@ -7,8 +7,8 @@ const advance = (page, seconds) => page.evaluate(seconds => window.templarQA.adv
 async function openGame(page, saved) {
   if (saved) {
     await page.addInitScript(saved => {
-      if (!localStorage.getItem('templar-save-v1')) {
-        localStorage.setItem('templar-save-v1', JSON.stringify(saved));
+      if (!localStorage.getItem('templar-save-v2')) {
+        localStorage.setItem('templar-save-v2', JSON.stringify(saved));
       }
     }, saved);
   }
@@ -25,11 +25,10 @@ async function openGame(page, saved) {
 test('F acciona al comandante y a los acompañantes; solo el apoyo dispara sin orden', async ({page}) => {
   const saved = {
     bank: 0, mobile: 2, support: 1, unlocked: 1,
-    weapons: [[0], [1], [2], [3]],
-    equipped: [0, 1, 2, 3],
     checkpoints: {
       1: {attempt:'qa-disparo', phase:'deploy', wave:1, hp:100, coins:0, earned:0,
-        runSeed:98, runTime:10, defeated:0},
+        runSeed:98, runTime:10, defeated:0,
+        loadout: {weapons: [[0], [0, 1], [0, 2], [0, 3]], equipped: [0, 1, 2, 3]}},
     },
   };
   const errors = await openGame(page, saved);
@@ -81,7 +80,7 @@ test('F acciona al comandante y a los acompañantes; solo el apoyo dispara sin o
 });
 
 test('un toque rápido a Fuego acciona también al acompañante durante el recorrido', async ({page}) => {
-  const errors = await openGame(page, {bank:0, mobile:1, unlocked:1, weapons:[[0], [0, 2]], equipped:[0, 2]});
+  const errors = await openGame(page, {bank:0, mobile:1, unlocked:1, preparedWeapons: {1: {weapons:[[0], [0, 2]], equipped:[0, 2]}}});
   await tap(page, 'start');
   await advance(page, .12);
   expect((await state(page)).projectiles).toHaveLength(0);

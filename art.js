@@ -18,7 +18,8 @@ window.TemplarArt = (() => {
   const footprints = {
     knight: [35, 44, 4], merc: [33, 49, 4], goblin: [19, 30, 4],
     pig: [46, 43, 4], demon: [39, 52, 8], titan: [61, 96, 5], boss: [63, 96, 5],
-    bishop: [25, 49, 4], seraph: [56, 49, 40]
+    bishop: [25, 49, 4], seraph: [56, 49, 40],
+    wizard: [30, 65, 4], dragon: [159, 97, 60], michael: [76, 80, 60]
   };
   const bossArmor = {
     fan: ['#3d437f', '#584e9f', '#9996d4', '#f0ce84'],
@@ -706,6 +707,10 @@ window.TemplarArt = (() => {
 
   function enemy(g, entity, clock = 0) {
     const { x, y, kind } = entity;
+    if (kind === 'wizard') {
+      wizard(g, x, y, { ...entity, clock });
+      return;
+    }
     const variant = identity(entity.variant, 6);
     const charge = Number(entity.attackPhase === 'warning' || entity.attackPhase === 'charge' || entity.charge > 0.6);
     const struck = entity.flash > 0.04;
@@ -1012,6 +1017,422 @@ window.TemplarArt = (() => {
     g.restore();
   }
 
+  function drawWizard(g, pose, casting, struck) {
+    const robe = '#301e42';
+    const violet = '#64437f';
+    const trim = '#c18b85';
+    const glow = '#c4f4dd';
+    const step = [0, 1, 0, -1][pose];
+    solidShape(g, ink, [[-7, -34], [9, -34], [13, -27], [13, -17], [20, -3],
+      [18, 0], [8, -1], [1, 1], [-7, -1], [-18, 0], [-21, -4], [-13, -18], [-12, -26]]);
+    solidShape(g, robe, [[-7, -31], [8, -32], [11, -25], [11, -16], [18, -4],
+      [9, -3], [1, -1], [-7, -3], [-18, -2], [-11, -17], [-10, -26]]);
+    solidShape(g, violet, [[-8, -29], [-3, -28], [-3, -20], [-6, -13], [-8, -7],
+      [-14, -4], [-10, -14], [-8, -20]]);
+    solidShape(g, '#8d648f', [[2, -27], [7, -29], [8, -22], [8, -17],
+      [11, -7], [8, -5], [4, -11], [3, -18]]);
+    solidShape(g, '#23192c', [[-2, -27], [5, -26], [3, -11], [8, -4], [1, -1], [-3, -5], [-2, -14]]);
+    line(g, -10, -7, -14, -3, 1, trim);
+    line(g, -1, -2, 6, -3, 1, trim);
+    line(g, 9, -11, 12, -5, .5, '#d7a29b');
+    blocks(g, '#d3a784', [[-9, -24, 18, 2], [-7, -22, 14, .5]]);
+    blocks(g, ink, [[-4, -23, 8, 4], [-12 - step, -3, 6, 4], [5 + step, -4, 7, 5]]);
+    blocks(g, '#6d5167', [[-11 - step, -1, 5, 1], [5 + step, -2, 6, 1]]);
+    blocks(g, trim, [[-3, -23, 6, 1], [-2, -21, 4, 1]]);
+    pixel(g, -1, -22, 2, 2, glow);
+
+    const wristY = casting ? -30 : -17;
+    line(g, 7, -28, 14, wristY, 8, ink);
+    line(g, 7, -28, 14, wristY, 5, violet);
+    line(g, 9, -28, 13, wristY, 1, trim);
+    solidShape(g, '#453056', [[-11, -31], [-15, -28], [-14, -18], [-9, -16], [-8, -22]]);
+    blocks(g, '#aa8377', [[14, wristY - 2, 5, 5], [16, wristY - 3, 1, 2], [-11, -19, 3, 3]]);
+    line(g, 21, -2, 15, -48, 4, ink);
+    line(g, 21, -2, 15, -48, 2, '#8d6567');
+    line(g, 19, -11, 16, -38, .5, '#eab89b');
+    solidShape(g, ink, [[14, -61], [22, -56], [24, -50], [19, -43], [14, -41], [9, -45], [8, -52], [10, -58]]);
+    solidShape(g, '#754883', [[14, -59], [21, -55], [22, -50], [18, -45], [15, -44], [11, -48], [11, -54]]);
+    solidShape(g, casting ? '#80d9bf' : '#9a79ae', [[15, -56], [20, -52], [18, -47], [15, -46], [12, -51]]);
+    line(g, 14, -53, 17, -49, .5, glow);
+    pixel(g, 15, -55, 1, 2, '#eafbee');
+
+    solidShape(g, ink, [[-11, -34], [-13, -42], [-10, -50], [-2, -56],
+      [5, -55], [12, -48], [13, -39], [9, -34], [3, -32], [-8, -33]]);
+    solidShape(g, '#654471', [[-10, -36], [-11, -42], [-8, -49], [-2, -54],
+      [4, -53], [9, -47], [10, -40], [7, -36], [-6, -35]]);
+    solidShape(g, '#947598', [[-9, -43], [-6, -49], [-2, -52], [3, -51],
+      [-4, -46], [-6, -40], [-8, -38]]);
+    solidShape(g, '#211826', [[-5, -42], [-1, -46], [5, -45], [9, -42], [6, -36], [0, -35], [-4, -38]]);
+    blocks(g, glow, [[2, -42, 3, 1], [7, -43, 2, 1]]);
+    blocks(g, '#aa8d8a', [[2, -38, 5, 1], [3, -37, 3, 1]]);
+    if (struck) {
+      g.globalCompositeOperation = 'source-atop';
+      pixel(g, -30, -64, 60, 67, '#ffd5ad70');
+      g.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  function wizard(g, x, y, options = {}) {
+    const clock = Number(options.clock) || 0;
+    const castFlag = options.casting ?? (options.attackPhase === 'warning' || options.attackPhase === 'cast' || options.attackPhase === 'charge');
+    const casting = Boolean(castFlag);
+    const struck = Number(options.flash) > .04;
+    const direction = options.dir > 0 ? 1 : -1;
+    const pose = options.reduced ? 0 : Math.floor(Math.max(0, clock) * 7) % 4;
+    paint(g, 'wizard:' + pose + ':' + casting + ':' + struck, 'wizard', x, y, direction,
+      ctx => drawWizard(ctx, pose, casting, struck));
+    if (!casting) return;
+
+    const ox = Math.round(x + direction * 16);
+    const oy = Math.round(y - 51);
+    const size = 8 + Math.round(7 * Math.max(0, Math.min(1, Number(options.charge) || 0)));
+    g.save();
+    g.globalAlpha *= .88;
+    g.beginPath();
+    g.ellipse(ox, oy, size, size * .72, 0, 0, Math.PI * 2);
+    g.strokeStyle = '#b1ffcf';
+    g.lineWidth = 1;
+    g.stroke();
+    if (!options.reduced) {
+      for (let n = 0; n < 4; n++) {
+        const angle = clock * 4 + n * Math.PI / 2;
+        pixel(g, Math.round(ox + Math.cos(angle) * size), Math.round(oy + Math.sin(angle) * size * .72), 2, 2, '#f4ffe4');
+      }
+    }
+    g.restore();
+  }
+
+  function wizardSeal(g, x, feet, clock = 0, reduced = false) {
+    const cx = Math.round(x);
+    const y = Math.round(feet);
+    g.save();
+    g.beginPath();
+    g.ellipse(cx, y - 1, 18, 6, 0, 0, Math.PI * 2);
+    g.fillStyle = '#462c5f8c';
+    g.fill();
+    g.strokeStyle = '#cba7ed';
+    g.lineWidth = 1.5;
+    g.stroke();
+    const drift = reduced ? 0 : Math.round(Math.sin(clock * 10) * 4);
+    for (const dir of [-1, 1]) {
+      blocks(g, '#dbbbf3', [[cx + dir * (13 + drift), y - 20, 1.5, 12], [cx + dir * 16, y - 26, 1.5, 5]]);
+      pixel(g, cx + dir * (16 - drift), y - 34, 2, 2, '#c2f6d4');
+    }
+    g.restore();
+  }
+
+  function dragonWing(g, lift, far) {
+    const main = far ? '#601f38' : '#a83242';
+    const outer = far ? '#352032' : '#531c31';
+    const inner = far ? '#b55b55' : '#f28561';
+    solidShape(g, ink, [[-16, 5], [-44, -30], [-82, -62 + lift], [-143, -80 + lift],
+      [-132, -61 + lift], [-132, -40 + lift], [-116, -41 + lift], [-101, -32 + lift],
+      [-108, -15 + lift], [-86, -21 + lift], [-70, -12 + lift], [-69, 3],
+      [-50, -3], [-28, 9]]);
+    solidShape(g, outer, [[-20, 3], [-47, -32], [-84, -61 + lift], [-138, -76 + lift],
+      [-127, -60 + lift], [-129, -43 + lift], [-115, -45 + lift], [-97, -33 + lift],
+      [-103, -19 + lift], [-84, -25 + lift], [-67, -12 + lift], [-66, -1],
+      [-48, -7], [-28, 6]]);
+    solidShape(g, main, [[-22, 1], [-49, -32], [-85, -61 + lift], [-134, -73 + lift],
+      [-123, -59 + lift], [-126, -46 + lift], [-112, -46 + lift], [-95, -34 + lift],
+      [-101, -24 + lift], [-83, -28 + lift], [-64, -14 + lift], [-60, -3], [-45, -8]]);
+    solidShape(g, outer, [[-25, 1], [-62, -22 + lift], [-101, -31 + lift],
+      [-123, -57 + lift], [-113, -45 + lift], [-91, -34 + lift], [-75, -24 + lift],
+      [-58, -13 + lift], [-43, -7]]);
+    line(g, -134, -74 + lift, -82, -60 + lift, 2, inner);
+    line(g, -82, -60 + lift, -44, -32, 2, inner);
+    line(g, -44, -32, -19, 3, 2, inner);
+    line(g, -96, -32 + lift, -52, -18 + lift, 1, inner);
+    line(g, -67, -11 + lift, -48, -13 + lift, 1, inner);
+    line(g, -129, -44 + lift, -116, -45 + lift, 1, inner);
+    blocks(g, '#6d2a42', [[-71, -39 + lift, 14, 1], [-104, -59 + lift, 15, 1], [-58, -20 + lift, 10, 1]]);
+  }
+
+  function drawDragon(g, pose, pinned) {
+    const wing = pinned ? 16 : [0, 9, 0, -10][pose];
+    const carmine = '#7f2438';
+    const lightRed = '#dc463f';
+    const ember = '#fc9163';
+
+    g.save();
+    g.translate(5, 5);
+    g.scale(.89, .82);
+    dragonWing(g, wing, true);
+    g.restore();
+    // Tail, four claws, and a thick S-shaped neck place the silhouette in flight.
+    solidShape(g, ink, [[-30, 23], [-57, 34], [-88, 39], [-116, 35], [-142, 20], [-150, 6],
+      [-134, 13], [-114, 22], [-96, 24], [-68, 17], [-42, 5], [-11, 3], [17, 7], [45, 13],
+      [55, 20], [48, 36], [39, 43], [16, 39], [-2, 37], [-18, 39], [-35, 41], [-46, 37]]);
+    solidShape(g, '#512134', [[-31, 24], [-60, 32], [-88, 36], [-115, 32], [-141, 18], [-145, 10],
+      [-133, 16], [-114, 25], [-92, 27], [-65, 20], [-42, 8], [-9, 5], [18, 9], [42, 16],
+      [51, 22], [46, 33], [37, 40], [18, 35], [-2, 34], [-20, 36], [-35, 38], [-44, 35]]);
+    solidShape(g, carmine, [[-147, 11], [-128, 22], [-110, 30], [-85, 32], [-63, 24],
+      [-40, 14], [-15, 9], [10, 11], [33, 17], [47, 21], [45, 28], [26, 31],
+      [1, 28], [-23, 32], [-57, 34], [-87, 36], [-115, 32], [-137, 21]]);
+    line(g, -132, 18, -110, 27, 1, lightRed);
+    line(g, -109, 27, -85, 29, 1.5, lightRed);
+    for (const [x, y] of [[-114, 27], [-81, 31], [-61, 25], [-46, 19]]) {
+      line(g, x, y - 2, x - 2, y + 4, 1, '#eb7860');
+    }
+    for (const [x, span, depth] of [[18, 19, 8], [-25, 14, 11]]) {
+      const knee = 42 + (pinned ? 0 : pose % 2) * 4;
+      solidShape(g, ink, [[x - 16, 25], [x, 26], [x + span, knee], [x + span + 1, knee + 4],
+        [x + span + 13, knee + 7], [x + span + 15, knee + depth], [x + span - 8, knee + depth + 2], [x + 5, knee + 1]]);
+      solidShape(g, '#873042', [[x - 13, 27], [x - 1, 28], [x + span - 2, knee], [x + span - 2, knee + 4],
+        [x + span + 10, knee + 8], [x + span - 7, knee + depth - 1], [x + 4, knee + 1]]);
+      line(g, x + 3, knee - 11, x + span - 4, knee - 2, 1.5, lightRed);
+      blocks(g, '#eac5a5', [[x + span + 3, knee + 8, 4, 2], [x + span + 9, knee + 8, 3, 2], [x + span - 2, knee + 9, 3, 1]]);
+    }
+
+    solidShape(g, ink, [[-37, 9], [-18, -6], [1, -11], [19, -16], [30, -29],
+      [33, -50], [40, -62], [52, -70], [70, -67], [80, -57], [90, -51], [115, -48],
+      [124, -38], [119, -25], [110, -18], [112, -12], [100, -5], [83, -5], [73, -8],
+      [69, 11], [60, 24], [43, 36], [4, 35], [-11, 34], [-35, 28], [-47, 25], [-48, 18]]);
+    solidShape(g, carmine, [[-43, 19], [-31, 10], [-16, -3], [3, -7], [22, -13], [32, -28],
+      [36, -49], [44, -61], [53, -67], [67, -63], [76, -53], [88, -48], [114, -45],
+      [122, -37], [116, -27], [106, -20], [107, -13], [99, -8], [84, -8], [70, -12],
+      [66, 10], [57, 22], [42, 33], [5, 32], [-11, 29], [-34, 26], [-43, 23]]);
+    solidShape(g, lightRed, [[-38, 18], [-25, 12], [-13, 1], [6, -2], [25, -9], [37, -26],
+      [39, -46], [47, -57], [55, -62], [66, -58], [70, -52], [59, -50], [53, -44],
+      [48, -27], [43, -10], [34, 0], [20, 8], [-5, 17], [-18, 22], [-33, 23]]);
+    solidShape(g, '#b8333e', [[48, -38], [51, -50], [59, -57], [71, -54], [82, -48],
+      [114, -42], [119, -36], [115, -29], [108, -26], [98, -27], [83, -30], [67, -28], [58, -27]]);
+    solidShape(g, '#db7655', [[73, -37], [85, -43], [113, -40], [118, -35], [112, -32], [102, -32], [91, -35]]);
+    solidShape(g, '#dc704b', [[83, -9], [68, -14], [59, -4], [56, 9], [47, 23],
+      [32, 29], [8, 29], [12, 24], [38, 18], [47, 7], [50, -8], [56, -19], [70, -24], [85, -22]]);
+    for (const [x, y, ex, ey] of [[9, 28, 28, 24], [30, 27, 47, 15], [47, 13, 55, 3],
+      [52, 4, 61, -6], [56, -8, 65, -16], [66, -14, 78, -13]]) {
+      line(g, x, y, ex, ey, 1.5, '#6a3140');
+      line(g, x + 3, y - 1, ex, ey - 1, .5, '#fba76d');
+    }
+
+    // Jagged dorsal spines and burnt-ivory horns crown the red head.
+    for (const [x, y, w, h] of [[-24, 2, 7, 11], [-9, -5, 8, 13], [8, -9, 8, 14],
+      [22, -17, 8, 13], [32, -33, 7, 12], [35, -49, 6, 11]]) {
+      solidShape(g, ink, [[x - 3, y + 4], [x - 7, y - h], [x + w, y + 3]]);
+      solidShape(g, '#cf6e52', [[x - 2, y + 3], [x - 5, y - h + 4], [x + w - 3, y + 2]]);
+      line(g, x - 4, y - h + 5, x + w - 4, y + 1, .5, '#ffb183');
+    }
+    solidShape(g, ink, [[51, -62], [45, -75], [29, -85], [16, -84], [24, -94], [38, -93],
+      [53, -81], [63, -61], [63, -57]]);
+    solidShape(g, '#bb8065', [[53, -62], [48, -76], [29, -87], [22, -86], [27, -91], [37, -91],
+      [51, -80], [60, -64], [60, -59]]);
+    line(g, 29, -89, 46, -82, 1, '#f1b58d');
+    solidShape(g, ink, [[66, -61], [69, -76], [63, -88], [74, -87], [82, -78], [78, -61], [72, -55]]);
+    solidShape(g, '#da9677', [[69, -62], [72, -76], [68, -85], [75, -84], [79, -78], [76, -62], [72, -58]]);
+    line(g, 71, -83, 75, -75, 1, '#ffe3b2');
+
+    solidShape(g, '#371521', [[56, -41], [66, -44], [76, -41], [74, -36], [67, -36], [61, -38]]);
+    solidShape(g, pinned ? '#cba695' : '#ffd587', [[62, -40], [72, -41], [72, -38], [67, -37], [64, -38]]);
+    pixel(g, 69, -42, 2, 4, pinned ? '#916f72' : '#171222');
+    pixel(g, 64.5, -40, 2, 1, '#fff0d3');
+    blocks(g, '#5d2235', [[111, -38, 5, 3], [108, -39, 2, 1]]);
+    pixel(g, 111, -39, 4, 1, ember);
+    solidShape(g, ink, [[74, -25], [88, -26], [103, -24], [117, -29], [112, -24], [107, -19], [91, -17], [80, -19]]);
+    for (const [x, y, height] of [[87, -25, 5], [97, -24, 4], [107, -26, 4]]) {
+      solidShape(g, '#ffe1b3', [[x, y], [x + 4, y], [x + 2, y + height]]);
+    }
+    blocks(g, '#f69e71', [[98, -14, 7, 1], [79, -16, 6, 1], [60, -47, 7, 1], [43, -43, 2, 4]]);
+
+    g.save();
+    g.translate(-13, 8);
+    dragonWing(g, wing, false);
+    g.restore();
+    blocks(g, ember, [[-14, 10, 8, 1], [-18, 13, 7, 1.5], [-10, 15, 4, 1], [-19, 18, 7, 1]]);
+  }
+
+  function largeDragon(g, x, y, scale, pose, pinned, direction = 1) {
+    g.save();
+    g.translate(Math.round(x), Math.round(y));
+    g.scale(scale, scale * (pinned ? .59 : 1));
+    paint(g, 'crimson-dragon:' + pose + ':' + pinned, 'dragon', 0, 0, direction,
+      ctx => drawDragon(ctx, pose, pinned));
+    g.restore();
+  }
+
+  function drawMichael(g) {
+    const gold = '#e2af68';
+    const pearl = '#fff1d2';
+    const shade = '#8b829f';
+    for (const dir of [-1, 1]) {
+      g.save();
+      g.scale(dir, 1);
+      const dip = dir < 0 ? 6 : 0;
+      solidShape(g, '#563c5a', [[5, -12], [22, -32], [43, -45 - dip], [65, -65 - dip],
+        [73, -68 - dip], [68, -54 - dip], [61, -42 - dip], [65, -43 - dip], [57, -30 - dip],
+        [58, -31 - dip], [47, -20 - dip], [38, -20 - dip], [38, -16 - dip], [27, -10], [11, 0]]);
+      solidShape(g, shade, [[7, -11], [23, -29], [44, -43 - dip], [65, -63 - dip],
+        [70, -66 - dip], [66, -55 - dip], [58, -42 - dip], [62, -44 - dip], [54, -32 - dip],
+        [46, -23 - dip], [34, -18 - dip], [26, -11], [12, -3]]);
+      solidShape(g, '#d8c6c1', [[9, -11], [26, -31], [46, -45 - dip], [67, -63 - dip],
+        [63, -51 - dip], [56, -42 - dip], [48, -36 - dip], [47, -31 - dip], [36, -22 - dip],
+        [32, -19 - dip], [21, -13]]);
+      solidShape(g, pearl, [[13, -13], [30, -32], [47, -45 - dip], [65, -61 - dip],
+        [61, -52 - dip], [52, -46 - dip], [48, -41 - dip], [37, -34 - dip], [26, -27]]);
+      for (const [x, y, tipX, tipY] of [[43, -42, 63, -45], [38, -37, 57, -33], [29, -29, 47, -24], [23, -24, 35, -18]]) {
+        line(g, x, y - dip, tipX, tipY - dip, 1, pearl);
+        line(g, x, y + 3 - dip, tipX - 2, tipY + 2 - dip, 1, '#af98a8');
+      }
+      g.restore();
+    }
+
+    solidShape(g, '#43243e', [[-10, -25], [-3, -28], [9, -23], [15, -12], [15, 6],
+      [28, 27], [13, 30], [0, 27], [-17, 31], [-29, 22], [-19, 7], [-22, -5]]);
+    solidShape(g, '#9f4351', [[-10, -21], [-18, -6], [-17, 9], [-26, 22], [-15, 28],
+      [-9, 23], [-1, 21], [8, 25], [19, 26], [13, 17], [9, 11], [-4, 8]]);
+    line(g, -22, 23, -13, 19, 1, gold);
+    line(g, -17, -8, -23, 18, 1.5, '#d67574');
+
+    solidShape(g, ink, [[-7, 0], [8, -1], [10, 11], [14, 14], [15, 24], [20, 33],
+      [14, 38], [8, 34], [4, 24], [0, 22], [-5, 28], [-12, 35], [-19, 35], [-18, 29], [-10, 16]]);
+    solidShape(g, '#777a97', [[-8, 16], [-2, 8], [5, 9], [9, 15], [12, 19], [13, 26],
+      [17, 33], [14, 35], [10, 32], [8, 24], [1, 18], [-2, 23], [-8, 29], [-13, 33], [-16, 33]]);
+    line(g, -7, 17, -1, 11, 2, pearl);
+    line(g, 9, 19, 15, 34, 1.5, gold);
+    line(g, -11, 27, -16, 33, 1, gold);
+
+    solidShape(g, ink, [[-10, -22], [-5, -25], [4, -26], [13, -23], [19, -17], [16, -11],
+      [13, -7], [9, 9], [0, 14], [-8, 8], [-12, -10], [-17, -14]]);
+    solidShape(g, '#617288', [[-12, -15], [-8, -20], [-3, -23], [4, -23], [12, -20],
+      [15, -15], [12, -13], [8, 6], [0, 10], [-6, 6], [-10, -11]]);
+    solidShape(g, '#b8c5cb', [[-9, -14], [-5, -19], [2, -18], [8, -19], [11, -15], [8, -10],
+      [4, -9], [3, -2], [0, 5], [-4, 2], [-6, -8]]);
+    blocks(g, gold, [[-13, -16, 5, 2], [10, -17, 5, 2], [-5, 1, 11, 2], [-5, 5, 9, 1]]);
+    blocks(g, pearl, [[-6, -19, 2, 3], [3, -13, 4, .5], [0, -9, 1, 7], [-3, -7, 7, .5]]);
+    line(g, 11, -16, 21, -4, 8, ink);
+    line(g, 11, -16, 21, -4, 5, '#b4bdcc');
+    line(g, 14, -13, 20, -6, 1, pearl);
+    line(g, -12, -17, -8, -9, 7, ink);
+    line(g, -8, -9, 16, -3, 5, ink);
+    line(g, -8, -9, 16, -3, 2.5, '#c7cacd');
+
+    const halo = [[-10, -32], [-10, -38], [-5, -43], [2, -46], [9, -42], [12, -37], [12, -31]];
+    for (let i = 1; i < halo.length; i++) {
+      line(g, ...halo[i - 1], ...halo[i], 4, '#74495c');
+      line(g, ...halo[i - 1], ...halo[i], 2, gold);
+    }
+    line(g, -5, -44, 2, -46, 1, pearl);
+    solidShape(g, ink, [[-6, -25], [-8, -34], [-4, -38], [3, -40], [8, -36],
+      [11, -30], [7, -23], [3, -21], [-3, -23]]);
+    solidShape(g, '#d59a70', [[-4, -25], [-6, -33], [-2, -37], [4, -37],
+      [7, -34], [9, -30], [5, -25], [3, -23]]);
+    solidShape(g, '#b17451', [[-5, -26], [-7, -32], [-6, -37], [-1, -39], [6, -39],
+      [8, -34], [3, -34], [0, -32], [-2, -26]]);
+    line(g, -5, -35, 3, -37, 2, gold);
+    pixel(g, 4, -31, 2, 1, '#3c2935');
+    pixel(g, 5, -28, 2, .5, pearl);
+
+    // Hands braced on the solid crossguard and a vertical sword that reaches the floor.
+    solidShape(g, '#60445f', [[16, -10], [22, -11], [25, 4], [23, 7], [25, 13],
+      [22, 44], [17, 56], [16, 12], [16, 6]]);
+    solidShape(g, '#76a4cb', [[19, 10], [23, 10], [21, 43], [17, 51]]);
+    solidShape(g, pearl, [[18, 10], [22, 10], [20, 41], [17, 50]]);
+    line(g, 22, 11, 20, 43, 1.5, '#c2f2f8');
+    line(g, 12, 6, 30, 8, 4, '#64384c');
+    line(g, 12, 6, 30, 8, 2, gold);
+    line(g, 15, 5, 25, 6, 1, pearl);
+    blocks(g, '#d5a07c', [[16, -4, 5, 4], [19, -1, 5, 4]]);
+  }
+
+  function drawStormSkull(g, x, y, scale) {
+    g.save();
+    g.translate(Math.round(x), Math.round(y));
+    g.scale(scale, scale);
+    solidShape(g, '#33263d', [[-8, -8], [-5, -12], [5, -12], [9, -8], [9, 0], [6, 2],
+      [5, 8], [-5, 8], [-5, 3], [-9, 1], [-9, -5]]);
+    solidShape(g, '#b9a5a8', [[-7, -7], [-4, -10], [4, -10], [7, -7], [7, 0], [4, 1],
+      [4, 6], [-4, 6], [-4, 1], [-7, 0]]);
+    solidShape(g, '#f4d8c1', [[-6, -6], [-3, -9], [2, -9], [5, -7], [5, -2], [3, 0], [-4, 0], [-6, -2]]);
+    blocks(g, '#5c354b', [[-6, -4, 4, 3], [2, -4, 4, 3], [-1, 0, 2, 2]]);
+    blocks(g, '#64435c', [[-2, 3, 1, 3], [1, 2, 1, 4], [-4, 4, 1, 2]]);
+    pixel(g, -5, -4, 1, 1, '#ff926b');
+    pixel(g, 3, -4, 1, 1, '#ff926b');
+    g.restore();
+  }
+
+  function skullTornado(g, x, motion, reduced) {
+    g.save();
+    solidShape(g, '#39253d63', [[x - 91, 76], [x + 34, 71], [x + 65, 110], [x + 38, 158],
+      [x + 33, 217], [x + 9, 273], [x - 10, 276], [x - 29, 239], [x - 31, 199], [x - 51, 147]]);
+    for (let i = 0; i < 10; i++) {
+      const row = i / 9;
+      const drift = Math.round(Math.sin(motion * 5 + i) * 11);
+      const center = x + drift + (row - .45) * 29;
+      const spread = 78 - row * 57;
+      const y = 81 + row * 188;
+      g.beginPath();
+      g.ellipse(center, y, spread, 12 - row * 6, -.11, 0, Math.PI * 2);
+      g.strokeStyle = i % 3 === 0 ? '#f7966f74' : '#a66e927c';
+      g.lineWidth = i % 3 === 0 ? 4 : 2;
+      g.stroke();
+      pixel(g, center + spread - 5, y, 4, 2, '#ffc58f99');
+    }
+    const count = reduced ? 9 : 15;
+    for (let i = 0; i < count; i++) {
+      const fly = motion * 9 + i * 2.39;
+      const rise = (i * 37 + motion * 65) % 178;
+      const orbit = 20 + rise * .29;
+      const sx = x + Math.cos(fly) * orbit + rise * .09;
+      const sy = 260 - rise + Math.sin(fly) * 12;
+      drawStormSkull(g, sx, sy, .50 + (1 + Math.sin(fly)) * .39);
+    }
+    g.restore();
+  }
+
+  function dragonEvent(g, { phase, age = 0, progress = 0, reduced = false } = {}) {
+    const passed = Math.max(0, Math.min(1, progress));
+    const motion = reduced ? 0 : Math.max(0, age);
+    const pose = Math.floor(motion * 8) % 4;
+    g.save();
+    if (phase === 'challenge') {
+      const arrival = reduced ? 1 : Math.min(1, passed * 4);
+      pixel(g, 0, 0, 640, 360, '#65233423');
+      largeDragon(g, 475 + 143 * (1 - arrival) ** 2, 139 + Math.round(Math.sin(motion * 5) * 5),
+        1.07, pose, false, -1);
+    } else if (phase === 'failure') {
+      const cross = reduced ? .47 : passed;
+      const x = 756 - cross * 900;
+      g.globalAlpha *= Math.min(1, .6 + passed * 4, (1 - passed) * 9);
+      pixel(g, 0, 0, 640, 360, '#4b163b58');
+      skullTornado(g, x + 24, motion, reduced);
+      largeDragon(g, x, 146 + Math.round(Math.sin(motion * 5) * 12), 1.08, pose, false, -1);
+    } else if (phase === 'success') {
+      const nearFloor = reduced ? 1 : Math.min(1, passed / .44);
+      const impact = nearFloor ** 2;
+      const pinned = nearFloor >= 1;
+      const x = 475 - 128 * nearFloor;
+      const y = 139 + 109 * impact;
+      const angelX = 337;
+      const angelY = -54 + 281 * (1 - (1 - nearFloor) ** 2);
+      g.globalAlpha *= Math.min(1, .72 + 4 * passed, (1 - passed) * 6.5);
+      pixel(g, 0, 0, 640, 360, '#30284133');
+      solidShape(g, '#f2c89240', [[272, 0], [402, 0], [394, 280], [311, 280]]);
+      solidShape(g, '#fff0bd39', [[311, 0], [362, 0], [370, 279], [329, 279]]);
+      largeDragon(g, x, y, 1.07, pose, pinned, -1);
+      paint(g, 'michael', 'michael', angelX, angelY, 1, drawMichael);
+      if (pinned) {
+        const flare = reduced ? 1 : Math.max(.25, 1 - (passed - .44) * 2.1);
+        const length = Math.round(47 * flare);
+        const floor = 280;
+        line(g, angelX + 17, floor - 42, angelX + 17, floor, 2, '#d6f5f48f');
+        g.beginPath();
+        g.ellipse(angelX + 17, floor, length, length * .20, 0, 0, Math.PI * 2);
+        g.strokeStyle = '#fff4bd';
+        g.lineWidth = 2;
+        g.stroke();
+        if (!reduced) {
+          for (let i = 0; i < 9; i++) {
+            const rise = (i * 17 + motion * 72) % 43;
+            const sparkX = Math.round(angelX + 17 + (i - 4.5) * 12 * flare);
+            const sparkY = Math.round(floor - rise);
+            blocks(g, '#ffda9d', [[sparkX, sparkY, 1, 5], [sparkX - 1.5, sparkY + 2, 4, 1]]);
+          }
+        }
+      }
+    }
+    g.restore();
+  }
+
   function flag(g, x, y, progress = 1) {
     const top = -Math.round(68 * Math.max(0, Math.min(1, progress)));
     g.save();
@@ -1033,5 +1454,5 @@ window.TemplarArt = (() => {
     g.restore();
   }
 
-  return { knight, enemy, flag, collectible, shield, bishop, blessing, intervention };
+  return { knight, enemy, wizard, wizardSeal, dragonEvent, flag, collectible, shield, bishop, blessing, intervention };
 })();

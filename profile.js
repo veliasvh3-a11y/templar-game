@@ -8,15 +8,16 @@ const TemplarProfile = (() => {
   const legacyMissionsPerCity = 10;
   const total = TemplarWorld.cities.length * missionsPerCity;
   const legacyTotal = TemplarWorld.cities.length * legacyMissionsPerCity;
+  const { wavesPerMission } = TemplarWorld;
   const routeNumber = mission => routeNumbers[(mission - 1) % missionsPerCity];
   const legacyMissionId = mission => Math.floor((mission - 1) / missionsPerCity) * legacyMissionsPerCity + routeNumber(mission);
-  const owned = Array.from({ length: 10 }, (_, i) => i);
+  const unitCount = 10;
   const number = (value, min, max, fallback = min) =>
     Number.isInteger(value) ? Math.min(max, Math.max(min, value)) : fallback;
 
   const fresh = () => ({
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
-    weapons: owned.map(() => [0]), equipped: owned.map(() => 0),
+    preparedWeapons: {},
     slots: Array(cells).fill(null), checkpoints: {}, records: {}, usedInterventions: {},
     settings: { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false, captions: false }
   });
@@ -49,10 +50,30 @@ const TemplarProfile = (() => {
   const money = (value, fallback = 0) => Number.isSafeInteger(value) && value >= 0 ? value : fallback;
   const supportMaxHealth = 60;
 
+  const freshLoadout = () => ({
+    weapons: Array.from({ length: unitCount }, () => [0]),
+    equipped: Array(unitCount).fill(0)
+  });
+
+  const hasPurchasedWeapons = loadout => loadout.weapons.some(inventory => inventory.length > 1);
+
+  function readLoadout(value) {
+    if (!value || !Array.isArray(value.weapons)) return null;
+    const loadout = freshLoadout();
+    for (let id = 0; id < unitCount; id++) {
+      const inventory = value.weapons[id];
+      if (Array.isArray(inventory)) {
+        loadout.weapons[id] = [...new Set([0, ...inventory.filter(weapon => Number.isInteger(weapon) && weapon >= 1 && weapon <= 3)])];
+      }
+      if (loadout.weapons[id].includes(value.equipped?.[id])) loadout.equipped[id] = value.equipped[id];
+    }
+    return hasPurchasedWeapons(loadout) ? loadout : null;
+  }
+
   function validCheckpoint(value) {
     if (!value || !['travel', 'deploy'].includes(value.phase) ||
         typeof value.attempt !== 'string' || !/^[a-z0-9-]{1,80}$/.test(value.attempt)) return null;
-    const wave = number(value.wave, 1, 7, 0);
+    const wave = number(value.wave, 1, wavesPerMission, 0);
     const hp = number(value.hp, 1, 100, 0);
     if (!wave || !hp) return null;
     const earned = money(value.earned);
@@ -61,11 +82,13 @@ const TemplarProfile = (() => {
       const health = value.supportHealth?.[id];
       if (Number.isInteger(health)) supportHealth[id] = number(health, 0, supportMaxHealth);
     }
+    const loadout = readLoadout(value.loadout);
     return {
       attempt: value.attempt, phase: value.phase, wave, hp, earned,
       coins: Math.min(money(value.coins), earned), supportHealth, runSeed: number(value.runSeed, 1, 1000000, 1),
       runTime: Number.isFinite(value.runTime) ? Math.min(86400, Math.max(0, value.runTime)) : 0,
-      defeated: number(value.defeated, 0, 2000)
+      defeated: number(value.defeated, 0, 2000),
+      ...(loadout ? { loadout } : {})
     };
   }
 
@@ -111,17 +134,6 @@ const TemplarProfile = (() => {
       else {
         while (profile.unlocked < total && legacyMissionId(profile.unlocked) < previousUnlocked) profile.unlocked++;
       }
-      for (const id of owned) {
-        const previous = number(old.weapon, 0, 3);
-        if (!saved) {
-          profile.weapons[id] = [...new Set([0, previous])];
-          profile.equipped[id] = previous;
-          continue;
-        }
-        const list = old.weapons?.[id];
-        if (Array.isArray(list)) profile.weapons[id] = [...new Set([0, ...list.filter(w => Number.isInteger(w) && w >= 1 && w <= 3)])];
-        if (profile.weapons[id].includes(old.equipped?.[id])) profile.equipped[id] = old.equipped[id];
-      }
       profile.slots = repairSlots(profile, old.slots);
       const settings = old.settings;
       if (settings && typeof settings === 'object') {
@@ -131,6 +143,8 @@ const TemplarProfile = (() => {
       }
       for (let mission = 1; mission <= profile.unlocked; mission++) {
         const previousId = compact ? mission : legacyMissionId(mission);
+        const prepared = readLoadout(old.preparedWeapons?.[previousId]);
+        if (prepared) profile.preparedWeapons[mission] = prepared;
         if (old.usedInterventions?.[previousId] === true) profile.usedInterventions[mission] = true;
         const record = readRecord(old.records?.[previousId]);
         if (record) profile.records[mission] = record;
@@ -152,5 +166,8 @@ const TemplarProfile = (() => {
     }
   }
 
-  return { load, persist, repairSlots, supportMaxHealth, saveRecord, total, cells, missionsPerCity, routeNumber, legacyMissionId };
+  return {
+    load, persist, repairSlots, supportMaxHealth, saveRecord, total, cells,
+    missionsPerCity, routeNumber, legacyMissionId, freshLoadout, hasPurchasedWeapons
+  };
 })();

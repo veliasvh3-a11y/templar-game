@@ -11,6 +11,7 @@
   const store = TemplarProfile;
   const profile = store.load();
   const missionsPerCity = store.missionsPerCity;
+  const wavesPerMission = world.wavesPerMission;
   const floor = 280;
   const width = 640;
   const height = 360;
@@ -20,12 +21,16 @@
   const costs = { shield: 15, drone: 25, air: 40, blessing: 99 };
   const supportPrice = 15;
   const supportMax = 7;
-  const waveRecovery = 40;
+  const waveRecovery = 48;
   const blessingDuration = 2.45;
   const blessingHealAt = .82;
   const interventionDuration = 2.4;
   const interventionStrikeAt = 1.15;
   const interventionSpeed = .30;
+  const dragonKeys = ['j', 'k', 'l', 'u', 'i', 'o'];
+  const dragonWindow = 1.5;
+  const dragonImpactAt = .6;
+  const dragonDuration = { success: 2.2, failure: 1.4 };
   const weaponSounds = ['rifle', 'machinegun', 'rocket', 'flame'];
   const muzzle = [23, 29, 27, 27];
   const keys = new Map();
@@ -54,10 +59,10 @@
   const city = () => Math.floor((s.mission - 1) / missionsPerCity);
   const localMission = () => (s.mission - 1) % missionsPerCity + 1;
   const route = () => store.routeNumber(s.mission);
-  const difficulty = () => Math.min(6, 1 + (store.legacyMissionId(s.mission) - 1) * .044 + (s.wave - 1) * .11);
+  const difficulty = () => Math.min(6, 1 + (store.legacyMissionId(s.mission) - 1) * .044 + (s.wave - 1) * .18);
   const down = action => keys.has(action) || padActions.has(action) || [...pointers.values()].includes(action);
-  const fighting = () => active.includes(s.phase) && !s.paused && s.clear === 0;
-  const waveSize = () => 28 + s.wave * 8 + Math.min(20, city() * 2 + route() - 1);
+  const fighting = () => active.includes(s.phase) && !s.paused && !s.dragon && s.clear === 0;
+  const waveSize = () => 30 + s.wave * 9 + Math.min(20, city() * 2 + route() - 1);
   const cash = () => {
     profileRevision++;
     balanceWarning = store.persist(profile) ? '' : 'El navegador no pudo guardar los cambios.';
@@ -85,11 +90,14 @@
       spawn: 0, fired: 0, encounter: 0, goblinCount: 0, invulnerable: 0, grounded: true,
       player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [], mines: [],
       projectiles: [], hostile: [], hazards: [], drops: [], allies: [], banner: 0,
-      blessing: null, intervention: null, interventionUsed: profile.usedInterventions[mission] === true, fireTick: {},
+      blessing: null, dragon: null, dragonSeen: false, supportSilencedUntil: 0, intervention: null, interventionUsed: profile.usedInterventions[mission] === true, fireTick: {},
       notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {},
-      attempt: '', runTime: 0, defeated: 0, medal: null
+      attempt: '', runTime: 0, defeated: 0, medal: null,
+      loadout: profile.preparedWeapons[mission] || store.freshLoadout()
     });
+    weaponSelect = s.loadout.equipped[unitSelect];
     audio.setPaused(false);
+    showDragonPrompt();
     audio.setAmbience(false);
     ui();
   }
@@ -102,7 +110,8 @@
     completeBlessing();
     const { attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated } = s;
     profile.checkpoints[s.mission] = {
-      attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated, supportHealth: { ...s.supportHealth }
+      attempt, phase, wave, hp, coins, earned, runSeed, runTime, defeated, supportHealth: { ...s.supportHealth },
+      ...(store.hasPurchasedWeapons(s.loadout) ? { loadout: clone(s.loadout) } : {})
     };
     cash();
     if (announce && !balanceWarning) audio.play('checkpoint');
@@ -113,7 +122,10 @@
     if (s.paused || !checkpoint || !['shop', 'defeat'].includes(s.phase)) return;
     reset(s.mission);
     const { phase, ...data } = checkpoint;
-    Object.assign(s, data, { supportHealth: { ...data.supportHealth } });
+    Object.assign(s, data, {
+      supportHealth: { ...data.supportHealth },
+      loadout: data.loadout ? clone(data.loadout) : store.freshLoadout()
+    });
     startRoad();
     if (phase === 'deploy') {
       s.world = travelEnd;
@@ -135,6 +147,7 @@
     paintDirty = true;
     clearInputs();
     audio.setPaused(value);
+    showDragonPrompt();
     ui();
     if (document.hasFocus()) {
       if (value) $('resume').focus({ preventScroll: true });
@@ -153,6 +166,8 @@
     s.hostile.length = 0;
     s.hazards.length = 0;
     s.intervention = null;
+    s.dragon = null;
+    s.supportSilencedUntil = 0;
     s.fireTick = {};
     s.drops.length = 0;
     s.noticeTime = 0;
@@ -204,8 +219,9 @@
 
   function startWave() {
     s.phase = 'combat';
+    s.dragonSeen = false;
     s.noticeTime = 0;
-    s.left = waveSize() + Number(s.wave === 7 && bossMission());
+    s.left = waveSize() + Number(s.wave === wavesPerMission && bossMission());
     s.waveTime = 0;
     s.spawn = .9;
     s.encounter = 0;
@@ -410,10 +426,15 @@
       return;
     }
     if (!s.left) return;
+    if (s.wave === 3 && s.encounter >= 11 && !s.dragonSeen && !s.intervention) {
+      startDragon();
+      return;
+    }
     const i = s.encounter++;
     let kind = ['merc', 'goblin', 'merc', 'pig', 'merc', 'demon', 'merc', 'pig', 'merc', 'goblin', 'merc', 'demon'][i % 12];
     if (s.wave >= 4 && i % 13 === 9) kind = 'titan';
-    if (s.left === 1 && s.wave === 7 && bossMission()) kind = 'boss';
+    if (s.wave >= 2 && i % 19 === 8) kind = 'wizard';
+    if (s.left === 1 && s.wave === wavesPerMission && bossMission()) kind = 'boss';
     const variant = kind === 'merc' ? Math.floor(i / 2) + city() : i + city();
     const context = { city: city(), mission: route(), wave: s.wave, horde: true };
     const enemy = createEnemy(kind, width + 18, difficulty(), variant, context);
@@ -423,7 +444,7 @@
     }
     s.enemies.push(enemy);
     s.left--;
-    s.spawn = Math.max(.56, 1.07 - s.wave * .042 - city() * .018);
+    s.spawn = Math.max(.49, 1.075 - s.wave * .057 - city() * .018);
   }
 
   function muzzleOffset(weaponIndex, distance) {
@@ -461,7 +482,7 @@
 
   function armSquad(dt) {
     const p = s.player;
-    const current = profile.equipped[0];
+    const current = s.loadout.equipped[0];
     const weapon = combat.weapons[current];
     s.fired -= dt;
     if (fireWithInput(p) && s.fired <= 0) {
@@ -472,10 +493,10 @@
     }
     for (const ally of s.allies) {
       const mobile = ally.id < 3;
-      if (!mobile && s.supportHealth[ally.id] <= 0) continue;
+      if (!mobile && (s.supportHealth[ally.id] <= 0 || s.clock < s.supportSilencedUntil)) continue;
       ally.ready -= dt;
       if (ally.ready > 0 || (mobile && !fireWithInput(ally))) continue;
-      const equipped = profile.equipped[ally.id];
+      const equipped = s.loadout.equipped[ally.id];
       const target = shotTarget(ally, equipped, mobile ? p.dir : 0);
       if (!target && !mobile) continue;
       ally.dir = mobile ? p.dir : target.x >= ally.x ? 1 : -1;
@@ -563,6 +584,84 @@
     s.drops = s.drops.filter(drop => drop.age < 12 && drop.x > -24 && drop.x < 690);
   }
 
+  function castCurse() {
+    const targets = s.allies.filter(ally => ally.id >= 3 && s.supportHealth[ally.id] > 0);
+    if (!targets.length) return;
+    s.supportSilencedUntil = s.clock + 3;
+    for (const ally of targets) damageSupport(ally, Math.round(store.supportMaxHealth * .10));
+    say('Maldición · Apoyos inmovilizados');
+    audio.play('wizard-cast');
+  }
+
+  function startDragon() {
+    const pool = dragonKeys.slice();
+    const combo = Array.from({ length: 3 }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    s.dragonSeen = true;
+    s.dragon = { phase: 'challenge', age: 0, combo, index: 0 };
+    clearInputs();
+    $('dragonKeys').replaceChildren(...dragonKeys.filter(key => combo.includes(key)).map(key => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.dragonKey = key;
+      button.textContent = key.toUpperCase();
+      button.onclick = () => pressDragonKey(key);
+      return button;
+    }));
+    audio.play('dragon-challenge');
+    showDragonPrompt();
+    ui();
+  }
+
+  function showDragonPrompt() {
+    const challenge = s.dragon?.phase === 'challenge' && !s.paused;
+    $('dragonPrompt').hidden = !challenge;
+    if (!challenge) return;
+    const { age, combo, index } = s.dragon;
+    $('dragonClock').value = Math.max(0, dragonWindow - age);
+    const sequence = combo.slice(index).join(' ').toUpperCase();
+    if ($('dragonSequence').textContent !== sequence) $('dragonSequence').textContent = sequence;
+  }
+
+  function resolveDragon(phase) {
+    Object.assign(s.dragon, { phase, age: 0, impacted: false });
+    if (phase === 'success') s.defeated++;
+    audio.play('dragon-' + phase);
+    showDragonPrompt();
+    ui();
+  }
+
+  function pressDragonKey(key) {
+    const dragon = s.dragon;
+    if (s.paused || dragon?.phase !== 'challenge') return;
+    if (key !== dragon.combo[dragon.index]) {
+      resolveDragon('failure');
+    } else if (++dragon.index === dragon.combo.length) {
+      resolveDragon('success');
+    } else {
+      showDragonPrompt();
+    }
+  }
+
+  function stepDragon(dt) {
+    const dragon = s.dragon;
+    dragon.age += dt;
+    s.runTime += dt;
+    if (dragon.phase === 'challenge') {
+      if (dragon.age >= dragonWindow) resolveDragon('failure');
+      else showDragonPrompt();
+      return;
+    }
+    if (dragon.phase === 'failure' && !dragon.impacted && dragon.age >= dragonImpactAt) {
+      dragon.impacted = true;
+      s.hp = Math.ceil(s.hp / 2);
+    }
+    if (dragon.age >= dragonDuration[dragon.phase]) {
+      s.dragon = null;
+      say(dragon.phase === 'success' ? 'San Miguel ha abatido al dragón' : 'El dragón te ha arrebatado media vitalidad');
+      ui();
+    }
+  }
+
   function tick(dt, realDt) {
     s.clock += dt;
     if (s.blessing) {
@@ -583,6 +682,7 @@
     if (!s.clear) {
       if (s.phase === 'combat') s.waveTime += dt;
       spawnEnemy(dt);
+      if (s.dragon) return;
       armSquad(dt);
       combat.move(s.projectiles, dt);
       combat.moveHostile(s.hostile, dt);
@@ -591,7 +691,7 @@
         const attackBefore = e.attackPhase;
         const hazardCount = s.hazards.length;
         combat.updateEnemy(e, dt, { clock: s.clock, wave: s.wave, travel: s.phase === 'travel',
-          player: s.player, hostile: s.hostile, hazards: s.hazards, advance: offset / dt });
+          player: s.player, hostile: s.hostile, hazards: s.hazards, castCurse, advance: offset / dt });
         if (e.attackPhase === 'warning' && attackBefore !== 'warning' && (e.kind === 'boss' || e.tactic || e.flameAim)) audio.play('warning');
         if (s.hazards.length > hazardCount) {
           const kind = s.hazards[hazardCount].kind;
@@ -627,7 +727,7 @@
       }
       s.clear += dt;
       if (s.clear >= 3) {
-        if (s.wave === 7) finish();
+        if (s.wave === wavesPerMission) finish();
         else {
           s.wave++;
           s.hp = Math.min(100, s.hp + waveRecovery);
@@ -663,7 +763,7 @@
     const quota = Math.round((alive.length + s.left) * .70);
     const targets = ordinary.slice(0, quota);
     let remaining = quota - targets.length;
-    const reserveBoss = Number(s.left > 0 && s.wave === 7 && bossMission());
+    const reserveBoss = Number(s.left > 0 && s.wave === wavesPerMission && bossMission());
     const reserveRemoved = Math.min(remaining, s.left - reserveBoss);
     remaining -= reserveRemoved;
     if (remaining > 0) targets.push(...alive.filter(enemy => enemy.kind === 'boss').slice(0, remaining));
@@ -749,7 +849,7 @@
         selectedCell = s.slots.indexOf(unitSelect);
       }
     } else unitSelect = profile.mobile;
-    weaponSelect = profile.equipped[unitSelect];
+    weaponSelect = s.loadout.equipped[unitSelect];
     if (fieldBuy) saveCheckpoint(false);
     else cash();
     ui();
@@ -758,14 +858,15 @@
   function equip() {
     if (s.phase !== 'shop' || s.paused) return;
     const spec = combat.weapons[weaponSelect];
-    const inventory = profile.weapons[unitSelect];
+    const inventory = s.loadout.weapons[unitSelect];
     if (!spec || !inventory) return;
     if (!inventory.includes(weaponSelect)) {
       if (profile.bank < spec.price) return;
       profile.bank -= spec.price;
       inventory.push(weaponSelect);
     }
-    profile.equipped[unitSelect] = weaponSelect;
+    s.loadout.equipped[unitSelect] = weaponSelect;
+    profile.preparedWeapons[s.mission] = s.loadout;
     cash();
     ui();
   }
@@ -786,10 +887,11 @@
   function deploy() {
     if (s.paused) return;
     if (s.phase === 'shop') {
-      discardCheckpoint();
+      delete profile.preparedWeapons[s.mission];
       s.attempt = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
       s.runSeed = seed || 1 + Math.floor(Math.random() * 1000000);
       startRoad();
+      saveCheckpoint(false);
     } else if (s.phase === 'deploy') startWave();
     else if (s.phase === 'victory' && s.mission === store.total) reset(s.mission);
     else if (s.phase === 'victory') reset(Math.min(s.mission + 1, profile.unlocked));
@@ -819,7 +921,7 @@
   }
 
   function orderText() {
-    const wave = s.wave + ' de 7';
+    const wave = s.wave + ' de ' + wavesPerMission;
     switch (s.phase) {
       case 'travel': return travelEnd - s.world <= approachDistance
         ? 'Puesto ' + wave + ' a la vista. Avanza hasta la señal.'
@@ -836,10 +938,10 @@
     const status = s.noticeTime > 0 && (active.includes(s.phase) || s.phase === 'deploy') ? s.notice : orderText();
     const powerState = Object.keys(costs).map(canUsePower);
     const interventionReady = canIntervene();
-    const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de 7. ' + s.coins + ' monedas.';
+    const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de ' + wavesPerMission + '. ' + s.coins + ' monedas.';
     const signature = JSON.stringify([
       status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
-      powerState, interventionReady, s.interventionUsed, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.battleMusicEnabled, audio.musicVolume, balanceWarning, padName
+      powerState, s.dragon?.phase, interventionReady, s.interventionUsed, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.battleMusicEnabled, audio.musicVolume, balanceWarning, padName
     ]);
     if (signature === lastView) return;
     lastView = signature;
@@ -934,11 +1036,14 @@
         ...Array.from({ length: profile.support }, (_, i) => i + 3)];
       options($('unit'), units.map(id => [id, unitName(id)]), unitSelect);
       options($('weapon'), combat.weapons.map((spec, i) => [i, spec.name +
-        (profile.equipped[unitSelect] === i ? ' · Equipada' : profile.weapons[unitSelect].includes(i) ? ' · Comprada' : ' · ' + spec.price)]), weaponSelect);
+        (s.loadout.equipped[unitSelect] === i ? ' · Equipada' : s.loadout.weapons[unitSelect].includes(i) ? ' · Comprada' : ' · ' + spec.price)]), weaponSelect);
       $('weaponDetails').textContent = combat.weapons[weaponSelect].description || '';
-      const owns = profile.weapons[unitSelect].includes(weaponSelect);
+      $('armoryScope').textContent = checkpoint
+        ? 'Las compras preparan un intento nuevo. Al retomar, conservas las armas guardadas con la misión.'
+        : 'Cada intento incluye el fusil. Compra aquí las armas que quieras usar en esta misión.';
+      const owns = s.loadout.weapons[unitSelect].includes(weaponSelect);
       $('equip').textContent = owns ? 'Equipar' : 'Comprar y equipar';
-      $('equip').disabled = s.paused || profile.equipped[unitSelect] === weaponSelect || (!owns && profile.bank < combat.weapons[weaponSelect].price);
+      $('equip').disabled = s.paused || s.loadout.equipped[unitSelect] === weaponSelect || (!owns && profile.bank < combat.weapons[weaponSelect].price);
     }
 
     if (inDeploy) {
@@ -1035,7 +1140,7 @@
       const { x, y } = cellPos(i);
       if (s.supportHealth[id] > 0) {
         shadow(x, y, 11);
-        art.knight(g, x, y, { clock: s.clock, weapon: profile.equipped[id], variant: id });
+        art.knight(g, x, y, { clock: s.clock, weapon: s.loadout.equipped[id], variant: id });
         supportBar(x, y, id);
       }
       label('A' + (id - 2) + (s.supportHealth[id] === 0 ? ' ×' : ''), x, y + 13, 9, '#facc8e', 'center');
@@ -1062,7 +1167,7 @@
   }
 
   function stageHud() {
-    const wave = s.wave + '/7';
+    const wave = s.wave + '/' + wavesPerMission;
     rect(230, 10, 180, 34, '#14131adc');
     if (s.phase === 'travel') {
       label('RECORRIDO ' + wave, 320, 22, 12, '#ffe8d0', 'center');
@@ -1118,10 +1223,16 @@
       if (!profile.settings.reduced && ally.hitUntil > s.clock) g.globalAlpha = .68;
       art.knight(g, ally.x, ally.y, {
         dir: ally.dir || p.dir, clock: s.clock + ally.id * .11, moving: ally.id < 3 && walking,
-        airborne: ally.id < 3 && !ally.grounded, weapon: profile.equipped[ally.id], variant: ally.id, firing: ally.firingUntil > s.clock
+        airborne: ally.id < 3 && !ally.grounded, weapon: s.loadout.equipped[ally.id], variant: ally.id, firing: ally.firingUntil > s.clock
       });
       g.restore();
-      if (ally.id >= 3) supportBar(ally.x, ally.y, ally.id);
+      if (ally.id >= 3) {
+        supportBar(ally.x, ally.y, ally.id);
+        if (s.clock < s.supportSilencedUntil) {
+          art.wizardSeal(g, ally.x, ally.y, s.clock, profile.settings.reduced);
+          label('SELLADO', ally.x, ally.y - 44, 7, '#ecb4ff', 'center');
+        }
+      }
     }
     for (const e of s.enemies) combat.drawIntent(g, e);
     for (const e of s.enemies) {
@@ -1138,7 +1249,7 @@
       }
     }
     if (profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
-      art.knight(g, p.x, p.y, { dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: profile.equipped[0], firing: p.firingUntil > s.clock });
+      art.knight(g, p.x, p.y, { dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: s.loadout.equipped[0], firing: p.firingUntil > s.clock });
     }
     if (s.blessing) {
       const left = p.x > 86;
@@ -1166,7 +1277,12 @@
     combat.draw(g, s.projectiles, s.clock, profile.settings.reduced);
     combat.drawHostile(g, s.hostile);
     for (const f of particles) rect(f.x, f.y, 2, 2, f.color);
-    if (s.intervention) {
+    if (s.dragon) {
+      const { phase, age } = s.dragon;
+      const duration = phase === 'challenge' ? dragonWindow : dragonDuration[phase];
+      art.dragonEvent(g, { phase, age, progress: Math.min(1, age / duration), reduced: profile.settings.reduced });
+    }
+    if (s.intervention && !s.dragon) {
       const { age, struck, targets } = s.intervention;
       art.intervention(g, age, age / interventionDuration, struck, profile.settings.reduced, targets);
     }
@@ -1238,7 +1354,7 @@
   };
   $('unit').onchange = () => {
     unitSelect = Number($('unit').value);
-    weaponSelect = profile.equipped[unitSelect];
+    weaponSelect = s.loadout.equipped[unitSelect];
     ui();
   };
   $('weapon').onchange = () => { weaponSelect = Number($('weapon').value); ui(); };
@@ -1246,7 +1362,7 @@
 
   for (const control of document.querySelectorAll('[data-k]')) {
     control.addEventListener('pointerdown', event => {
-      if (!active.includes(s.phase) || s.paused) return;
+      if (!active.includes(s.phase) || s.paused || s.dragon) return;
       pointers.set(event.pointerId, control.dataset.k);
       if (control.dataset.k === 'fire') triggerFire();
       try { control.setPointerCapture(event.pointerId); } catch {}
@@ -1260,6 +1376,14 @@
   const gameKey = key => key.length === 1 ? key.toLowerCase() : key;
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.repeat) setPause(!s.paused);
+    if (s.dragon) {
+      const key = gameKey(event.key);
+      if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && /^[a-z]$/.test(key)) {
+        event.preventDefault();
+        pressDragonKey(key);
+      }
+      return;
+    }
     const ability = { 1: 'shield', 2: 'drone', 3: 'air', 4: 'blessing' }[event.key];
     if (ability && fighting() && !event.repeat) power(ability);
     if (event.key === '5' && !event.repeat) invokeIntervention();
@@ -1335,7 +1459,7 @@
       else deploy();
       return;
     }
-    if (!active.includes(s.phase) || s.paused) return;
+    if (!active.includes(s.phase) || s.paused || s.dragon) return;
     if (pad.axes[0] < -.35 || padButtons[14]) padActions.add('left');
     if (pad.axes[0] > .35 || padButtons[15]) padActions.add('right');
     if (padButtons[0]) padActions.add('jump');
@@ -1350,6 +1474,10 @@
 
   function advance(realDt) {
     if (s.paused) return;
+    if (s.dragon) {
+      stepDragon(realDt);
+      return;
+    }
     const effect = s.intervention;
     let dt = realDt;
     if (effect) {
@@ -1381,7 +1509,7 @@
       }
     };
   }
-  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'intervention', 'intervention-strike', 'selfburst', 'firebomb', 'demon-flame', 'mine-warning', 'mine']);
+  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'intervention', 'intervention-strike', 'wizard-cast', 'dragon-challenge', 'dragon-failure', 'dragon-success', 'selfburst', 'firebomb', 'demon-flame', 'mine-warning', 'mine']);
   audio.onCue?.(({ event, label }) => {
     if (!profile.settings.captions || !captionEvents.has(event) || !label) return;
     $('soundCaption').textContent = label;

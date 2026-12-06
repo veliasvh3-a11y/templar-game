@@ -8,10 +8,11 @@ const cell = (page, index) => page.locator('[data-cell="' + index + '"]');
 
 async function openGame(page, { bank = 0, coins = 0, support = 0, supportHealth = {}, weapons, equipped, unlocked = 1 } = {}) {
   const saved = {
-    bank, support, weapons, equipped, unlocked,
+    bank, support, unlocked,
     checkpoints: {
       1: { attempt: 'qa-horda-uno', phase: 'deploy', wave: 1, hp: 100, coins,
-        earned: coins, supportHealth, runSeed: 98, runTime: 45, defeated: 0 },
+        earned: coins, supportHealth, runSeed: 98, runTime: 45, defeated: 0,
+        loadout: weapons ? {weapons, equipped} : undefined },
     },
   };
   await page.addInitScript(saved => {
@@ -76,7 +77,8 @@ test('reponer una baja conserva su arma, permite recolocarla y funciona con siet
   await replacement.tap();
 
   expect(await state(page)).toMatchObject({ coins: 9, earned: 24, supportHealth: {3: 0, 4: 60, 5: 31} });
-  expect(await profile(page)).toMatchObject({ bank: 5, support: 7, equipped });
+  expect(await profile(page)).toMatchObject({ bank: 5, support: 7 });
+  expect((await state(page)).loadout.equipped).toEqual(equipped);
   await expect(cell(page, fallenCell)).not.toHaveClass(/knockout/);
   await expect(replacement).toBeDisabled();
   await expect(page.locator('#status')).toHaveText('Apoyo 2 repuesto · −15 monedas');
@@ -91,7 +93,7 @@ test('reponer una baja conserva su arma, permite recolocarla y funciona con siet
   await tap(page, 'continueCheckpoint');
   const restored = await state(page);
   expect(restored.slots[emptyCell]).toBe(4);
-  expect(restored).toMatchObject({coins: 9, supportHealth: {3: 0, 4: 60, 5: 31}});
+  expect(restored).toMatchObject({coins: 9, supportHealth: {3: 0, 4: 60, 5: 31}, loadout: {equipped}});
   await tap(page, 'start');
   const deployed = (await state(page)).allies.map(unit => unit.id);
   expect(deployed).toContain(4);

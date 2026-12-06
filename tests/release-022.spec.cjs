@@ -208,9 +208,9 @@ test('las armas compradas y equipadas en tienda producen disparos y cadencias di
     const id = Number(await choice.getAttribute('value'));
     await page.locator('#weapon').selectOption(String(id));
     if (await page.locator('#equip').isEnabled()) await tap(page, 'equip');
-    expect((await profile(page)).equipped[0]).toBe(id);
+    expect((await state(page)).loadout.equipped[0]).toBe(id);
     await page.reload();
-    expect((await profile(page)).equipped[0]).toBe(id);
+    expect((await state(page)).loadout.equipped[0]).toBe(id);
     await tap(page, 'start');
     await page.keyboard.down('f');
     await advance(page, .26);

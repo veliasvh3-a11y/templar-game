@@ -240,7 +240,7 @@ test('escudo, dron y bombardeo cobran una vez y tienen efectos distintos', async
   expect(aerial.enemies[0].h).toBe(originalBossHealth - 14);
 });
 
-test('victoria de la séptima horda transfiere monedas y abre la ciudad siguiente', async ({page}, testInfo) => {
+test('victoria de la quinta horda transfiere monedas y abre la ciudad siguiente', async ({page}, testInfo) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('templar02')) {
       localStorage.setItem('templar02', JSON.stringify({bank: 100, mobile: 0, support: 0, mission: 10}));
@@ -250,7 +250,7 @@ test('victoria de la séptima horda transfiere monedas y abre la ciudad siguient
   await expect(page.locator('#city option').nth(1)).toHaveJSProperty('disabled', true);
   expect((await readState(page)).mission).toBe(3);
   await reachDefense(page);
-  await page.evaluate(() => { window.templarQA.stateView().wave = 7; });
+  await page.evaluate(() => { window.templarQA.stateView().wave = 5; });
   await tap(page, 'start');
   await page.evaluate(() => {
     const s = window.templarQA.stateView();
@@ -282,7 +282,7 @@ test('victoria de la séptima horda transfiere monedas y abre la ciudad siguient
   expect((await readProfile(page))).toMatchObject({bank: 136, unlocked: 4});
 });
 
-test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas', async ({page}, testInfo) => {
+test('Nueva York 1 se puede ganar con entradas del navegador en sus cinco hordas', async ({page}, testInfo) => {
   test.setTimeout(360000);
   const time = new Date('2026-01-01T00:00:00Z');
   await page.clock.install({time});
@@ -340,6 +340,8 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
       canShield: s.coins >= 15 && !s.powerCooldown && !s.shield,
       canBless: s.coins >= 99 && !s.powerCooldown && !s.blessing,
       canAir: s.coins >= 40 && !s.powerCooldown && targets.length > 1,
+      dragonPhase: s.dragon?.phase, dragonCombo: s.dragon?.combo.slice(s.dragon.index),
+      canIntervene: !s.interventionUsed && !s.dragon && targets.length > 2 && s.left > 15,
     };
   }, seconds);
   const jump = async () => {
@@ -354,7 +356,7 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
   await tap(page, 'start');
   const results = [];
   let supports = 1;
-  for (let wave = 1; wave <= 7; wave++) {
+  for (let wave = 1; wave <= 5; wave++) {
     await expectPhase(page, 'travel');
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('f');
@@ -373,6 +375,10 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
       supports++;
     }
     expect((await readState(page)).slots.filter(Boolean)).toHaveLength(supports);
+    const replacement = page.locator('#replaceSupport');
+    if (travel.coins >= 30 && await replacement.isVisible() && await replacement.isEnabled()) {
+      await replacement.tap();
+    }
     await tap(page, 'start');
     await page.keyboard.down('f');
     let defense = await step(0);
@@ -384,6 +390,21 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
       if (directionKey) await page.keyboard.down(directionKey);
     }
     for (let i = 0; i < 650 && defense.phase === 'combat'; i++) {
+      if (defense.dragonPhase) {
+        await moveWith(null);
+        if (defense.dragonPhase === 'challenge') {
+          for (const key of defense.dragonCombo) await page.keyboard.press(key);
+        }
+        defense = await step(.35);
+        if (!defense.dragonPhase) {
+          await page.keyboard.up('f');
+          await page.keyboard.down('f');
+        }
+        continue;
+      }
+      if (defense.canIntervene && (wave === 5 || defense.hp < 28) && await page.locator('#intervention').isEnabled()) {
+        await tap(page, 'intervention');
+      }
       if (defense.clearing) await moveWith('ArrowRight');
       else {
         const { x, dangers, direction } = defense;
@@ -417,7 +438,7 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
       wave, healthBefore: travel.hp, healthAfter: defense.hp, coins: defense.coins,
       defeated: defense.defeated, supportHp: defense.supportHp, payout: defense.payout, phase: defense.phase,
     });
-    expect(defense.phase, JSON.stringify(results)).toBe(wave === 7 ? 'victory' : 'travel');
+    expect(defense.phase, JSON.stringify(results)).toBe(wave === 5 ? 'victory' : 'travel');
     expect(defense.hp).toBeGreaterThan(0);
   }
   const last = await readState(page);
@@ -426,7 +447,7 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
   expect(await readProfile(page)).toMatchObject({unlocked: 2, bank: last.payout, mobile: 1, support: supports});
   await step(2);
   await saveScreenshot(page, testInfo, '06-victoria-mision-completa');
-  await testInfo.attach('siete-hordas', {body: JSON.stringify(results, null, 2), contentType: 'application/json'});
+  await testInfo.attach('cinco-hordas', {body: JSON.stringify(results, null, 2), contentType: 'application/json'});
   console.log(testInfo.project.name, JSON.stringify(results));
   expect(errors).toEqual([]);
 });

@@ -140,3 +140,28 @@ footer { margin-top: 8px; }
 .deployment-actions { display: flex; gap: 7px; align-items: center; }
 #deployFunds, #weaponDetails { color: var(--dim); }
 .grid button.knockout { border-style: dashed; color: #e4a39b; }
+
+.dragon-prompt {
+  position: absolute;
+  z-index: 1;
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: min(320px, 85%);
+  padding: clamp(5px, 1.2vw, 11px);
+  border: 1px solid #e6a483;
+  background: #261b22f5;
+  box-shadow: 0 4px 18px #10090e99;
+}
+.dragon-prompt h2 { font: 700 1rem Georgia, serif; color: #ffe4bc; }
+.dragon-prompt p { font-size: .79rem; }
+#dragonSequence { color: #ffcb8f; font: bold 1.25rem monospace; letter-spacing: .24em; }
+#dragonClock { width: min(210px, 100%); height: 7px; accent-color: #ef9c72; }
+#dragonKeys { display: flex; gap: 8px; }
+#dragonKeys button { min-width: 46px; min-height: 44px; touch-action: manipulation; }
+@media (max-width: 560px) {
+  .dragon-prompt { gap: 2px; bottom: 2%; }
+}
