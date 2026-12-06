@@ -10,6 +10,7 @@
   const audio = TemplarAudio;
   const store = TemplarProfile;
   const profile = store.load();
+  const missionsPerCity = store.missionsPerCity;
   const floor = 280;
   const width = 640;
   const height = 360;
@@ -49,12 +50,14 @@
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const clone = object => JSON.parse(JSON.stringify(object));
-  const city = () => Math.floor((s.mission - 1) / 10);
-  const localMission = () => (s.mission - 1) % 10 + 1;
-  const difficulty = () => Math.min(6, 1 + (s.mission - 1) * .044 + (s.wave - 1) * .11);
+  const firstInCity = index => index * missionsPerCity + 1;
+  const city = () => Math.floor((s.mission - 1) / missionsPerCity);
+  const localMission = () => (s.mission - 1) % missionsPerCity + 1;
+  const route = () => store.routeNumber(s.mission);
+  const difficulty = () => Math.min(6, 1 + (store.legacyMissionId(s.mission) - 1) * .044 + (s.wave - 1) * .11);
   const down = action => keys.has(action) || padActions.has(action) || [...pointers.values()].includes(action);
   const fighting = () => active.includes(s.phase) && !s.paused && s.clear === 0;
-  const waveSize = () => 28 + s.wave * 8 + Math.min(20, city() * 2 + localMission() - 1);
+  const waveSize = () => 28 + s.wave * 8 + Math.min(20, city() * 2 + route() - 1);
   const cash = () => {
     profileRevision++;
     balanceWarning = store.persist(profile) ? '' : 'El navegador no pudo guardar los cambios.';
@@ -164,8 +167,8 @@
     s.spawn = 2.8;
     s.encounter = 0;
     s.goblinCount = 0;
-    s.obstacles = world.obstacles(city(), localMission(), s.wave, s.runSeed);
-    s.mines = world.mines(s.obstacles, city(), localMission(), s.wave, s.runSeed);
+    s.obstacles = world.obstacles(city(), route(), s.wave, s.runSeed);
+    s.mines = world.mines(s.obstacles, city(), route(), s.wave, s.runSeed);
     s.player = { x: 100, y: floor, v: 0, dir: 1 };
     s.grounded = true;
     s.allies = Array.from({ length: profile.mobile }, (_, i) => ({
@@ -197,10 +200,11 @@
     saveCheckpoint();
   }
 
-  const bossMission = () => localMission() % 5 === 0;
+  const bossMission = () => localMission() === missionsPerCity;
 
   function startWave() {
     s.phase = 'combat';
+    s.noticeTime = 0;
     s.left = waveSize() + Number(s.wave === 7 && bossMission());
     s.waveTime = 0;
     s.spawn = .9;
@@ -411,7 +415,7 @@
     if (s.wave >= 4 && i % 13 === 9) kind = 'titan';
     if (s.left === 1 && s.wave === 7 && bossMission()) kind = 'boss';
     const variant = kind === 'merc' ? Math.floor(i / 2) + city() : i + city();
-    const context = { city: city(), mission: localMission(), wave: s.wave, horde: true };
+    const context = { city: city(), mission: route(), wave: s.wave, horde: true };
     const enemy = createEnemy(kind, width + 18, difficulty(), variant, context);
     if (kind === 'boss') {
       say(enemy.title || 'Jefe de zona en el campo');
@@ -719,10 +723,14 @@
     if (s.phase !== 'deploy' || s.paused || profile.bank + s.coins < supportPrice) return;
     const cell = fallenCell();
     if (cell < 0) return;
-    spendRecruitment(supportPrice, true);
-    s.supportHealth[s.slots[cell]] = store.supportMaxHealth;
+    const fromMission = Math.min(s.coins, supportPrice);
+    s.coins -= fromMission;
+    profile.bank -= supportPrice - fromMission;
+    const id = s.slots[cell];
+    s.supportHealth[id] = store.supportMaxHealth;
     selectedCell = cell;
     saveCheckpoint(false);
+    say(unitName(id) + ' repuesto · −' + supportPrice + ' monedas');
     ui();
   }
 
@@ -825,7 +833,7 @@
   }
 
   function ui() {
-    const status = active.includes(s.phase) && s.noticeTime > 0 ? s.notice : orderText();
+    const status = s.noticeTime > 0 && (active.includes(s.phase) || s.phase === 'deploy') ? s.notice : orderText();
     const powerState = Object.keys(costs).map(canUsePower);
     const interventionReady = canIntervene();
     const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de 7. ' + s.coins + ' monedas.';
@@ -851,13 +859,13 @@
     $('record').hidden = !record;
     $('record').textContent = record ? 'Récord · ' + record.medal + ' · ' + record.health + '% de salud · ' +
       formatTime(record.time) + ' · ' + record.coins + ' monedas' : '';
-    $('sector').textContent = world.cities[city()].name + ' · MISIÓN ' + String(localMission()).padStart(2, '0') + '/10';
+    $('sector').textContent = world.cities[city()].name + ' · MISIÓN ' + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
     $('status').textContent = status || '';
     $('error').textContent = balanceWarning;
     $('shop').hidden = !inShop;
     $('briefing').hidden = !inShop;
     if (inShop) {
-      const brief = world.briefing(city(), localMission());
+      const brief = world.briefing(city(), route());
       for (const [id, field] of [['Title', 'title'], ['District', 'district'], ['Landmark', 'landmark'], ['Objective', 'objective'], ['Route', 'route'], ['Approach', 'approach']]) {
         $('briefing' + id).textContent = brief[field] || '';
       }
@@ -906,15 +914,18 @@
     $('interventionStatus').textContent = s.interventionUsed ? 'Usada' : 'Gratis';
 
     if (inShop) {
-      options($('city'), world.cities.map((entry, i) => [i, entry.name + (i * 10 + 1 > profile.unlocked ? ' · Bloqueada' : ''), i * 10 + 1 > profile.unlocked]), city());
-      options($('mission'), Array.from({ length: 10 }, (_, i) => {
-        const id = city() * 10 + i + 1;
+      options($('city'), world.cities.map((entry, i) => {
+        const locked = firstInCity(i) > profile.unlocked;
+        return [i, entry.name + (locked ? ' · Bloqueada' : ''), locked];
+      }), city());
+      options($('mission'), Array.from({ length: missionsPerCity }, (_, i) => {
+        const id = firstInCity(city()) + i;
         const done = id < profile.unlocked || profile.complete;
         const locked = id > profile.unlocked;
-        const title = 'Misión ' + (i + 1) + ((i + 1) % 5 === 0 ? ' · Jefe' : '');
+        const title = 'Misión ' + (i + 1) + (i + 1 === missionsPerCity ? ' · Jefe' : '');
         return [id, title + (done ? ' · Completada' : locked ? ' · Bloqueada' : ''), locked];
       }), s.mission);
-      $('progress').textContent = (profile.complete ? 100 : profile.unlocked - 1) + '/100 misiones completadas';
+      $('progress').textContent = (profile.complete ? store.total : profile.unlocked - 1) + '/' + store.total + ' misiones completadas';
       $('bank').textContent = profile.bank + ' monedas';
       $('recruit').disabled = profile.mobile === 2 || profile.bank < 30 || s.paused;
       $('support').disabled = profile.support === supportMax || profile.bank < supportPrice || s.paused;
@@ -1077,7 +1088,7 @@
     g.imageSmoothingEnabled = false;
     const defense = ['deploy', 'combat', 'victory'].includes(s.phase);
     world.background(g, {
-      city: city(), mission: localMission(), wave: s.wave,
+      city: city(), mission: route(), wave: s.wave,
       scroll: s.phase === 'travel' ? s.world : 0, clock: s.clock, defense,
       reduced: profile.settings.reduced
     });
@@ -1180,7 +1191,7 @@
       label('MISIÓN CUMPLIDA', 320, 98, 23, '#f6d5aa', 'center');
       label('+' + s.payout + ' MONEDAS AL TESORO', 320, 119, 11, '#f7c476', 'center');
       art.flag(g, 307, 271, s.banner);
-      if (s.mission % 10 === 0) label(s.mission === 100 ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
+      if (bossMission()) label(s.mission === store.total ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
     } else if (s.phase === 'defeat') {
       rect(145, 117, 350, 78, '#241822e8');
       label('ESCUADRÓN DERROTADO', 320, 154, 19, '#ffa18c', 'center');
@@ -1218,8 +1229,8 @@
   $('mute').onclick = () => { audio.setMuted(!audio.muted); ui(); };
   $('testaudio').onclick = async () => { $('audioStatus').textContent = await audio.test(); };
   $('city').onchange = () => {
-    const first = Number($('city').value) * 10 + 1;
-    if (first <= profile.unlocked) reset(Math.min(first + 9, profile.unlocked));
+    const first = firstInCity(Number($('city').value));
+    if (first <= profile.unlocked) reset(Math.min(first + missionsPerCity - 1, profile.unlocked));
   };
   $('mission').onchange = () => {
     const requested = Number($('mission').value);

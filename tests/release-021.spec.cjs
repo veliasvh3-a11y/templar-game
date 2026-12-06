@@ -8,8 +8,8 @@ const advance = (page, seconds) => page.evaluate(value => window.templarQA.advan
 async function openGame(page, savedProfile) {
   if (savedProfile) {
     await page.addInitScript(saved => {
-      if (!localStorage.getItem('templar-save-v1')) {
-        localStorage.setItem('templar-save-v1', JSON.stringify(saved));
+      if (!localStorage.getItem('templar-save-v2')) {
+        localStorage.setItem('templar-save-v2', JSON.stringify(saved));
       }
     }, savedProfile);
   }
@@ -61,10 +61,10 @@ async function prepareCheckpointFight(page) {
 
 test('la ficha táctica cambia con la misión sin desbloquear ciudades futuras', async ({page}, testInfo) => {
   await page.setViewportSize({width: 834, height: 1194});
-  const errors = await openGame(page, { bank: 45, unlocked: 12 });
+  const errors = await openGame(page, { bank: 45, unlocked: 5 });
   const briefing = page.locator('#briefing');
   await expect(briefing).toBeVisible();
-  const ceuta = await page.evaluate(() => TemplarWorld.briefing(1, 2));
+  const ceuta = await page.evaluate(() => TemplarWorld.briefing(1, 4));
   await expect(briefing).toContainText(ceuta.title);
   await expect(briefing).toContainText(ceuta.district);
   await expect(briefing).toContainText(ceuta.objective);

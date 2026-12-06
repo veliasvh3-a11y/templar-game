@@ -248,12 +248,19 @@ test('victoria de la séptima horda transfiere monedas y abre la ciudad siguient
   });
   await openGame(page);
   await expect(page.locator('#city option').nth(1)).toHaveJSProperty('disabled', true);
-  expect((await readState(page)).mission).toBe(10);
+  expect((await readState(page)).mission).toBe(3);
   await reachDefense(page);
+  await page.evaluate(() => { window.templarQA.stateView().wave = 7; });
   await tap(page, 'start');
   await page.evaluate(() => {
     const s = window.templarQA.stateView();
-    s.wave = 7;
+    s.left = 1;
+    s.spawn = 0;
+  });
+  await advance(page, .05);
+  expect((await readState(page)).enemies.map(enemy => enemy.kind)).toEqual(['boss']);
+  await page.evaluate(() => {
+    const s = window.templarQA.stateView();
     s.left = 0;
     s.enemies = [];
     s.coins = 36;
@@ -264,15 +271,15 @@ test('victoria de la séptima horda transfiere monedas y abre la ciudad siguient
   const victory = await readState(page);
   expect(victory.payout).toBe(36);
   expect(victory.banner).toBe(1);
-  expect((await readProfile(page))).toMatchObject({bank: 136, unlocked: 11});
+  expect((await readProfile(page))).toMatchObject({bank: 136, unlocked: 4});
   await saveScreenshot(page, testInfo, '05-labaro');
   await tap(page, 'start');
   await expectPhase(page, 'shop');
-  expect((await readState(page)).mission).toBe(11);
+  expect((await readState(page)).mission).toBe(4);
   await expect(page.locator('#city option:checked')).toHaveText('Ceuta');
   await page.reload();
   await expectPhase(page, 'shop');
-  expect((await readProfile(page))).toMatchObject({bank: 136, unlocked: 11});
+  expect((await readProfile(page))).toMatchObject({bank: 136, unlocked: 4});
 });
 
 test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas', async ({page}, testInfo) => {

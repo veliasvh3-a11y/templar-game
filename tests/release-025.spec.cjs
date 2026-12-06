@@ -10,7 +10,7 @@ async function openGame(page, options) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   if (options) {
-    await page.addInitScript(saved => localStorage.setItem('templar-save-v1', JSON.stringify(saved)), options);
+    await page.addInitScript(saved => localStorage.setItem('templar-save-v2', JSON.stringify(saved)), options);
   }
   const now = new Date('2026-01-01T00:00:00Z');
   await page.clock.install({time: now});
@@ -134,9 +134,9 @@ test('un duende que entra por detrás en defensa pierde el botín al pisarlo', a
   expect(errors).toEqual([]);
 });
 
-test('las 100 misiones identifican y dibujan un lugar distinto por ciudad', async ({page}, testInfo) => {
+test('los 100 escenarios conservan su arte y la campaña presenta las tres rutas elegidas', async ({page}, testInfo) => {
   test.setTimeout(90000);
-  const errors = await openGame(page, {bank: 0, unlocked: 100});
+  const errors = await openGame(page, {bank: 0, unlocked: 30});
   const gallery = await page.evaluate(() => {
     const world = window.TemplarWorld;
     const canvas = document.createElement('canvas');
@@ -199,7 +199,9 @@ test('las 100 misiones identifican y dibujan un lugar distinto por ciudad', asyn
   await page.locator('#mission').selectOption('1');
   await expect(page.locator('#briefingLandmark')).toHaveText(names[0]);
   await page.locator('#mission').selectOption('2');
-  await expect(page.locator('#briefingLandmark')).toHaveText(names[1]);
+  await expect(page.locator('#briefingLandmark')).toHaveText(names[3]);
+  await page.locator('#mission').selectOption('3');
+  await expect(page.locator('#briefingLandmark')).toHaveText(names[9]);
   const artifact = testInfo.outputPath('galeria-lugares-misiones-1-y-2.png');
   await writeFile(artifact, Buffer.from(gallery.png.split(',')[1], 'base64'));
   await testInfo.attach('Monumentos por misión', {path: artifact, contentType: 'image/png'});

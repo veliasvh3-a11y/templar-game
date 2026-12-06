@@ -15,8 +15,8 @@ async function openGame(page, { bank = 0, coins = 0, support = 0, supportHealth 
     },
   };
   await page.addInitScript(saved => {
-    if (!localStorage.getItem('templar-save-v1')) {
-      localStorage.setItem('templar-save-v1', JSON.stringify(saved));
+    if (!localStorage.getItem('templar-save-v2')) {
+      localStorage.setItem('templar-save-v2', JSON.stringify(saved));
     }
   }, saved);
   const time = new Date('2026-01-01T00:00:00Z');
@@ -58,7 +58,7 @@ async function arrangeWave(page) {
   await advance(page, 0);
 }
 
-test('reponer una baja conserva su arma, permite recolocarla y funciona con siete apoyos', async ({page}) => {
+test('reponer una baja conserva su arma, permite recolocarla y funciona con siete apoyos', async ({page}, testInfo) => {
   const weapons = Array.from({length: 10}, (_, id) => id === 4 ? [0, 2] : [0]);
   const equipped = Array.from({length: 10}, (_, id) => id === 4 ? 2 : 0);
   const errors = await openGame(page, {
@@ -75,10 +75,15 @@ test('reponer una baja conserva su arma, permite recolocarla y funciona con siet
   await cell(page, fallenCell).tap();
   await replacement.tap();
 
-  expect(await state(page)).toMatchObject({ coins: 14, earned: 24, supportHealth: {3: 0, 4: 60, 5: 31} });
-  expect(await profile(page)).toMatchObject({ bank: 0, support: 7, equipped });
+  expect(await state(page)).toMatchObject({ coins: 9, earned: 24, supportHealth: {3: 0, 4: 60, 5: 31} });
+  expect(await profile(page)).toMatchObject({ bank: 5, support: 7, equipped });
   await expect(cell(page, fallenCell)).not.toHaveClass(/knockout/);
   await expect(replacement).toBeDisabled();
+  await expect(page.locator('#status')).toHaveText('Apoyo 2 repuesto · −15 monedas');
+  await expect(page.locator('#deployFunds')).toContainText('Tesoro 5 · En misión 9');
+  const screenshot = testInfo.outputPath('reposicion-cobrada.png');
+  await page.screenshot({path: screenshot, animations: 'disabled', fullPage: true});
+  await testInfo.attach('Reposición cobrada', {path: screenshot, contentType: 'image/png'});
   await cell(page, emptyCell).tap();
   expect((await state(page)).slots[emptyCell]).toBe(4);
 
@@ -86,11 +91,22 @@ test('reponer una baja conserva su arma, permite recolocarla y funciona con siet
   await tap(page, 'continueCheckpoint');
   const restored = await state(page);
   expect(restored.slots[emptyCell]).toBe(4);
-  expect(restored).toMatchObject({coins: 14, supportHealth: {3: 0, 4: 60, 5: 31}});
+  expect(restored).toMatchObject({coins: 9, supportHealth: {3: 0, 4: 60, 5: 31}});
   await tap(page, 'start');
   const deployed = (await state(page)).allies.map(unit => unit.id);
   expect(deployed).toContain(4);
   expect(deployed).not.toContain(3);
+  expect(errors).toEqual([]);
+});
+
+test('reponer un apoyo cubre con el tesoro la parte que falta en la misión', async ({page}) => {
+  const errors = await openGame(page, {support: 1, bank: 6, coins: 9, supportHealth: {3: 0}});
+  await tap(page, 'continueCheckpoint');
+  await expect(page.locator('#replaceSupport')).toBeEnabled();
+  await tap(page, 'replaceSupport');
+  expect(await state(page)).toMatchObject({coins: 0, earned: 9, supportHealth: {3: 60}});
+  expect(await profile(page)).toMatchObject({bank: 0, support: 1});
+  await expect(page.locator('#replaceSupport')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

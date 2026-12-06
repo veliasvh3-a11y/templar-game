@@ -1,9 +1,15 @@
 'use strict';
 
 const TemplarProfile = (() => {
-  const key = 'templar-save-v1';
+  const key = 'templar-save-v2';
   const cells = 10;
-  const total = 100;
+  const routeNumbers = [1, 4, 10];
+  const missionsPerCity = routeNumbers.length;
+  const legacyMissionsPerCity = 10;
+  const total = TemplarWorld.cities.length * missionsPerCity;
+  const legacyTotal = TemplarWorld.cities.length * legacyMissionsPerCity;
+  const routeNumber = mission => routeNumbers[(mission - 1) % missionsPerCity];
+  const legacyMissionId = mission => Math.floor((mission - 1) / missionsPerCity) * legacyMissionsPerCity + routeNumber(mission);
   const owned = Array.from({ length: 10 }, (_, i) => i);
   const number = (value, min, max, fallback = min) =>
     Number.isInteger(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -90,14 +96,21 @@ const TemplarProfile = (() => {
   function load() {
     const profile = fresh();
     try {
-      const saved = read(key);
+      const compact = read(key);
+      const saved = compact || read('templar-save-v1');
       const old = saved || read('templar02');
       if (!old) return profile;
       profile.bank = money(old.bank, 45);
       profile.mobile = number(old.mobile, 0, 2);
       profile.support = number(old.support, 0, 7);
-      profile.unlocked = number(saved ? old.unlocked : old.mission, 1, total);
-      profile.complete = saved ? old.complete === true && profile.unlocked === total : old.mission > total;
+      const previousUnlocked = number(saved ? old.unlocked : old.mission, 1, compact ? total : legacyTotal);
+      profile.complete = saved
+        ? old.complete === true && previousUnlocked === (compact ? total : legacyTotal)
+        : old.mission > legacyTotal;
+      if (compact) profile.unlocked = previousUnlocked;
+      else {
+        while (profile.unlocked < total && legacyMissionId(profile.unlocked) < previousUnlocked) profile.unlocked++;
+      }
       for (const id of owned) {
         const previous = number(old.weapon, 0, 3);
         if (!saved) {
@@ -117,10 +130,11 @@ const TemplarProfile = (() => {
         }
       }
       for (let mission = 1; mission <= profile.unlocked; mission++) {
-        if (old.usedInterventions?.[mission] === true) profile.usedInterventions[mission] = true;
-        const record = readRecord(old.records?.[mission]);
+        const previousId = compact ? mission : legacyMissionId(mission);
+        if (old.usedInterventions?.[previousId] === true) profile.usedInterventions[mission] = true;
+        const record = readRecord(old.records?.[previousId]);
         if (record) profile.records[mission] = record;
-        const checkpoint = validCheckpoint(old.checkpoints?.[mission]);
+        const checkpoint = validCheckpoint(old.checkpoints?.[previousId]);
         if (checkpoint) profile.checkpoints[mission] = checkpoint;
       }
     } catch {
@@ -138,5 +152,5 @@ const TemplarProfile = (() => {
     }
   }
 
-  return { load, persist, repairSlots, supportMaxHealth, saveRecord, total, cells };
+  return { load, persist, repairSlots, supportMaxHealth, saveRecord, total, cells, missionsPerCity, routeNumber, legacyMissionId };
 })();

@@ -52,11 +52,11 @@ test('migra ahorros, escuadrón, armamento y progreso del guardado de Alpha 0.6'
   });
   await page.goto('/?qa=1');
   const profile = await page.evaluate(() => window.templarQA.profile());
-  expect(profile).toMatchObject({bank: 100, mobile: 2, support: 5, unlocked: 12});
+  expect(profile).toMatchObject({bank: 100, mobile: 2, support: 5, unlocked: 5});
   expect(profile.slots.filter(Boolean).sort((a, b) => a - b)).toEqual([3, 4, 5, 6, 7]);
   expect(profile.weapons.every(weapons => weapons.includes(2))).toBe(true);
   expect(profile.equipped.every(weapon => weapon === 2)).toBe(true);
-  await expect(page.locator('#city')).toContainText('Ceuta');
+  await expect(page.locator('#city option:checked')).toHaveText('Ceuta');
   await expect(page.locator('#recruit')).toBeDisabled();
 });
 
@@ -81,4 +81,58 @@ test('los límites de compra y el equipamiento individual resisten una recarga',
   expect(profile.slots.filter(Boolean)).toHaveLength(7);
   await page.reload();
   expect(await page.evaluate(() => window.templarQA.profile())).toEqual(profile);
+});
+
+test('cada ciudad ofrece tres misiones y la tercera anuncia el jefe', async ({page}, testInfo) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('templar-save-v2', JSON.stringify({unlocked: 30}));
+  });
+  await page.goto('/?qa=1');
+  const selector = page.locator('#mission');
+  const city = page.locator('#city');
+  await expect(city.locator('option')).toHaveCount(10);
+  await expect(page.locator('#progress')).toHaveText('29/30 misiones completadas');
+  for (let index = 0; index < 10; index++) {
+    await city.selectOption(String(index));
+    await expect(selector.locator('option')).toHaveCount(3);
+    await expect(selector.locator('option').last()).toContainText('Misión 3 · Jefe');
+    await expect(selector).toHaveValue(String(index * 3 + 3));
+    await expect(page.locator('#sector')).toContainText('03/03');
+  }
+  await city.selectOption('0');
+  await selector.focus();
+  const screenshot = testInfo.outputPath('campana-tres-misiones.png');
+  await page.screenshot({path: screenshot, animations: 'disabled', fullPage: true});
+  await testInfo.attach('Campaña de tres misiones por ciudad', {path: screenshot, contentType: 'image/png'});
+});
+
+test('traslada una partida guardada de una ruta conservada y conserva intacto el guardado anterior', async ({page}) => {
+  const kept = {
+    attempt: 'ceuta-four', phase: 'deploy', wave: 5, hp: 61,
+    coins: 19, earned: 36, supportHealth: {3: 0}, runSeed: 39, runTime: 280, defeated: 40,
+  };
+  const record = {clears: 1, medal: 'plata', health: 60, coins: 80, time: 231000};
+  const old = {
+    unlocked: 14, bank: 68, support: 1, slots: [3], equipped: [0, 0, 0, 2],
+    weapons: [[0], [0], [0], [0, 2]], records: {10: record, 13: record},
+    checkpoints: {13: {...kept, attempt: 'retired-route'}, 14: kept},
+    usedInterventions: {9: true, 14: true},
+  };
+  await page.addInitScript(value => {
+    if (!localStorage.getItem('templar-save-v1')) localStorage.setItem('templar-save-v1', JSON.stringify(value));
+  }, old);
+  await page.goto('/?qa=1');
+  const readProfile = () => page.evaluate(() => window.templarQA.profile());
+  expect(await readProfile()).toMatchObject({unlocked: 5, bank: 68, equipped: [0, 0, 0, 2, 0, 0, 0, 0, 0, 0]});
+  expect((await readProfile()).records).toEqual({3: record});
+  expect((await readProfile()).checkpoints).toEqual({5: kept});
+  expect((await readProfile()).usedInterventions).toEqual({5: true});
+  await expect(page.locator('#sector')).toHaveText('Ceuta · MISIÓN 02/03');
+  await page.locator('#continueCheckpoint').tap();
+  expect(await page.evaluate(() => window.templarQA.state())).toMatchObject({
+    mission: 5, hp: 61, coins: 19, wave: 5, interventionUsed: true,
+  });
+  await page.reload();
+  expect((await readProfile()).checkpoints).toEqual({5: kept});
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('templar-save-v1')))).toEqual(old);
 });
