@@ -5,6 +5,7 @@
   const volumeKey = 'templar.audio.volume';
   const ambienceKey = 'templar.audio.ambience';
   const musicKey = 'templar.audio.music';
+  const battleMusicKey = 'templar.audio.battleMusic';
   const musicVolumeKey = 'templar.audio.musicVolume';
   const masterVolume = 0.62;
   const lastPlayed = new Map();
@@ -23,7 +24,8 @@
     'demon-flame': 'El demonio escupe fuego', 'mine-warning': 'Bomba del recorrido activada', mine: 'Explosión en el recorrido'
   };
   const sceneTones = [55, 62, 49, 52, 58, 65, 46, 61, 43, 41];
-  const musicTrack = 'assets/ecce-lignum-crucis.mp3';
+  const chant = { path: 'assets/ecce-lignum-crucis.mp3', gain: .50, offset: 0 };
+  const warDrums = { path: 'assets/war-drums.mp3', gain: .20, offset: 0 };
   let context;
   let master;
   let effects;
@@ -31,15 +33,12 @@
   let musicBus;
   let noise;
   let atmosphere;
-  let musicBuffer;
-  let musicLoading = false;
-  let musicSource;
-  let musicOffset = 0;
   let muted = false;
   let paused = false;
   let ambience = false;
   let ambienceEnabled = true;
   let musicEnabled = true;
+  let battleMusicEnabled = true;
   let musicVolume = .6;
   let volume = .8;
   let city = 0;
@@ -55,6 +54,7 @@
     muted = localStorage.getItem(muteKey) === '1';
     ambienceEnabled = localStorage.getItem(ambienceKey) !== '0';
     musicEnabled = localStorage.getItem(musicKey) !== '0';
+    battleMusicEnabled = localStorage.getItem(battleMusicKey) !== '0';
     const stored = localStorage.getItem(volumeKey);
     if (stored !== null && Number.isFinite(Number(stored))) volume = clampVolume(Number(stored));
     const storedMusic = localStorage.getItem(musicVolumeKey);
@@ -272,53 +272,57 @@
     layers.source.stop(now + 0.27);
   }
 
-  async function loadMusic() {
-    musicLoading = true;
+  async function loadTrack(track) {
+    track.loading = true;
     try {
-      const response = await fetch(musicTrack);
+      const response = await fetch(track.path);
       if (!response.ok) return;
-      musicBuffer = await context.decodeAudioData(await response.arrayBuffer());
+      track.buffer = await context.decodeAudioData(await response.arrayBuffer());
       syncMusic();
     } catch {
-      // A failed download or decode leaves effects available. The next sync can retry.
+      // The next scene or user gesture can retry a failed download or decode.
     } finally {
-      musicLoading = false;
+      track.loading = false;
+    }
+  }
+
+  function syncTrack(track, shouldPlay, now) {
+    if (shouldPlay && !track.playback) {
+      if (!track.buffer) {
+        if (!track.loading) loadTrack(track);
+        return;
+      }
+      const source = context.createBufferSource();
+      const fade = context.createGain();
+      source.buffer = track.buffer;
+      source.loop = true;
+      source.connect(fade);
+      fade.connect(musicBus);
+      fade.gain.setValueAtTime(0, now);
+      fade.gain.setTargetAtTime(track.gain, now, .09);
+      source.onended = () => {
+        source.disconnect();
+        fade.disconnect();
+      };
+      source.start(now, track.offset);
+      track.playback = { source, fade, startedAt: now };
+    } else if (!shouldPlay && track.playback) {
+      const { source, fade, startedAt } = track.playback;
+      track.offset = (track.offset + now - startedAt) % track.buffer.duration;
+      track.playback = null;
+      fade.gain.cancelScheduledValues(now);
+      fade.gain.setTargetAtTime(0, now, .035);
+      source.stop(now + .15);
     }
   }
 
   function syncMusic() {
     if (!context) return;
     const now = context.currentTime;
-    musicBus.gain.setTargetAtTime(musicVolume * .50, now, .05);
+    musicBus.gain.setTargetAtTime(musicVolume, now, .05);
     const shouldPlay = context.state === 'running' && ambience && musicEnabled && !paused && !muted && volume > 0 && musicVolume > 0;
-    if (shouldPlay && !musicSource) {
-      if (!musicBuffer) {
-        if (!musicLoading) loadMusic();
-        return;
-      }
-      const source = context.createBufferSource();
-      const fade = context.createGain();
-      const start = context.currentTime;
-      source.buffer = musicBuffer;
-      source.loop = true;
-      source.connect(fade);
-      fade.connect(musicBus);
-      fade.gain.setValueAtTime(0, start);
-      fade.gain.setTargetAtTime(1, start, .09);
-      source.onended = () => {
-        source.disconnect();
-        fade.disconnect();
-      };
-      source.start(start, musicOffset);
-      musicSource = { source, fade, start };
-    } else if (!shouldPlay && musicSource) {
-      const { source, fade, start } = musicSource;
-      musicOffset = (musicOffset + now - start) % musicBuffer.duration;
-      musicSource = null;
-      fade.gain.cancelScheduledValues(now);
-      fade.gain.setTargetAtTime(0, now, .035);
-      source.stop(now + .15);
-    }
+    syncTrack(chant, shouldPlay, now);
+    syncTrack(warDrums, shouldPlay && battleMusicEnabled && scene === 'combat', now);
   }
 
   function syncAmbience() {
@@ -347,7 +351,7 @@
     const candidate = new Audio();
     const bus = candidate.createGain();
     const ambienceBus = candidate.createGain();
-    const chantBus = candidate.createGain();
+    const music = candidate.createGain();
     const compressor = candidate.createDynamicsCompressor();
     const output = candidate.createGain();
     const buffer = candidate.createBuffer(1, candidate.sampleRate, candidate.sampleRate);
@@ -359,14 +363,14 @@
     bus.gain.value = paused ? 0 : 1;
     bus.connect(compressor);
     ambienceBus.connect(compressor);
-    chantBus.connect(compressor);
+    music.connect(compressor);
     compressor.connect(output);
     output.connect(candidate.destination);
     context = candidate;
     master = output;
     effects = bus;
     environment = ambienceBus;
-    musicBus = chantBus;
+    musicBus = music;
     noise = buffer;
     context.addEventListener('statechange', syncLevels);
     return true;
@@ -468,6 +472,14 @@
     get musicEnabled() {
       return musicEnabled;
     },
+    setBattleMusicEnabled(value) {
+      battleMusicEnabled = Boolean(value);
+      remember(battleMusicKey, battleMusicEnabled ? '1' : '0');
+      syncMusic();
+    },
+    get battleMusicEnabled() {
+      return battleMusicEnabled;
+    },
     setMusicVolume(value) {
       if (!Number.isFinite(value)) return;
       musicVolume = clampVolume(value);
@@ -495,6 +507,7 @@
       city = nextCity;
       scene = nextScene;
       syncAmbience();
+      syncMusic();
     },
     status,
     async test() {

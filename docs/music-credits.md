@@ -7,3 +7,12 @@
 - SHA-1 del Ogg original verificado contra los metadatos de Commons: `3a3f02eb3115d0985d94c69a836a0247dbefabf3`.
 
 El archivo incluido en el juego, `assets/ecce-lignum-crucis.mp3`, conserva la interpretación completa. Se convirtió a MP3 mono a 44,1 kHz y 64 kbps para reducir el tamaño y facilitar la reproducción en Safari.
+
+## Percusión de asedio
+
+Arreglo de dos interpretaciones de percusión acústica grabadas por **ultradust** y publicadas en Freesound el 15 de octubre de 2012. Los dos originales están disponibles bajo [Creative Commons Atribución 4.0 Internacional (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+
+- [Frame Drum Loop 2 (92.5 BPM) · ultradust](https://freesound.org/people/ultradust/sounds/167375/)
+- [Nanta Drum loop 1 (112 BPM) · ultradust](https://freesound.org/people/ultradust/sounds/167384/)
+
+El arreglo del juego, `assets/war-drums.mp3`, ajusta el tempo a 92,5 BPM, ecualiza y mezcla las grabaciones, y edita el bucle. Está disponible bajo la misma licencia CC BY 4.0. El MP3 dura unos 21 segundos y está codificado en mono a 44,1 kHz y 64 kbps.

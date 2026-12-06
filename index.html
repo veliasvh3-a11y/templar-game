@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111114">
   <title>TEMPLAR · The Last Crusade</title>
-  <link rel="stylesheet" href="style.css?v=0.25">
-  <script defer src="world.js?v=0.25"></script>
-  <script defer src="art.js?v=0.25"></script>
-  <script defer src="audio.js?v=0.25"></script>
-  <script defer src="profile.js?v=0.25"></script>
-  <script defer src="combat.js?v=0.25"></script>
-  <script defer src="game.js?v=0.25"></script>
+  <link rel="stylesheet" href="style.css?v=0.26">
+  <script defer src="world.js?v=0.26"></script>
+  <script defer src="art.js?v=0.26"></script>
+  <script defer src="audio.js?v=0.26"></script>
+  <script defer src="profile.js?v=0.26"></script>
+  <script defer src="combat.js?v=0.26"></script>
+  <script defer src="game.js?v=0.26"></script>
 </head>
 <body>
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.25</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.26</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="1280" height="720" aria-label="Vista del juego" aria-describedby="battleReadout">El juego requiere un navegador compatible con Canvas.</canvas>
@@ -89,14 +89,16 @@
       <summary>Ajustes de juego</summary>
       <div class="settings-grid">
         <label for="volume">Volumen <output id="volumeValue"></output><input id="volume" type="range" min="0" max="100" step="5"></label>
-        <label><input id="music" type="checkbox"> Canto gregoriano</label>
-        <label for="musicVolume">Volumen del canto <output id="musicVolumeValue"></output><input id="musicVolume" type="range" min="0" max="100" step="5"></label>
+        <label><input id="music" type="checkbox"> Música de fondo</label>
+        <label><input id="battleMusic" type="checkbox"> Percusión de combate</label>
+        <label for="musicVolume">Volumen de música <output id="musicVolumeValue"></output><input id="musicVolume" type="range" min="0" max="100" step="5"></label>
         <label><input id="ambient" type="checkbox"> Ambiente sonoro</label>
         <label><input id="captions" type="checkbox"> Subtítulos de alertas sonoras</label>
         <label><input id="reducedEffects" type="checkbox"> Reducir efectos visuales</label>
         <label><input id="gamepadEnabled" type="checkbox"> Activar mando estándar</label>
       </div>
       <p id="gamepadStatus" hidden></p>
+      <p class="settings-credits"><a href="https://github.com/veliasvh3-a11y/templar-game/blob/main/docs/music-credits.md" target="_blank" rel="noopener">Créditos de la música</a></p>
     </details>
     <footer><span>Teclado: ← → · ↑ para saltar · F para disparar · Esc para pausar · 1/2/3 para apoyo · 4 para bendición</span><p id="error" role="alert"></p>
       <p id="bootMessage" role="status">Cargando el juego…</p>

@@ -148,3 +148,80 @@ test('la grabación del canto espera un gesto y conserva su mezcla independiente
   expect(downloads).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('la percusión grabada se mezcla con el canto al entrar en defensa', async ({page}) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const active = {chant: 0, drums: 0};
+    const starts = {chant: [], drums: []};
+    window.scoreMix = {active, starts};
+    const original = window.AudioBufferSourceNode.prototype;
+    const {start, stop} = original;
+    const streams = new WeakMap();
+    original.start = function (...args) {
+      if (this.loop && this.buffer?.duration > 1) {
+        const track = this.buffer.duration > 53 && this.buffer.duration < 54 ? 'chant' : 'drums';
+        const data = this.buffer.getChannelData(0);
+        const rms = Math.sqrt(data.reduce((sum, sample) => sum + sample ** 2, 0) / data.length);
+        streams.set(this, track);
+        active[track]++;
+        starts[track].push({offset: args[1], rms});
+      }
+      return start.apply(this, args);
+    };
+    original.stop = function (...args) {
+      const track = streams.get(this);
+      if (track) {
+        active[track]--;
+        streams.delete(this);
+      }
+      return stop.apply(this, args);
+    };
+  });
+
+  await page.goto('/?qa=1');
+  const currentMix = () => page.evaluate(() => window.scoreMix);
+  await page.locator('#start').tap();
+  await expect.poll(async () => (await currentMix()).active).toEqual({chant: 1, drums: 0});
+  await page.evaluate(() => window.templarQA.setSeed(21));
+  try {
+    await page.keyboard.down('ArrowRight');
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.down('f');
+    await page.evaluate(() => window.templarQA.advance(16));
+  } finally {
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.up('ArrowUp');
+    await page.keyboard.up('f');
+  }
+  expect(await page.evaluate(() => window.templarQA.state().phase)).toBe('deploy');
+  await expect.poll(async () => (await currentMix()).active).toEqual({chant: 0, drums: 0});
+
+  await expect(page.locator('#status')).toContainText('Puesto 1 de 7 alcanzado');
+  await expect(page.locator('#start')).toHaveText('Comenzar horda 1');
+
+  const download = page.waitForResponse('**/assets/war-drums.mp3');
+  await page.locator('#start').tap();
+  expect((await download).ok()).toBe(true);
+  await expect(page.locator('#status')).toContainText('Horda 1 de 7 en curso');
+  await expect.poll(async () => (await currentMix()).active).toEqual({chant: 1, drums: 1});
+  expect((await currentMix()).starts.drums[0].rms).toBeGreaterThan(.03);
+
+  await page.locator('#pause').tap();
+  await expect.poll(async () => (await currentMix()).active).toEqual({chant: 0, drums: 0});
+  await page.locator('#resume').tap();
+  await expect.poll(async () => (await currentMix()).active).toEqual({chant: 1, drums: 1});
+  expect((await currentMix()).starts.drums[1].offset).toBeGreaterThan(0);
+
+  await page.evaluate(() => window.TemplarAudio.setBattleMusicEnabled(false));
+  await expect.poll(async () => (await currentMix()).active).toEqual({chant: 1, drums: 0});
+  await page.reload();
+  await page.locator('#settings summary').tap();
+  await expect(page.locator('#battleMusic')).not.toBeChecked();
+  await page.locator('#battleMusic').check();
+  await page.reload();
+  await page.locator('#settings summary').tap();
+  await expect(page.locator('#battleMusic')).toBeChecked();
+  expect(errors).toEqual([]);
+});

@@ -14,8 +14,8 @@
   const width = 640;
   const height = 360;
   const travelEnd = 2450;
+  const approachDistance = 350;
   const active = ['travel', 'combat'];
-  const phases = { travel: 'Avanza hasta el siguiente puesto de defensa', combat: 'Defiende la posición', shop: 'Prepara el escuadrón' };
   const costs = { shield: 15, drone: 25, air: 40, blessing: 150 };
   const supportPrice = 15;
   const supportMax = 7;
@@ -148,6 +148,7 @@
     s.hazards.length = 0;
     s.fireTick = {};
     s.drops.length = 0;
+    s.noticeTime = 0;
     s.clear = 0;
     s.fired = 0;
   }
@@ -215,7 +216,6 @@
   function finish() {
     completeBlessing();
     clearField();
-    s.noticeTime = 0;
     s.phase = 'victory';
     s.banner = 0;
     s.payout = s.coins;
@@ -744,17 +744,27 @@
     return Math.floor(seconds / 60) + ' min ' + String(seconds % 60).padStart(2, '0') + ' s';
   }
 
+  function orderText() {
+    const wave = s.wave + ' de 7';
+    switch (s.phase) {
+      case 'travel': return travelEnd - s.world <= approachDistance
+        ? 'Puesto ' + wave + ' a la vista. Avanza hasta la señal.'
+        : 'Avanza hasta el puesto de defensa ' + wave + '.';
+      case 'deploy': return 'Puesto ' + wave + ' alcanzado. Prepara la defensa.';
+      case 'combat': return s.clear ? 'Horda superada. Recoge las monedas.' : 'Horda ' + wave + ' en curso. Defiende la posición.';
+      case 'victory': return 'Misión cumplida · ' + s.payout + ' monedas ingresadas';
+      case 'defeat': return 'Escuadrón derrotado';
+      default: return 'Prepara el escuadrón';
+    }
+  }
+
   function ui() {
-    const status = active.includes(s.phase) && s.noticeTime > 0 ? s.notice :
-      s.phase === 'combat' && s.clear ? 'Horda superada. Recoge las monedas.' :
-      s.phase === 'deploy' ? 'Puesto ' + s.wave + ' de 7' :
-      s.phase === 'victory' ? 'Misión cumplida · ' + s.payout + ' monedas ingresadas' :
-      s.phase === 'defeat' ? 'Escuadrón derrotado' : phases[s.phase];
+    const status = active.includes(s.phase) && s.noticeTime > 0 ? s.notice : orderText();
     const powerState = Object.keys(costs).map(canUsePower);
     const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de 7. ' + s.coins + ' monedas.';
     const signature = JSON.stringify([
       status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
-      powerState, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.musicVolume, balanceWarning, padName
+      powerState, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.battleMusicEnabled, audio.musicVolume, balanceWarning, padName
     ]);
     if (signature === lastView) return;
     lastView = signature;
@@ -793,6 +803,8 @@
     $('volumeValue').textContent = volumePercent + '%';
     $('ambient').checked = audio.ambienceEnabled;
     $('music').checked = audio.musicEnabled;
+    $('battleMusic').checked = audio.battleMusicEnabled;
+    $('battleMusic').disabled = !audio.musicEnabled;
     const musicPercent = Math.round(audio.musicVolume * 100);
     $('musicVolume').value = musicPercent;
     $('musicVolumeValue').textContent = musicPercent + '%';
@@ -819,7 +831,7 @@
     $('checkpointNote').textContent = checkpoint ? 'Punto guardado · horda ' + checkpoint.wave + ' · ' +
       (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') : '';
     $('start').textContent = {
-      shop: checkpoint ? 'Empezar de cero' : 'Iniciar misión', deploy: 'Comenzar horda', defeat: 'Reintentar misión',
+      shop: checkpoint ? 'Empezar de cero' : 'Iniciar misión', deploy: 'Comenzar horda ' + s.wave, defeat: 'Reintentar misión',
       victory: s.mission === store.total ? 'Volver a campaña' : 'Siguiente misión'
     }[s.phase] || 'Iniciar misión';
     Object.keys(costs).forEach((type, i) => { $(type).disabled = !powerState[i]; });
@@ -850,7 +862,9 @@
     }
 
     if (inDeploy) {
-      $('formationText').textContent = profile.support ? 'Toca un soldado y después la casilla de destino.' : 'Compra un apoyo para ocupar una posición.';
+      $('formationText').textContent = profile.support
+        ? 'Toca un soldado y después su nueva casilla.'
+        : 'Puedes comprar un apoyo o comenzar la horda sin él.';
       $('deploySupport').disabled = s.paused || profile.support >= supportMax || profile.bank + s.coins < supportPrice;
       $('deployFunds').textContent = 'Tesoro ' + profile.bank + ' · En misión ' + s.coins + ' · ' + profile.support + '/' + supportMax + ' apoyos';
       $('unitAssignment').textContent = selectedCell === null ? '' : unitName(s.slots[selectedCell]) + ' seleccionado';
@@ -948,6 +962,42 @@
     rect(x - 10, y - 42, 20 * (s.supportHealth[id] / store.supportMaxHealth), 2, '#c6a579');
   }
 
+  function approachMarker() {
+    const x = travelEnd - s.world + s.player.x;
+    if (x > width + 37) return;
+    rect(x - 3, 224, 6, 55, '#21212b');
+    rect(x - 2, 227, 2, 50, '#706474');
+    rect(x - 9, 277, 18, 3, '#19151c');
+    polygon([[x - 37, 207], [x + 30, 207], [x + 39, 219], [x + 30, 231], [x - 37, 231]], '#29212a', '#b69466');
+    rect(x - 35, 209, 62, 1, '#e0b787');
+    rect(x - 35, 228, 62, 1, '#715749');
+    polygon([[x + 23, 214], [x + 28, 214], [x + 33, 219], [x + 28, 224], [x + 23, 224], [x + 28, 219]], '#e6ae6e');
+    rect(x - 32, 219, 2, 2, '#c19e77');
+    label('PUESTO ' + s.wave, x - 4, 223, 8, '#ffe4bd', 'center');
+  }
+
+  function stageHud() {
+    const wave = s.wave + '/7';
+    rect(230, 10, 180, 34, '#14131adc');
+    if (s.phase === 'travel') {
+      label('RECORRIDO ' + wave, 320, 22, 12, '#ffe8d0', 'center');
+      label(travelEnd - s.world <= approachDistance ? 'PUESTO A LA VISTA' :
+        Math.min(20, s.obstacles.filter(o => s.world > o.x).length) + '/20 OBSTÁCULOS', 320, 34, 8, '#e1c0ae', 'center');
+      rect(242, 40, 156, 2, '#59434b');
+      rect(242, 40, 156 * (s.world / travelEnd), 2, '#e3b279');
+    } else if (s.phase === 'deploy') {
+      label('PUESTO ' + wave, 320, 22, 12, '#f7c476', 'center');
+      label('PREPARA LA DEFENSA', 320, 34, 8, '#ffe8d0', 'center');
+    } else if (s.phase === 'combat') {
+      label('HORDA ' + wave, 320, 22, 12, '#ffe8d0', 'center');
+      const subtitle = s.clear ? 'RECOGE LAS MONEDAS' : s.encounter === 0 ? 'ENEMIGOS EN APROXIMACIÓN' :
+        (s.left + s.enemies.length) + ' ENEMIGOS';
+      label(subtitle, 320, 34, 8, '#e1c0ae', 'center');
+    } else {
+      label('HORDA ' + wave, 320, 22, 12, '#ffe8d0', 'center');
+    }
+  }
+
   function draw() {
     g.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     g.imageSmoothingEnabled = false;
@@ -959,6 +1009,7 @@
     });
     if (defense) formation();
     if (s.phase === 'travel') {
+      approachMarker();
       for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
       for (const mine of s.mines) world.drawMine(g, mine, mine.x - s.world + s.player.x, s.clock, profile.settings.reduced);
     }
@@ -1041,10 +1092,7 @@
       label('VITALIDAD', 18, 22, 9);
       rect(18, 28, 98, 5, '#53333b');
       rect(18, 28, Math.round(.98 * s.hp), 5, '#d25559');
-      rect(230, 10, 180, 29, '#14131adc');
-      label('HORDA ' + s.wave + '/7', 320, 22, 12, '#ffe8d0', 'center');
-      if (s.phase === 'combat') label((s.left + s.enemies.length) + ' ENEMIGOS', 320, 34, 8, '#e1c0ae', 'center');
-      if (s.phase === 'travel') label(Math.min(20, s.obstacles.filter(o => s.world > o.x).length) + '/20 OBSTÁCULOS', 320, 34, 8, '#e1c0ae', 'center');
+      stageHud();
       rect(495, 10, 135, 29, '#14131adc');
       label(s.coins + ' MONEDAS', 621, 22, 12, '#f7c476', 'right');
       label('CAPTADAS ' + s.earned, 621, 34, 8, '#e1c0ae', 'right');
@@ -1157,6 +1205,7 @@
 
   $('volume').addEventListener('change', event => { audio.setVolume(Number(event.target.value) / 100); ui(); });
   $('music').addEventListener('change', event => { audio.setMusicEnabled(event.target.checked); ui(); });
+  $('battleMusic').addEventListener('change', event => { audio.setBattleMusicEnabled(event.target.checked); ui(); });
   $('musicVolume').addEventListener('change', event => { audio.setMusicVolume(Number(event.target.value) / 100); ui(); });
   $('ambient').addEventListener('change', event => { audio.setAmbienceEnabled(event.target.checked); ui(); });
   for (const [id, field] of [['reducedEffects', 'reduced'], ['gamepadEnabled', 'gamepad'], ['captions', 'captions']]) {
