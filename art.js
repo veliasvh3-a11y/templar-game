@@ -13,8 +13,8 @@ window.TemplarArt = (() => {
   const eye = '#ffcb81';
   const atlas = new Map();
   const footprints = {
-    knight: [35, 44, 4], merc: [33, 44, 4], goblin: [19, 30, 4],
-    pig: [46, 43, 4], demon: [39, 49, 8], titan: [57, 86, 5], boss: [62, 94, 5],
+    knight: [35, 44, 4], merc: [33, 49, 4], goblin: [19, 30, 4],
+    pig: [46, 43, 4], demon: [39, 52, 8], titan: [61, 96, 5], boss: [63, 96, 5],
     bishop: [25, 49, 4]
   };
   const bossArmor = {
@@ -25,8 +25,8 @@ window.TemplarArt = (() => {
     beam: ['#4e375c', '#834f72', '#d086ad', '#f8bf99']
   };
   const threat = {
-    merc: [44, 'aim'], pig: [43, 'dash'], demon: [44, 'orb'],
-    titan: [83, 'wave'], boss: [98, 'wave']
+    merc: [46, 'aim'], pig: [43, 'dash'], demon: [47, 'orb'],
+    titan: [90, 'wave'], boss: [98, 'wave']
   };
   const bossThreat = { fan: 'wave', charge: 'dash', siege: 'orb', lanes: 'lanes', beam: 'aim' };
 
@@ -231,6 +231,9 @@ window.TemplarArt = (() => {
     blocks(g, '#ff9067', [[4, -20 + eyeShift, 3, 1], [8, -19 + eyeShift, 1, 1]]);
     blocks(g, ivory, [[7, -15, 1, 3], [9, -14, 1, 2], [7, -7, 2, 1]]);
     line(g, -9, -16, -6, -10, 1, '#d6a177');
+    line(g, -1, -24, 6, -21, 2, '#202031');
+    blocks(g, '#202031', [[4, -15, 7, 2], [8, -14, 4, 2]]);
+    blocks(g, '#eab999', [[5, -15, 1, 2], [8, -15, 1, 3], [10, -14, 1, 1]]);
   }
 
   function drawPig(g, frame, variant, charge) {
@@ -275,15 +278,18 @@ window.TemplarArt = (() => {
     }
     blocks(g, '#57283c', [[22, -26, 10, 2], [27, -15, 6, 2], [34, -13, 4, 1]]);
     pixel(g, 28, -24, 3, 2, charge ? '#fff29f' : '#ff996e');
+    blocks(g, '#391d32', [[25, -24, 9, 2], [24, -23, 3, 2], [29, -15, 12, 2], [31, -13, 8, 2]]);
+    blocks(g, charge ? '#fff29f' : '#ff765f', [[28, -22, 3, 1], [29, -23, 2, 1]]);
+    blocks(g, ivory, [[33, -14, 1, 3], [36, -14, 1, 2], [39, -15, 1, 2]]);
     line(g, 34, -12, 38, -7, 2, ivory);
     pixel(g, 37, -8, 2, 2, '#f2c081');
     g.restore();
   }
 
-  function drawDemon(g, frame, variant, charge) {
+  function drawDemon(g, frame, variant, charge, flame) {
     const wing = [-9, -4, 4, 12, 4, -4][frame];
     const middle = Math.floor(wing / 2);
-    const membrane = variant === 1 ? '#885273' : '#6b506d';
+    const membrane = variant === 1 ? '#884664' : '#65435e';
     for (const d of [-1, 1]) {
       g.fillStyle = '#292339';
       g.beginPath();
@@ -309,6 +315,7 @@ window.TemplarArt = (() => {
       line(g, d * 5, -30, d * 9, -39, 3, ink);
       line(g, d * 5, -31, d * 9, -38, 1, '#cab0a5');
       line(g, d * 9, -38, d * 11, -44, 2, '#cbb1b0');
+      line(g, d * 11, -44, d * 7, -47, 2, '#91758b');
       line(g, d * 25, -26 + wing, d * 34, -30 + wing, 1, '#da8d9f');
       pixel(g, d * 31, -30 + wing, 2, 2, '#e7a987');
       line(g, d * 5, -13, d * 7, -4, 4, ink);
@@ -324,6 +331,17 @@ window.TemplarArt = (() => {
     blocks(g, charge ? '#fff684' : '#ff817e', [[-3, -25, 4, 2], [4, -25, 4, 2]]);
     blocks(g, ivory, [[-1, -24, 1, 1], [5, -24, 1, 1], [1, -19, 1, 3], [5, -19, 1, 3]]);
     pixel(g, 1, -13, 4, 1, '#df8caa');
+    line(g, -5, -27, -1, -25, 2, '#281e2d');
+    line(g, 8, -28, 4, -25, 2, '#281e2d');
+    blocks(g, '#211728', [[-2, -21, 10, 2], [-3, -19, 12, 4], [-1, -15, 9, 2]]);
+    blocks(g, ivory, [[-1, -20, 1, 2], [2, -20, 1, 1], [5, -20, 1, 2], [7, -20, 1, 3], [0, -16, 1, 1], [6, -16, 1, 1]]);
+    if (flame) {
+      const heat = flame === 2 ? '#ffae57' : '#e27c55';
+      blocks(g, '#8e3a58', [[0, -20, 8, 1], [7, -19, 4, 4], [2, -16, 7, 2]]);
+      blocks(g, heat, [[3, -18, 8, 2], [7, -20, 4, 1], [10, -18, 3, 1], [9, -16, 4, 1]]);
+      blocks(g, '#ffffb4', [[8, -18, 4, 1], [11 + frame % 2, -21, 2, 1]]);
+      if (flame === 1) pixel(g, 14, -19 - frame % 3, 1, 1, '#fbae63');
+    }
   }
 
   const skinColors = [
@@ -332,13 +350,13 @@ window.TemplarArt = (() => {
     ['#8c665f', '#ca9b83', '#e7bf9c']
   ];
 
-  function drawMercenary(g, frame, variant, forcedGear, role, tactic) {
+  function drawMercenary(g, frame, variant, forcedGear, role, tactic, toss, sprint) {
     const [deep, skin, light] = skinColors[variant % 3];
     const tracksuit = forcedGear === 'cap' || (forcedGear !== 'wrap' && variant % 2 === 0);
     const cloth = tracksuit ? '#304d6a' : '#514550';
     const fabricShade = tracksuit ? '#1f344e' : '#302a3b';
     const stripe = tracksuit ? '#c1c6b7' : '#a58c89';
-    const step = [-3, 0, 3, 0][frame];
+    const step = [-3, 0, 3, 0][frame] * (sprint ? 2 : 1);
     for (const side of [-1, 1]) {
       const x = side * 4;
       line(g, x, -12, x + side * step, -3, 7, ink);
@@ -373,18 +391,29 @@ window.TemplarArt = (() => {
       blocks(g, '#bdacaa', [[-4, -39, 8, 1], [-7, -37, 10, 1], [-8, -35, 12, 1], [-4, -33, 11, 1], [-9, -30, 2, 6]]);
       blocks(g, '#423242', [[-8, -28, 12, 2], [-3, -26, 11, 4], [-7, -24, 10, 3]]);
       blocks(g, '#846971', [[-8, -29, 8, 1], [-1, -24, 7, 1], [-10, -22, 2, 3]]);
+      if (sprint) {
+        const tail = -23 + Math.abs(step);
+        line(g, -10, -24, -23, tail, 5, ink);
+        line(g, -10, -24, -22, tail, 3, '#66516c');
+        line(g, -14, -25, -22, tail - 1, 1, '#a998a9');
+      }
     }
-    blocks(g, '#211e2c', [[0, -31, 8, 2], [3, -29, 3, 1]]);
-    pixel(g, 4, -30, 2, 1, '#f4a47b');
+    blocks(g, '#151420', [[0, -31, 8, 2], [3, -29, 4, 1], [6, -30, 2, 2]]);
+    pixel(g, 5, -30, 3, 1, '#f59168');
+    pixel(g, 7, -30, 1, 1, '#ffd6a2');
+    const weaponY = toss ? 7 : 0;
+    g.save();
+    g.translate(0, weaponY);
     blocks(g, ink, [[1, -21, 17, 7], [16, -19, 10, 3], [11, -16, 3, 4]]);
     blocks(g, steel, [[3, -20, 14, 2], [17, -18, 7, 1]]);
     blocks(g, cloth, [[4, -17, 6, 3]]);
     blocks(g, light, [[11, -17, 3, 2], [1, -18, 3, 1]]);
+    g.restore();
     if (role === 'guard') {
       blocks(g, '#202d3a', [[-9, -23, 8, 11], [-8, -12, 8, 2]]);
       blocks(g, '#6d8393', [[-8, -22, 6, 8], [-7, -13, 5, 2]]);
       blocks(g, '#bac2a6', [[-7, -21, 4, 1], [-7, -19, 1, 5]]);
-    } else if (role === 'sharpshooter') {
+    } else if (role === 'sharpshooter' && !toss) {
       blocks(g, ink, [[23, -19, 8, 3], [9, -23, 8, 3]]);
       blocks(g, '#a7bbbb', [[25, -18, 5, 1], [10, -23, 6, 1]]);
     } else if (role === 'raider') {
@@ -395,17 +424,38 @@ window.TemplarArt = (() => {
       blocks(g, ink, [[-5, -18, 5, 6], [-4, -19, 3, 1]]);
       blocks(g, tactic === 'firebomb' ? '#e89260' : '#a9d8ae', [[-4, -17, 3, 3], [-3, -18, 1, 1]]);
     }
+    if (toss === 1) {
+      line(g, 4, -22, 11, -29, 6, ink);
+      line(g, 11, -29, 11, -40, 6, ink);
+      line(g, 4, -22, 11, -29, 3, cloth);
+      line(g, 11, -29, 11, -39, 3, stripe);
+      blocks(g, ink, [[9, -42, 7, 7], [10, -46, 4, 4]]);
+      blocks(g, '#7f4e3c', [[10, -42, 5, 6], [11, -45, 2, 3]]);
+      blocks(g, '#f49059', [[11, -43, 2, 4], [12, -48, 1, 3], [13, -47, 1, 2]]);
+      pixel(g, 13, -47 - frame % 2, 1, 2, '#ffe08b');
+    } else if (toss === 2) {
+      line(g, 4, -22, 15, -29, 6, ink);
+      line(g, 15, -29, 23, -29, 5, ink);
+      line(g, 4, -22, 15, -29, 3, cloth);
+      line(g, 15, -29, 21, -29, 2, stripe);
+      pixel(g, 22, -30, 4, 3, light);
+    }
   }
 
+  const armMotion = [-4, 0, 4, 8, 4, 0, -4, -8];
+  const armElbows = [25, 30, 34, 30, 24];
+  const armReach = [42, 45, 49, 45, 40];
+  const armRise = [-18, -11, -4, 3, 10];
+
   function drawTitan(g, frame, variant, boss, charge, role, stage) {
-    const [lowBlue, blue, sheen, crest] = boss ? bossArmor[role] : ['#2d4d85', '#446bac', '#80aad0', '#a9cfdb'];
-    const armAngle = [-1, 0, 1, 0][frame];
+    const [lowBlue, blue, sheen, crest] = boss ? bossArmor[role] : ['#223968', '#3a64aa', '#87b4ec', '#b4d7f0'];
     for (const direction of [-1, 1]) {
       for (let arm = 0; arm < 5; arm++) {
         const height = -62 + arm * 9;
-        const elbow = [25, 30, 34, 30, 24][arm];
-        const rise = [-14, -10, -5, 0, 6][arm] + armAngle * (arm % 2 + 1);
-        const reach = 38 + (arm % 3) * 5 + Number(boss) * 3;
+        const swing = armMotion[(frame + arm * 2 + (direction === 1 ? 3 : 0)) % armMotion.length];
+        const elbow = armElbows[arm] + Math.round(swing / 4);
+        const reach = armReach[arm] + Math.round(swing / 4) + Number(boss) * 3;
+        const rise = armRise[arm] + swing;
         const wrist = height + rise;
         const joint = height + Math.round(rise / 2);
         line(g, direction * 11, height + 4, direction * elbow, joint, 8, ink);
@@ -421,9 +471,12 @@ window.TemplarArt = (() => {
           line(g, direction * (reach + 2), wrist + 1, direction * (reach + 5), wrist + 3, 1, '#c7b5b4');
           pixel(g, direction * (reach + 4), wrist - 5, 2, 1, crest);
         }
+        pixel(g, direction * reach - 1, wrist - 2, 2, 3, '#222031');
+        line(g, direction * (reach - 5), wrist - 2, direction * (reach + 4), wrist - 3, 1, crest);
+        line(g, direction * (reach + 2), wrist + 1, direction * (reach + 6), wrist + 4, 1, '#b4acbb');
       }
     }
-    const step = frame % 2 ? Math.sign(armAngle) : 0;
+    const step = Math.sign(armMotion[frame]);
     for (const direction of [-1, 1]) {
       const knee = direction * (10 + step * 2);
       const boot = direction * (11 - step * 2);
@@ -460,6 +513,22 @@ window.TemplarArt = (() => {
     blocks(g, '#151e38', [[-9, -65, 7, 1], [3, -65, 7, 1], [-4, -56, 9, 2]]);
     pixel(g, -2, -55, 1, 2, '#dcbeae');
     pixel(g, 2, -55, 1, 2, '#dcbeae');
+    if (!boss) {
+      const tongue = Math.round(armMotion[frame] / 3);
+      blocks(g, '#171426', [[-9, -59, 18, 4], [-7, -55, 14, 4], [-6, -52, 12, 2]]);
+      blocks(g, '#9881a5', [[-7, -58, 2, 3], [-3, -56, 1, 2], [2, -56, 1, 2], [5, -58, 2, 3]]);
+      blocks(g, '#f2e5d6', [[-6, -57, 1, 3], [6, -57, 1, 3]]);
+      line(g, 0, -54, tongue, -43, 8, '#251625');
+      line(g, tongue, -43, tongue + 1, -36, 7, '#251625');
+      line(g, 0, -54, tongue, -43, 6, '#a93357');
+      line(g, tongue, -43, tongue + 1, -37, 5, '#be4264');
+      line(g, -1, -54, tongue - 1, -43, 2, '#f38ba1');
+      line(g, tongue, -43, tongue, -38, 1, '#ec7990');
+      pixel(g, tongue - 1, -36, 4, 2, '#d45775');
+      line(g, -7, -66, -2, -63, 2, '#13182a');
+      line(g, 7, -66, 2, -63, 2, '#13182a');
+      blocks(g, charge ? '#fff4ab' : '#d8e6ff', [[-5, -63, 3, 1], [3, -63, 3, 1]]);
+    }
     if (boss) {
       blocks(g, ink, [[-14, -75, 28, 7], [-15, -84, 5, 11], [-5, -85, 10, 12], [10, -84, 5, 11]]);
       blocks(g, '#ad6c54', [[-13, -74, 26, 4], [-14, -82, 3, 9], [-4, -84, 8, 10], [11, -82, 3, 9]]);
@@ -480,16 +549,17 @@ window.TemplarArt = (() => {
     }
   }
 
-  function tell(g, entity) {
+  function tell(g, entity, flame, toss) {
     const info = threat[entity.kind];
-    if (!info || (entity.attackPhase !== 'warning' && entity.attackPhase !== 'charge')) return;
+    if (!info || (entity.attackPhase !== 'warning' && entity.attackPhase !== 'charge' && flame !== 2)) return;
     const [rise, fallback] = info;
-    const shape = entity.kind === 'boss' ? bossThreat[entity.role] || fallback
+    const shape = flame || toss === 1 ? 'fire'
+      : entity.kind === 'boss' ? bossThreat[entity.role] || fallback
       : entity.role === 'raider' ? 'dash' : fallback;
     const x = Math.round(entity.x);
     const y = Math.max(43, Math.round(entity.y) - rise - 9);
     const dir = entity.dir > 0 ? 1 : -1;
-    const firing = entity.attackPhase === 'charge';
+    const firing = entity.attackPhase === 'charge' || flame === 2;
     const hot = firing ? '#ff8b67' : '#ffd78c';
     const amount = Math.max(0, Math.min(1, Number(entity.charge) || 0));
     const width = entity.kind === 'boss' ? 22 : 14;
@@ -511,6 +581,10 @@ window.TemplarArt = (() => {
       line(g, x - 4, y + 6, x, y, 1, hot);
       line(g, x, y, x + 4, y + 6, 1, hot);
       pixel(g, x, y + 4, 1, 2, ivory);
+    } else if (shape === 'fire') {
+      blocks(g, '#fb805b', [[x - 3, y + 4, 7, 2], [x - 2, y + 2, 5, 5], [x, y, 2, 4], [x + 1, y - 1, 1, 2]]);
+      blocks(g, hot, [[x - 1, y + 4, 3, 3], [x, y + 2, 1, 3]]);
+      pixel(g, x, y + 5, 1, 1, ivory);
     } else {
       blocks(g, hot, [[x - 4, y + 3, 9, 1], [x, y, 1, 7], [x - 2, y + 1, 5, 1], [x - 2, y + 5, 5, 1]]);
       pixel(g, x, y + 3, 1, 1, ivory);
@@ -524,27 +598,33 @@ window.TemplarArt = (() => {
     const struck = entity.flash > 0.04;
     const direction = entity.dir > 0 ? 1 : -1;
     const phase = clock + identity(entity.animationOffset ?? entity.variant, 7) * 0.07;
-    const frame = Math.floor(phase * (charge ? 15 : 8)) % (kind === 'demon' ? 6 : 4);
+    const titan = kind === 'titan' || kind === 'boss';
     const gear = entity.gear === 'wrap' || entity.gear === 'cap' ? entity.gear : 'standard';
     const look = kind === 'merc' ? variant : variant % 3;
     const role = kind === 'boss' ? (Object.prototype.hasOwnProperty.call(bossArmor, entity.role) ? entity.role : 'fan')
       : kind === 'merc' && ['guard', 'sharpshooter', 'raider'].includes(entity.role) ? entity.role : '';
     const stage = kind === 'boss' && entity.stage === 2 ? 2 : 1;
     const tactic = kind === 'merc' && ['spark', 'firebomb'].includes(entity.tactic) ? entity.tactic : '';
-    const key = 'enemy:' + kind + ':' + frame + ':' + look + ':' + charge + ':' + gear + ':' + role + ':' + stage + ':' + struck + ':' + tactic;
+    const sprint = tactic === 'spark' && entity.attackPhase === 'patrol';
+    const flame = kind === 'demon' && entity.flameAim
+      ? entity.attackPhase === 'breath' ? 2 : entity.attackPhase === 'warning' ? 1 : 0 : 0;
+    const toss = tactic === 'firebomb' && entity.attackPhase === 'warning' && Number.isFinite(entity.bombX) ? 1
+      : tactic === 'firebomb' && entity.bombFlash > 0 ? 2 : 0;
+    const frame = Math.floor(phase * (charge || sprint ? 15 : titan ? 12 : 8)) % (titan ? 8 : kind === 'demon' ? 6 : 4);
+    const key = 'enemy:' + kind + ':' + frame + ':' + look + ':' + charge + ':' + gear + ':' + role + ':' + stage + ':' + struck + ':' + tactic + ':' + sprint + ':' + flame + ':' + toss;
     paint(g, key, kind, x, y, direction, (ctx, half, top, bottom) => {
-      if (kind === 'titan' || kind === 'boss') drawTitan(ctx, frame, variant % 3, kind === 'boss', charge, role, stage);
+      if (titan) drawTitan(ctx, frame, variant % 3, kind === 'boss', charge, role, stage);
       else if (kind === 'pig') drawPig(ctx, frame, variant % 3, charge);
-      else if (kind === 'demon') drawDemon(ctx, frame, variant % 3, charge);
+      else if (kind === 'demon') drawDemon(ctx, frame, variant % 3, charge, flame);
       else if (kind === 'goblin') drawGoblin(ctx, frame, variant % 3);
-      else drawMercenary(ctx, frame, variant, gear, role, tactic);
+      else drawMercenary(ctx, frame, variant, gear, role, tactic, toss, sprint);
       if (struck) {
         ctx.globalCompositeOperation = 'source-atop';
         pixel(ctx, -half, -top, half * 2, top + bottom, 'rgba(255,215,173,0.44)');
         ctx.globalCompositeOperation = 'source-over';
       }
     });
-    tell(g, entity);
+    tell(g, entity, flame, toss);
   }
 
   function collectible(g, x, y, clock = 0) {

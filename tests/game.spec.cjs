@@ -22,7 +22,7 @@ async function reachDefense(page) {
   try {
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('ArrowUp');
-    await page.keyboard.down('Space');
+    await page.keyboard.down('f');
     for (let step = 0; step < 8; step++) {
       if ((await readState(page)).phase !== 'travel') break;
       await advance(page, 4);
@@ -30,7 +30,7 @@ async function reachDefense(page) {
   } finally {
     await page.keyboard.up('ArrowRight');
     await page.keyboard.up('ArrowUp');
-    await page.keyboard.up('Space');
+    await page.keyboard.up('f');
   }
   await expectPhase(page, 'deploy');
 }
@@ -317,7 +317,7 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
   for (let wave = 1; wave <= 7; wave++) {
     await expectPhase(page, 'travel');
     await page.keyboard.down('ArrowRight');
-    await page.keyboard.down('Space');
+    await page.keyboard.down('f');
     let travel = await step(0);
     for (let i = 0; i < 180 && travel.phase === 'travel'; i++) {
       if (travel.hp < 45 && travel.canShield && (travel.trapNear || travel.incoming)) {
@@ -326,12 +326,12 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
       travel = await (travel.grounded && (travel.trapNear || travel.incoming) ? jump() : step(.1));
     }
     await page.keyboard.up('ArrowRight');
-    await page.keyboard.up('Space');
+    await page.keyboard.up('f');
     expect(travel.phase, JSON.stringify(results)).toBe('deploy');
     expect(travel.wave).toBe(wave);
     expect((await readState(page)).slots.filter(Boolean)).toHaveLength(1);
     await tap(page, 'start');
-    await page.keyboard.down('Space');
+    await page.keyboard.down('f');
     let defense = await step(0);
     let looting = false;
     for (let i = 0; i < 500 && defense.phase === 'combat'; i++) {
@@ -345,7 +345,7 @@ test('Nueva York 1 se puede ganar con entradas del navegador en sus siete hordas
       defense = await (defense.grounded && defense.incoming ? jump() : step(.25));
     }
     await page.keyboard.up('ArrowRight');
-    await page.keyboard.up('Space');
+    await page.keyboard.up('f');
     results.push({wave, healthBefore: travel.hp, healthAfter: defense.hp, coins: defense.coins, payout: defense.payout, phase: defense.phase});
     expect(defense.phase, JSON.stringify(results)).toBe(wave === 7 ? 'victory' : 'travel');
     expect(defense.hp).toBeGreaterThan(0);

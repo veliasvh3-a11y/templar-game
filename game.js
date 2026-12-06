@@ -39,6 +39,8 @@
   let unitSelect = 0;
   let weaponSelect = 0;
   let seed = 0;
+  let firePress = 0;
+  let fireUntil = -1;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const clone = object => JSON.parse(JSON.stringify(object));
@@ -52,7 +54,17 @@
     profileRevision++;
     balanceWarning = store.persist(profile) ? '' : 'El navegador no pudo guardar los cambios.';
   };
-  const clearInputs = () => { keys.clear(); pointers.clear(); padActions.clear(); };
+  const clearInputs = () => {
+    keys.clear();
+    pointers.clear();
+    padActions.clear();
+    fireUntil = -1;
+  };
+
+  function triggerFire() {
+    firePress++;
+    fireUntil = s.clock + .13;
+  }
 
   function reset(mission = s.mission ?? profile.unlocked) {
     clearInputs();
@@ -63,7 +75,7 @@
       slots: profile.slots.slice(), world: 0, clock: 0, waveTime: 0, clear: 0,
       coins: 0, earned: 0, payout: 0, shield: 0, powerCooldown: 0,
       spawn: 0, fired: 0, encounter: 0, invulnerable: 0, grounded: true,
-      player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [],
+      player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [], mines: [],
       projectiles: [], hostile: [], hazards: [], drops: [], allies: [], banner: 0,
       blessing: null, fireTick: {},
       notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {},
@@ -145,6 +157,7 @@
     s.spawn = 2.8;
     s.encounter = 0;
     s.obstacles = world.obstacles(city(), localMission(), s.wave, s.runSeed);
+    s.mines = world.mines(s.obstacles, city(), localMission(), s.wave, s.runSeed);
     s.player = { x: 100, y: floor, v: 0, dir: 1 };
     s.grounded = true;
     s.allies = Array.from({ length: profile.mobile }, (_, i) => ({
@@ -271,8 +284,9 @@
 
   function hazardDamage() {
     for (const hazard of s.hazards) {
-      if (hazard.kind !== 'ground-fire' && hazard.kind !== 'spark-burst') continue;
-      const fire = hazard.kind === 'ground-fire';
+      const flame = hazard.kind === 'demon-flame';
+      const fire = flame || hazard.kind === 'ground-fire';
+      if (!fire && hazard.kind !== 'spark-burst') continue;
       if (!fire) hazard.hitTargets ??= [];
       for (const unit of [s.player, ...s.allies]) {
         const id = unit.id || 0;
@@ -285,7 +299,7 @@
           hazard.hitTargets.push(id);
         }
         if (id) damageSupport(unit, hazard.damage);
-        else damage(hazard.damage, fire ? 'Fuego en el suelo' : 'Estallido enemigo', fire);
+        else damage(hazard.damage, flame ? 'Llamas del demonio' : fire ? 'Fuego en el suelo' : 'Estallido enemigo', fire);
       }
     }
   }
@@ -345,6 +359,7 @@
     }
     for (const ally of s.allies) {
       if (ally.id >= 3) continue;
+      ally.dir = p.dir;
       const followX = p.x - p.dir * ally.id * 21;
       ally.x = clamp(ally.x + clamp(followX - ally.x, -240 * dt, 240 * dt), 12, 628);
       if (p.v < -200 && ally.grounded) ally.v = -342;
@@ -370,7 +385,7 @@
     if (s.wave >= 4 && i % 13 === 9) kind = 'titan';
     if (s.left === 1 && s.wave === 7 && bossMission()) kind = 'boss';
     const variant = kind === 'merc' ? Math.floor(i / 2) + city() : i + city();
-    const context = { city: city(), mission: localMission(), wave: s.wave };
+    const context = { city: city(), mission: localMission(), wave: s.wave, horde: true };
     const enemy = combat.spawn(kind, width + 18, kind === 'demon' ? floor - 45 : floor, difficulty(), variant, context);
     if (kind === 'boss') {
       say(enemy.title || 'Jefe de zona en el campo');
@@ -381,34 +396,75 @@
     s.spawn = Math.max(.56, 1.07 - s.wave * .042 - city() * .018);
   }
 
+  function shotTarget(unit, weaponIndex, dir) {
+    const range = combat.weapons[weaponIndex].range;
+    let target = null;
+    let nearest = Infinity;
+    for (const enemy of s.enemies) {
+      if (enemy.h <= 0 || enemy.x >= width) continue;
+      const dx = enemy.x - unit.x;
+      if (dir && dx * dir <= muzzle[weaponIndex]) continue;
+      const box = combat.enemyBounds(enemy);
+      const shotY = (box.top + box.bottom) / 2 - (unit.y - 18);
+      const shotX = dx - (Math.sign(dx) || 1) * muzzle[weaponIndex];
+      const distance = Math.hypot(shotX, shotY);
+      if (distance <= range && distance < nearest) {
+        target = enemy;
+        nearest = distance;
+      }
+    }
+    return target;
+  }
+
+  function fireWithInput(unit) {
+    return down('fire') || (s.clock <= fireUntil && unit.lastFirePress !== firePress);
+  }
+
   function armSquad(dt) {
     const p = s.player;
     const current = profile.equipped[0];
     const weapon = combat.weapons[current];
     s.fired -= dt;
-    if (down('fire') && s.fired <= 0) {
-      const target = s.enemies.reduce((nearest, e) => {
-        const distance = Math.abs(e.x - p.x);
-        if (e.h <= 0 || e.x >= width || (e.x - p.x) * p.dir <= muzzle[current] || distance >= weapon.range || Math.abs(e.y - p.y) >= 105) return nearest;
-        return !nearest || distance < Math.abs(nearest.x - p.x) ? e : nearest;
-      }, null);
+    if (fireWithInput(p) && s.fired <= 0) {
+      const target = shotTarget(p, current, p.dir);
+      p.lastFirePress = firePress;
       if (fire(p.x + p.dir * muzzle[current], p.y - 18, p.dir, current, target, true)) p.firingUntil = s.clock + .09;
       s.fired = weapon.interval;
     }
     for (const ally of s.allies) {
-      if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
+      const mobile = ally.id < 3;
+      if (!mobile && s.supportHealth[ally.id] <= 0) continue;
       ally.ready -= dt;
-      if (ally.ready > 0) continue;
+      if (ally.ready > 0 || (mobile && !fireWithInput(ally))) continue;
       const equipped = profile.equipped[ally.id];
-      const spec = combat.weapons[equipped];
-      const target = s.enemies.reduce((nearest, e) => {
-        if (e.h <= 0 || e.x >= width || Math.hypot(e.x - ally.x, e.y - ally.y) > spec.range) return nearest;
-        return !nearest || Math.abs(e.x - ally.x) < Math.abs(nearest.x - ally.x) ? e : nearest;
-      }, null);
-      if (!target) continue;
-      ally.dir = target.x >= ally.x ? 1 : -1;
+      const target = shotTarget(ally, equipped, mobile ? p.dir : 0);
+      if (!target && !mobile) continue;
+      ally.dir = mobile ? p.dir : target.x >= ally.x ? 1 : -1;
+      if (mobile) ally.lastFirePress = firePress;
       if (fire(ally.x + ally.dir * muzzle[equipped], ally.y - 18, ally.dir, equipped, target)) ally.firingUntil = s.clock + .09;
-      ally.ready = spec.interval * (ally.id < 3 ? 2.4 : 2);
+      ally.ready = combat.weapons[equipped].interval * (mobile ? 1.35 : 2);
+    }
+  }
+
+  function stepMines(dt) {
+    for (const mine of s.mines) {
+      const dx = Math.abs(mine.x - s.world);
+      if (mine.phase === 'idle' && dx < 26 && s.player.y > floor - 17) {
+        mine.phase = 'warning';
+        mine.timer = .48;
+        audio.play('mine-warning');
+      } else if (mine.phase === 'warning') {
+        mine.timer -= dt;
+        if (mine.timer > 0) continue;
+        mine.phase = 'spent';
+        mine.timer = .3;
+        const x = mine.x - s.world + s.player.x;
+        burst(x, floor - 5, '#ffc477', 18);
+        audio.play('mine');
+        if (Math.hypot(dx, floor - s.player.y) < 52) damage(16, 'Bomba del recorrido');
+      } else if (mine.phase === 'spent' && mine.timer > 0) {
+        mine.timer = Math.max(0, mine.timer - dt);
+      }
     }
   }
 
@@ -484,6 +540,7 @@
     s.invulnerable = Math.max(0, s.invulnerable - dt);
     s.powerCooldown = Math.max(0, s.powerCooldown - dt);
     const offset = movePlayer(dt);
+    if (s.phase === 'travel') stepMines(dt);
     if (s.phase === 'defeat') return;
     if (!s.clear) {
       if (s.phase === 'combat') s.waveTime += dt;
@@ -497,9 +554,10 @@
         const hazardCount = s.hazards.length;
         combat.updateEnemy(e, dt, { clock: s.clock, wave: s.wave, travel: s.phase === 'travel',
           player: s.player, hostile: s.hostile, hazards: s.hazards, advance: offset / dt });
-        if (e.attackPhase === 'warning' && attackBefore !== 'warning' && (e.kind === 'boss' || e.tactic)) audio.play('warning');
+        if (e.attackPhase === 'warning' && attackBefore !== 'warning' && (e.kind === 'boss' || e.tactic || e.flameAim)) audio.play('warning');
         if (s.hazards.length > hazardCount) {
-          const cue = s.hazards[hazardCount].kind === 'spark-burst' ? 'selfburst' : 'firebomb';
+          const kind = s.hazards[hazardCount].kind;
+          const cue = kind === 'spark-burst' ? 'selfburst' : kind === 'demon-flame' ? 'demon-flame' : 'firebomb';
           audio.play(cue);
         }
       }
@@ -839,6 +897,7 @@
     if (defense) formation();
     if (s.phase === 'travel') {
       for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
+      for (const mine of s.mines) world.drawMine(g, mine, mine.x - s.world + s.player.x, s.clock, profile.settings.reduced);
     }
     combat.drawHazards(g, s.hazards, s.clock);
     for (const drop of s.drops) art.collectible(g, drop.x, drop.y, profile.settings.reduced ? 0 : s.clock);
@@ -968,6 +1027,7 @@
     control.addEventListener('pointerdown', event => {
       if (!active.includes(s.phase) || s.paused) return;
       pointers.set(event.pointerId, control.dataset.k);
+      if (control.dataset.k === 'fire') triggerFire();
       try { control.setPointerCapture(event.pointerId); } catch {}
     });
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -975,20 +1035,24 @@
     }
   }
 
-  const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ' ': 'fire', a: 'left', d: 'right', w: 'jump' };
+  const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', f: 'fire', a: 'left', d: 'right', w: 'jump' };
+  const gameKey = key => key.length === 1 ? key.toLowerCase() : key;
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.repeat) setPause(!s.paused);
     const ability = { 1: 'shield', 2: 'drone', 3: 'air', 4: 'blessing' }[event.key];
     if (ability && fighting() && !event.repeat) power(ability);
-    const action = map[event.key];
+    const key = gameKey(event.key);
+    const action = map[key];
     if (action && active.includes(s.phase) && !s.paused) {
       event.preventDefault();
-      keys.set(action, event.key);
+      keys.set(action, key);
+      if (action === 'fire' && !event.repeat) triggerFire();
     }
   });
   window.addEventListener('keyup', event => {
-    const action = map[event.key];
-    if (keys.get(action) === event.key) keys.delete(action);
+    const key = gameKey(event.key);
+    const action = map[key];
+    if (keys.get(action) === key) keys.delete(action);
   });
   for (const event of ['pointerup', 'click', 'keydown']) {
     document.addEventListener(event, () => { void audio.unlock(); }, { passive: true });
@@ -1053,6 +1117,7 @@
     if (pad.axes[0] > .35 || padButtons[15]) padActions.add('right');
     if (padButtons[0]) padActions.add('jump');
     if (padButtons[2] || padButtons[7]) padActions.add('fire');
+    if (edge(2) || edge(7)) triggerFire();
     if (edge(1)) power('blessing');
     if (edge(3)) power('shield');
     if (edge(4)) power('drone');
@@ -1085,7 +1150,7 @@
       }
     };
   }
-  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'selfburst', 'firebomb']);
+  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'selfburst', 'firebomb', 'demon-flame', 'mine-warning', 'mine']);
   audio.onCue?.(({ event, label }) => {
     if (!profile.settings.captions || !captionEvents.has(event) || !label) return;
     $('soundCaption').textContent = label;

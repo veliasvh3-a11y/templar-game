@@ -16,11 +16,13 @@ window.TemplarCombat = (() => {
     boss:   { hp: 105, width: 58, height: 78, speed: 25, touchDamage: 25 }
   };
 
+  const hordeHealth = { merc: 1.8, goblin: 1.65, pig: 1.55, demon: 1.75, titan: 1.55, boss: 1.38 };
   const flameSpread = [-0.32, -0.16, 0, 0.16, 0.32];
   const straight = [0];
   const scoutBurstRadius = 61;
   const scoutWarning = 0.86;
   const bombWarning = 0.64;
+  const demonBreath = { warning: 0.63, duration: 0.84, reach: 275, spread: 0.34 };
 
   const mercRoles = ['rifle', 'raider', 'rifle', 'sharpshooter', 'guard', 'raider', 'rifle', 'rifle'];
 
@@ -209,7 +211,6 @@ window.TemplarCombat = (() => {
   function spawn(kind, x, y, difficulty = 1, variant = 0, context = {}) {
     const spec = bestiary[kind] || bestiary.merc;
     const rank = Math.min(1, Math.max(0, (difficulty - 1) / 5));
-    const maxHp = Math.round(spec.hp * (1 + rank * 0.4));
     const boss = kind === 'boss';
     const [title, bossRole] = boss ? cityBosses[context.city] || cityBosses[0] : [];
     const role = boss ? bossRole : kind === 'merc'
@@ -218,15 +219,20 @@ window.TemplarCombat = (() => {
     const gear = kind !== 'merc' ? null : ['wrap', 'cap'].includes(context.gear)
       ? context.gear : Number.isInteger(context.city) ? (variant % 2 ? 'wrap' : 'cap') : null;
     const tactic = gear === 'wrap' ? 'spark' : gear === 'cap' ? 'firebomb' : null;
-    const movement = tactic === 'spark' ? 2.14 : role === 'raider' ? 1.45 : role === 'guard' ? 0.86 : 1;
+    const openingBomb = Boolean(context.horde && tactic === 'firebomb');
+    const openingBreath = Boolean(context.horde && kind === 'demon' && Math.abs(variant % 12) >= 6);
+    const maxHp = Math.round(spec.hp * (1 + rank * 0.4) * (context.horde ? hordeHealth[kind] || 1 : 1))
+      + (openingBomb ? 2 : 0);
+    const movement = tactic === 'spark' ? 2.85 : role === 'raider' ? 1.45 : role === 'guard' ? 0.86 : 1;
     return {
       kind, variant, role, gear, tactic, x, y, baseY: y, h: maxHp, maxHp, dir: -1,
       ...(boss ? { title, stage: 1, intent: null } : {}),
       age: 0, flash: 0, hit: 0, speed: spec.speed * (1 + rank * 0.24) * movement,
       touchDamage: Math.round(spec.touchDamage * (1 + rank * 0.35)),
-      attackTimer: 0.85 + Math.abs(x % 13) / 12,
+      attackTimer: openingBomb ? 0.52 : 0.85 + Math.abs(x % 13) / 12,
       attackPhase: 'patrol', charge: 0, phaseTimer: 0,
-      aggression: rank, attackCount: 0, burning: 0, suppression: 0
+      aggression: rank, attackCount: 0, burning: 0, suppression: 0,
+      openingBomb, openingBreath
     };
   }
 
@@ -313,15 +319,17 @@ window.TemplarCombat = (() => {
     const duration = 0.67;
     const x = e.x + e.dir * 15;
     hazards.push({ kind: 'fire-orb', x, startX: x, y: e.y - 22, startY: e.y - 22,
-      targetX: e.bombX, targetY: e.y, radius: 32, life: duration, duration, damage: 8 });
+      targetX: e.bombX, targetY: e.y, radius: 32, life: duration, duration, damage: 6 });
     e.bombX = null;
+    e.bombFlash = 0.28;
   }
 
-  function updateRanged(e, hostile, player, distance, travel, hazards) {
+  function updateRanged(e, hostile, player, distance, hazards) {
     const type = e.kind;
     const tactic = mercTactics[e.role] || mercTactics.rifle;
-    const attackRange = type === 'merc' ? tactic.range : type === 'demon' ? 365 : 360;
-    const throwsBomb = Boolean(hazards && e.tactic === 'firebomb' && e.attackCount % 2 === 1);
+    const throwsBomb = Boolean(hazards && e.tactic === 'firebomb' && e.attackCount % 2 === (e.openingBomb ? 0 : 1));
+    const attackRange = throwsBomb ? Math.max(tactic.range, e.openingBomb && e.attackCount === 0 ? 535 : 385)
+      : type === 'merc' ? tactic.range : 360;
     const warning = throwsBomb ? bombWarning : type === 'merc' ? tactic.warning : 0.45;
     if (e.attackPhase === 'warning') {
       e.charge = Math.max(0, 1 - e.phaseTimer / warning);
@@ -334,14 +342,11 @@ window.TemplarCombat = (() => {
       if (type === 'merc') {
         if (throwsBomb) {
           throwOrb(e, hazards);
-          e.attackTimer = 3.25 - e.aggression * 0.36;
+          e.attackTimer = 2.15 - e.aggression * 0.36;
         } else {
           e.attackTimer = fireMercenary(e, hostile, player, damage) - e.aggression * 0.44;
         }
         e.intentAngle = null;
-      } else if (type === 'demon') {
-        hostileShot(hostile, e, player, { y: e.y - 8, speed: 148, damage: 5 + damage, color: '#ce91ff', size: 4 });
-        e.attackTimer = (travel ? 2.25 : 2.65) - e.aggression * 0.4;
       } else if (type === 'titan') {
         hostileShot(hostile, e, player, { y: e.y - 31, speed: 156, damage: 5 + damage, color: '#94bdff', size: 4, angles: [-0.18, 0.18] });
         e.attackTimer = 2.9 - e.aggression * 0.42;
@@ -355,6 +360,61 @@ window.TemplarCombat = (() => {
       if (throwsBomb) e.bombX = clamp(player.x, 12, 628);
       else if (e.role === 'sharpshooter') e.intentAngle = aim(e, player, e.y - 18);
     }
+  }
+
+  function updateDemon(e, dt, player, hostile, hazards, distance, travel) {
+    if (e.attackPhase === 'warning') {
+      e.charge = clamp(1 - e.phaseTimer / (e.flameAim ? demonBreath.warning : 0.45), 0, 1);
+      if (e.phaseTimer > 0) return;
+      if (e.flameAim) {
+        e.attackPhase = 'breath';
+        e.phaseTimer = demonBreath.duration;
+        const { duration, reach, spread } = demonBreath;
+        hazards.push({ kind: 'demon-flame', x: e.x + e.dir * 15, y: e.y - 8,
+          angle: e.flameAim.angle, reach, spread, life: duration, duration,
+          damage: 6 + Math.round(e.aggression * 2) });
+      } else {
+        hostileShot(hostile, e, player, { y: e.y - 8, speed: 148,
+          damage: 5 + Math.round(1 + e.aggression * 2), color: '#ce91ff', size: 4 });
+        e.attackPhase = 'recover';
+        e.phaseTimer = 0.22;
+        e.attackCount++;
+        e.attackTimer = (travel ? 2.25 : 2.65) - e.aggression * 0.4;
+        e.charge = 0;
+      }
+      return;
+    }
+
+    if (e.attackPhase === 'breath') {
+      if (e.phaseTimer <= 0) {
+        e.attackPhase = 'recover';
+        e.phaseTimer = 0.43;
+        e.flameAim = null;
+        e.attackCount++;
+        e.attackTimer = 2.8 - e.aggression * 0.45;
+        e.charge = 0;
+      }
+      return;
+    }
+
+    e.y = e.baseY + Math.sin(e.age * 4.1 + (Number(e.variant) || 0)) * 20;
+    e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
+    if (travel || distance > 14) e.x += e.dir * e.speed * dt;
+    if (e.attackPhase === 'recover') {
+      if (e.phaseTimer <= 0) e.attackPhase = 'patrol';
+      return;
+    }
+    if (e.attackTimer > 0 || distance >= 365 || distance <= 36) return;
+    const x = e.x + e.dir * 15;
+    const y = e.y - 8;
+    const canReach = (player.x - x) * e.dir > 0 && Math.hypot(player.x - x, player.y - 16 - y) < demonBreath.reach - 8;
+    const wantsBreath = Boolean(hazards && e.attackCount % 2 === (e.openingBreath ? 0 : 1));
+    if (e.openingBreath && e.attackCount === 0 && wantsBreath && !canReach) return;
+    const breath = wantsBreath && canReach;
+    e.flameAim = breath ? { angle: aim(e, player, y) } : null;
+    e.attackPhase = 'warning';
+    e.phaseTimer = breath ? demonBreath.warning : 0.45;
+    e.charge = 0.01;
   }
 
   function bossIntent(e, player, duration, distance) {
@@ -438,6 +498,27 @@ window.TemplarCombat = (() => {
   }
 
   function drawIntent(g, e) {
+    if (e.attackPhase === 'warning' && e.flameAim) {
+      const { angle } = e.flameAim;
+      const x = e.x + e.dir * 15;
+      const y = e.y - 8;
+      g.save();
+      g.translate(x, y);
+      g.rotate(angle);
+      g.fillStyle = '#d43b32';
+      g.strokeStyle = '#ffd086';
+      g.globalAlpha = 0.22 + 0.23 * e.charge;
+      g.setLineDash([6, 4]);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(demonBreath.reach, -demonBreath.reach * demonBreath.spread);
+      g.lineTo(demonBreath.reach, demonBreath.reach * demonBreath.spread);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+      return;
+    }
     if (e.attackPhase === 'warning' && (e.tactic === 'spark' || Number.isFinite(e.bombX))) {
       const spark = e.tactic === 'spark';
       const x = spark ? e.x : e.bombX;
@@ -501,26 +582,28 @@ window.TemplarCombat = (() => {
     if (e.suppression > 0) e.suppression = Math.max(0, e.suppression - dt);
     e.age += dt;
     e.flash = Math.max(0, e.flash - dt);
+    if (e.bombFlash > 0) e.bombFlash = Math.max(0, e.bombFlash - dt);
     e.attackTimer -= dt;
     e.phaseTimer -= dt;
-    const distance = Math.abs(e.x - player.x);
     if (travel) e.x -= advance * dt * 0.45;
+    const distance = Math.abs(e.x - player.x);
     if (e.kind === 'boss') {
       updateBoss(e, dt, player, hostile, distance);
     } else if (e.tactic === 'spark' && hazards) {
       updateScout(e, dt, player, hazards, distance, travel);
     } else if (e.kind === 'pig') {
       updatePig(e, dt, player, distance, travel);
+    } else if (e.kind === 'demon') {
+      updateDemon(e, dt, player, hostile, hazards, distance, travel);
     } else {
       if (e.attackPhase !== 'warning' || (e.role !== 'sharpshooter' && !Number.isFinite(e.bombX))) {
         e.dir = travel ? -1 : Math.sign(player.x - e.x) || e.dir;
       }
-      if (e.kind === 'demon') e.y = e.baseY + Math.sin(e.age * 4.1 + (Number(e.variant) || 0)) * 20;
       const stopAt = e.kind === 'merc' ? (mercTactics[e.role] || mercTactics.rifle).stop : 14;
       if (travel || (distance > stopAt && e.attackPhase !== 'warning')) {
         e.x += e.dir * e.speed * dt * (e.suppression > 0 ? 0.70 : 1);
       }
-      if (e.kind !== 'goblin') updateRanged(e, hostile, player, distance, travel, hazards);
+      if (e.kind !== 'goblin') updateRanged(e, hostile, player, distance, hazards);
     }
     if (!travel) e.x = Math.max(0, Math.min(660, e.x));
   }
@@ -529,13 +612,13 @@ window.TemplarCombat = (() => {
     for (let i = hazards.length - 1; i >= 0; i--) {
       const hazard = hazards[i];
       hazard.life -= dt;
-      hazard.x -= offset;
+      hazard.x -= offset * (hazard.kind === 'demon-flame' ? 0.45 : 1);
       if (hazard.kind === 'fire-orb') {
         hazard.startX -= offset;
         hazard.targetX -= offset;
         if (hazard.life <= 0) {
           hazards[i] = { kind: 'ground-fire', x: hazard.targetX, y: hazard.targetY,
-            radius: hazard.radius, damage: hazard.damage, life: 2.45, duration: 2.45 };
+            radius: hazard.radius, damage: hazard.damage, life: 3.85, duration: 3.85 };
           continue;
         }
         const t = 1 - hazard.life / hazard.duration;
@@ -546,38 +629,102 @@ window.TemplarCombat = (() => {
     }
   }
 
+  function breathReach(hazard) {
+    return hazard.reach * clamp((hazard.duration - hazard.life) / 0.17, 0, 1);
+  }
+
   function hazardHits(hazard, unit) {
     if (hazard.life <= 0 || hazard.kind === 'fire-orb') return false;
     if (hazard.kind === 'ground-fire') return Math.abs(unit.x - hazard.x) <= hazard.radius
       && unit.y >= hazard.y - 19 && unit.y <= hazard.y + 12;
     if (hazard.kind === 'spark-burst') return Math.hypot(unit.x - hazard.x, unit.y - hazard.y + 2) <= hazard.radius;
+    if (hazard.kind === 'demon-flame') {
+      const dx = unit.x - hazard.x;
+      const dy = unit.y - 15 - hazard.y;
+      const cosine = Math.cos(hazard.angle);
+      const sine = Math.sin(hazard.angle);
+      const forward = dx * cosine + dy * sine;
+      const across = Math.abs(dy * cosine - dx * sine);
+      return forward > 0 && forward <= breathReach(hazard) && across < 9 + forward * hazard.spread;
+    }
     return false;
+  }
+
+  function drawBreath(g, hazard, clock) {
+    const reach = breathReach(hazard);
+    const height = reach * hazard.spread;
+    g.save();
+    g.translate(hazard.x, hazard.y);
+    g.rotate(hazard.angle);
+    g.globalAlpha = Math.min(1, hazard.life / 0.19);
+    g.fillStyle = 'rgba(255,66,21,.48)';
+    g.beginPath();
+    g.moveTo(0, -4);
+    g.lineTo(reach, -height);
+    g.lineTo(reach, height);
+    g.lineTo(0, 4);
+    g.fill();
+    for (let x = 0; x < reach; x += 8) {
+      const spread = x * hazard.spread;
+      const y = Math.round(Math.sin(x * 0.19 - clock * 45) * spread * 0.72);
+      g.fillStyle = '#e84730';
+      g.fillRect(x, y - 5, 14, 11);
+      g.fillStyle = '#ffae4b';
+      g.fillRect(x + 2, y - 3, 10, 7);
+      g.fillStyle = '#ffe5a0';
+      g.fillRect(x, Math.round(y * 0.42) - 1, 8, 3);
+    }
+    g.restore();
   }
 
   function drawHazards(g, hazards, clock) {
     g.save();
     for (const hazard of hazards) {
+      g.globalAlpha = 1;
       const x = Math.round(hazard.x);
       const y = Math.round(hazard.y);
       if (hazard.kind === 'fire-orb') {
-        const lift = Math.sin(clock * 33) * 3;
-        g.fillStyle = '#ffcb81';
-        g.fillRect(x - 1, y - 10 + lift, 3, 5);
-        g.fillStyle = '#521e38';
-        g.fillRect(x - 5, y - 4, 10, 10);
-        g.fillStyle = '#ed7850';
-        g.fillRect(x - 3, y - 2, 6, 6);
+        const direction = Math.sign(hazard.targetX - hazard.startX);
+        const phase = 1 - hazard.life / hazard.duration;
+        for (let ember = 1; ember <= 4; ember++) {
+          g.fillStyle = ember % 2 ? '#f86831' : '#ffc66a';
+          g.fillRect(x - direction * ember * 10, y + Math.sin(clock * 37 + ember) * 7, 5 - ember, 5 - ember);
+        }
+        g.save();
+        g.translate(x, y);
+        g.rotate(phase * direction * Math.PI * 3);
+        g.fillStyle = '#24182a';
+        g.fillRect(-6, -4, 12, 14);
+        g.fillRect(-3, -9, 6, 7);
+        g.fillStyle = '#7baa85';
+        g.fillRect(-4, -3, 8, 11);
+        g.fillStyle = '#f8783a';
+        g.fillRect(-3, 2, 6, 5);
+        g.fillRect(-5, -12, 10, 6);
+        g.fillStyle = '#ffda79';
+        g.fillRect(-2, -15 - Math.round(Math.sin(clock * 37) * 2), 5, 7);
+        g.restore();
       } else if (hazard.kind === 'ground-fire') {
         g.globalAlpha = Math.min(1, hazard.life / 0.38);
-        g.fillStyle = '#602837';
-        g.fillRect(x - hazard.radius, y - 2, hazard.radius * 2, 4);
+        g.fillStyle = '#7a302d';
+        g.fillRect(x - hazard.radius, y - 3, hazard.radius * 2, 6);
+        g.fillStyle = '#f07b35';
+        g.fillRect(x - hazard.radius + 3, y - 4, hazard.radius * 2 - 6, 2);
         for (let dx = -hazard.radius + 3; dx < hazard.radius; dx += 7) {
-          const height = 5 + Math.round((1 + Math.sin(clock * 17 + dx)) * 4);
-          g.fillStyle = '#dc5734';
-          g.fillRect(x + dx - 2, y - height, 5, height);
-          g.fillStyle = '#ffc363';
-          g.fillRect(x + dx - 1, y - height + 3, 3, height - 3);
+          const height = 9 + Math.round((1 + Math.sin(clock * 17 + dx)) * 6);
+          const lean = Math.round(Math.sin(clock * 12 + dx) * 2);
+          g.fillStyle = '#e44a2c';
+          g.fillRect(x + dx - 4, y - height + 4, 9, height - 4);
+          g.fillRect(x + dx + lean - 2, y - height, 5, 7);
+          g.fillStyle = '#ff973c';
+          g.fillRect(x + dx - 2, y - height + 6, 5, height - 6);
+          g.fillStyle = '#ffe099';
+          g.fillRect(x + dx - 1, y - Math.round(height * 0.45), 3, Math.round(height * 0.45));
+          g.fillStyle = '#ffd586';
+          g.fillRect(x + dx + lean, y - height - 4 - Math.round((clock * 14 + dx + 36) % 8), 2, 2);
         }
+      } else if (hazard.kind === 'demon-flame') {
+        drawBreath(g, hazard, clock);
       } else {
         const progress = 1 - hazard.life / hazard.duration;
         const radius = hazard.radius * (0.25 + 0.75 * progress);

@@ -19,7 +19,8 @@
     air: 'Apoyo aéreo', deploy: 'Puesto de defensa', wave: 'Llega una horda',
     victory: 'Misión cumplida', defeat: 'Escuadrón derrotado',
     warning: 'Ataque enemigo inminente', boss: 'Entra el jefe', checkpoint: 'Punto de control guardado',
-    blessing: 'Bendición · Vitalidad restaurada', firebomb: 'Bomba de fuego en el aire', selfburst: 'Explosión enemiga'
+    blessing: 'Bendición · Vitalidad restaurada', firebomb: 'Bomba de fuego en el aire', selfburst: 'Explosión enemiga',
+    'demon-flame': 'El demonio escupe fuego', 'mine-warning': 'Bomba del recorrido activada', mine: 'Explosión en el recorrido'
   };
   const sceneTones = [55, 62, 49, 52, 58, 65, 46, 61, 43, 41];
   // Original Dorian phrases with a reciting tone and unaccompanied cadences.
@@ -193,6 +194,18 @@
     selfburst() {
       grit(0.30, 0.24, 1900, 140);
       tone(155, 49, 0.29, 0.14, 'triangle');
+    },
+    'demon-flame'() {
+      grit(0.52, 0.19, 1100, 360, 'bandpass');
+      tone(98, 68, 0.42, 0.10, 'sawtooth');
+    },
+    'mine-warning'() {
+      tone(680, 630, 0.10, 0.08, 'square');
+      tone(770, 740, 0.10, 0.08, 'square', 0.18);
+    },
+    mine() {
+      grit(0.37, 0.22, 1600, 125);
+      tone(128, 40, 0.30, 0.13, 'triangle');
     },
     deploy() {
       chime([196, 293, 392], 0.19, 0.13, 'triangle');

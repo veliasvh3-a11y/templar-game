@@ -242,3 +242,104 @@ test('el tirador alterna disparo y lanzamiento con fuego localizado en el suelo'
   expect(result).toEqual({ gear: 'cap', tactic: 'firebomb', first: [1, 1, 0], telegraph: 155,
     safeInFlight: true, arc: true, landed: 'ground-fire', x: 140, burnsGround: true, missesAbove: true });
 });
+
+test('la defensa refuerza el bestiario y el explorador de turbante corre más', async ({page}) => {
+  const values = await page.evaluate(() => {
+    const { spawn } = TemplarCombat;
+    const types = ['merc', 'goblin', 'pig', 'demon', 'titan', 'boss'];
+    return {
+      route: types.map(kind => spawn(kind, 240, 280).maxHp),
+      defense: types.map(kind => spawn(kind, 240, 280, 1, 0, {horde: true}).maxHp),
+      cap: spawn('merc', 240, 280, 1, 0, {gear: 'cap', horde: true}).maxHp,
+      speedRatio: spawn('merc', 240, 280, 1, 0, {gear: 'wrap'}).speed / spawn('merc', 240, 280).speed
+    };
+  });
+  expect(values.route).toEqual([3, 2, 9, 5, 20, 105]);
+  expect(values.defense).toEqual([5, 3, 14, 9, 31, 145]);
+  expect(values.cap).toBe(7);
+  expect(values.speedRatio).toBeCloseTo(2.85);
+});
+
+test('la gorra abre con una botella ardiente y el fuego sigue visible al aterrizar', async ({page}) => {
+  const result = await page.evaluate(() => {
+    const { spawn, updateEnemy, updateHazards, drawHazards, hazardHits } = TemplarCombat;
+    const player = {x: 100, y: 280};
+    const enemy = spawn('merc', 658, 280, 1, 0, {gear: 'cap', horde: true});
+    const hostile = [];
+    const hazards = [];
+    const game = {player, hostile, hazards};
+    let locked;
+    let elapsed = 0;
+    for (let frame = 0; frame < 110 && !hazards.length; frame++) {
+      updateEnemy(enemy, 1 / 60, game);
+      elapsed += 1 / 60;
+      if (Number.isFinite(enemy.bombX)) locked = enemy.bombX;
+    }
+    const ignited = hazards[0]?.kind === 'fire-orb';
+    const firingBeforeFlask = hostile.length;
+    updateHazards(hazards, 0.7);
+    updateHazards(hazards, 2.6);
+    const fire = hazards[0];
+    const canvas = document.createElement('canvas');
+    canvas.width = 200;
+    canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    drawHazards(ctx, hazards, 0.5);
+    const pixels = ctx.getImageData(65, 253, 70, 28).data;
+    let warmPixels = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 170 && pixels[i + 3] > 100 && pixels[i] > pixels[i + 2] + 50) warmPixels++;
+    }
+    game.player = {x: 355, y: 280};
+    for (let frame = 0; frame < 200 && !hostile.length; frame++) {
+      updateEnemy(enemy, 1 / 60, game);
+    }
+    return {locked, elapsed, ignited, firingBeforeFlask, bulletsAfterFlask: hostile.length,
+      floorFire: fire?.kind, warmPixels, stayBurns: hazardHits(fire, player),
+      dodgeLeaps: !hazardHits(fire, {x: 100, y: 250})};
+  });
+  expect(result).toMatchObject({locked: 100, ignited: true, firingBeforeFlask: 0, floorFire: 'ground-fire',
+    stayBurns: true, dodgeLeaps: true});
+  expect(result.elapsed).toBeLessThan(1.4);
+  expect(result.bulletsAfterFlask).toBeGreaterThan(0);
+  expect(result.warmPixels).toBeGreaterThan(150);
+});
+
+test('el demonio conserva su disparo y las llamas siguen el aviso visible', async ({page}) => {
+  const result = await page.evaluate(() => {
+    const { spawn, updateEnemy, updateHazards, hazardHits, drawHazards } = TemplarCombat;
+    const player = {x: 190, y: 280};
+    const enemy = spawn('demon', 360, 221);
+    const hostile = [];
+    const hazards = [];
+    const game = {player, hostile, hazards};
+    enemy.attackTimer = 0;
+    for (let i = 0; i < 80 && !hostile.length; i++) updateEnemy(enemy, 1 / 60, game);
+    const purple = hostile[0]?.color === '#ce91ff';
+    enemy.x = 360;
+    enemy.attackPhase = 'patrol';
+    enemy.attackTimer = 0;
+    updateEnemy(enemy, 1 / 60, game);
+    const warning = enemy.attackPhase === 'warning' && hazards.length === 0;
+    const aim = enemy.flameAim.angle;
+    game.player = { x: 510, y: 280 };
+    for (let i = 0; i < 50 && !hazards.length; i++) updateEnemy(enemy, 1 / 60, game);
+    const flame = hazards[0];
+    const windup = !hazardHits(flame, player);
+    updateHazards(hazards, 0.2);
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 360;
+    const ctx = canvas.getContext('2d');
+    drawHazards(ctx, hazards, 0.3);
+    const drawn = ctx.getImageData(220, 210, 35, 65).data.some(channel => channel > 0);
+    const hitsOriginal = hazardHits(flame, player);
+    const missesBehind = !hazardHits(flame, game.player);
+    const missesAbove = !hazardHits(flame, {x: player.x, y: 120});
+    updateHazards(hazards, .75);
+    return {purple, warning, lock: flame.angle === aim, windup, hitsOriginal, missesBehind, missesAbove,
+      damage: flame.damage, drawn, expired: !hazards.length};
+  });
+  expect(result).toEqual({purple: true, warning: true, lock: true, windup: true, hitsOriginal: true,
+    missesBehind: true, missesAbove: true, damage: 6, drawn: true, expired: true});
+});

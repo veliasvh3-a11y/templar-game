@@ -672,6 +672,48 @@ window.TemplarWorld = (() => {
     return route;
   }
 
+  function mines(obstacles, city, mission, wave, runSeed = 0) {
+    const rng = random((city + 1) * 9739 + mission * 9403 + wave * 8329 + runSeed * 15271);
+    const candidates = [];
+    for (let i = 1; i < obstacles.length; i++) {
+      const first = obstacles[i - 1];
+      const next = obstacles[i];
+      const left = first.x + first.width / 2;
+      const right = next.x - next.width / 2;
+      if (right - left >= 52) candidates.push({ x: Math.round((left + right) / 2), order: rng() });
+    }
+    const count = 3 + Math.floor((wave - 1) / 2);
+    return candidates.sort((a, b) => a.order - b.order).slice(0, count)
+      .sort((a, b) => a.x - b.x).map(({ x }) => ({ x, phase: 'idle', timer: 0 }));
+  }
+
+  function drawMine(g, mine, x, clock, reduced) {
+    if (x < -65 || x > WIDTH + 65) return;
+    if (mine.phase === 'spent') {
+      box(g, '#34303a', x - 11, STREET - 2, 22, 3);
+      if (mine.timer <= 0) return;
+      const radius = 23 + Math.round((1 - mine.timer / .3) * 32);
+      g.save();
+      g.globalAlpha = Math.min(1, mine.timer / .23);
+      polygon(g, '#c44d48', [[x - radius, STREET], [x, STREET - radius], [x + radius, STREET]]);
+      polygon(g, '#f4a557', [[x - radius * .65, STREET], [x + 3, STREET - radius * .8], [x + radius * .62, STREET]]);
+      box(g, '#fff0bd', x - 3, STREET - 13, 6, 12);
+      g.restore();
+      return;
+    }
+    const warning = mine.phase === 'warning';
+    box(g, '#171820', x - 11, STREET - 4, 22, 5);
+    box(g, '#523548', x - 8, STREET - 8, 16, 5);
+    box(g, '#a66c6f', x - 5, STREET - 10, 10, 2);
+    box(g, warning ? '#fff1aa' : '#f07176', x - 2, STREET - 8, 4, 4);
+    if (!warning) return;
+    const glow = reduced || Math.sin(clock * 39) > 0;
+    box(g, glow ? '#ff8b67' : '#a65351', x - 51, STREET + 3, 102, 2);
+    box(g, '#1b1624', x - 12, STREET - 32, 24, 12);
+    box(g, '#7b3c48', x - 10, STREET - 27, 20, 3);
+    box(g, '#fcb974', x - 10, STREET - 27, Math.max(1, Math.round(20 * (1 - mine.timer / .48))), 3);
+  }
+
   function drawObstacle(g, o, x, clock = 0) {
     if (x + o.width / 2 < 0 || x - o.width / 2 > WIDTH) return;
     const left = Math.round(x - o.width / 2);
@@ -709,5 +751,5 @@ window.TemplarWorld = (() => {
     }
   }
 
-  return { cities, briefing, background, obstacles, drawObstacle };
+  return { cities, briefing, background, obstacles, mines, drawMine, drawObstacle };
 })();

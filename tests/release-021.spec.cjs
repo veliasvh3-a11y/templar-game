@@ -30,14 +30,14 @@ async function reachFirstDeployment(page) {
   try {
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('ArrowUp');
-    await page.keyboard.down('Space');
+    await page.keyboard.down('f');
     for (let step = 0; step < 8 && (await state(page)).phase === 'travel'; step++) {
       await advance(page, 4);
     }
   } finally {
     await page.keyboard.up('ArrowRight');
     await page.keyboard.up('ArrowUp');
-    await page.keyboard.up('Space');
+    await page.keyboard.up('f');
   }
   expect((await state(page)).phase).toBe('deploy');
 }
@@ -98,13 +98,13 @@ test('el despliegue guarda y reanuda salud, botín y semilla tras recargar', asy
   await expect(page.locator('#deployment')).toBeVisible();
 
   await tap(page, 'start');
-  await page.keyboard.down('Space');
+  await page.keyboard.down('f');
   try {
     for (let step = 0; step < 32 && (await state(page)).phase === 'combat'; step++) {
       await advance(page, 2);
     }
   } finally {
-    await page.keyboard.up('Space');
+    await page.keyboard.up('f');
   }
   const betweenWaves = carried(await state(page));
   expect(betweenWaves).toMatchObject({phase: 'travel', wave: 2});
@@ -199,14 +199,14 @@ test('la victoria registra el resultado, abona una sola vez y limpia el punto de
   await tap(page, 'continueCheckpoint');
   expect(carried(await state(page))).toMatchObject({mission: 1, phase: 'deploy', wave: 7, coins: 25});
   await tap(page, 'start');
-  await page.keyboard.down('Space');
+  await page.keyboard.down('f');
   try {
     for (let step = 0; step < 48 && (await state(page)).phase === 'combat'; step++) {
       if ((await state(page)).clear) await page.keyboard.down('ArrowRight');
       await advance(page, 2);
     }
   } finally {
-    await page.keyboard.up('Space');
+    await page.keyboard.up('f');
     await page.keyboard.up('ArrowRight');
   }
 

@@ -212,9 +212,9 @@ test('las armas compradas y equipadas en tienda producen disparos y cadencias di
     await page.reload();
     expect((await profile(page)).equipped[0]).toBe(id);
     await tap(page, 'start');
-    await page.keyboard.down('Space');
+    await page.keyboard.down('f');
     await advance(page, .26);
-    await page.keyboard.up('Space');
+    await page.keyboard.up('f');
     shots.push((await state(page)).projectiles.filter(projectile => projectile.weapon === id));
     await page.reload();
   }
