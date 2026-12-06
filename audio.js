@@ -23,27 +23,7 @@
     'demon-flame': 'El demonio escupe fuego', 'mine-warning': 'Bomba del recorrido activada', mine: 'Explosión en el recorrido'
   };
   const sceneTones = [55, 62, 49, 52, 58, 65, 46, 61, 43, 41];
-  // Original Dorian phrases with a reciting tone and unaccompanied cadences.
-  // The vowel shapes color the two unison voices without using recordings.
-  const chantPitches = [146.83, 164.81, 174.61, 196, 220, 246.94, 261.63, 293.66];
-  const vowels = {
-    u: [325, 750, 2250],
-    o: [440, 940, 2480],
-    a: [660, 1180, 2570],
-    e: [495, 1720, 2630]
-  };
-  const chant = [
-    [0, 1.12, 'u'], [2, .54, 'o'], [3, .46, 'o'], [4, 1.38, 'a'], [3, .51, 'o'],
-    [2, .61, 'o'], [1, .52, 'u'], [0, 1.24, 'u'], [null, .60],
-    [2, .80, 'o'], [4, 1.10, 'a'], [5, .47, 'e'], [4, .72, 'a'], [3, .44, 'o'],
-    [4, .58, 'o'], [2, 1.29, 'u'], [null, .48],
-    [3, .82, 'o'], [4, .69, 'a'], [6, .54, 'e'], [7, .85, 'a'], [6, .53, 'e'],
-    [4, 1.13, 'a'], [3, .56, 'o'], [2, .75, 'o'], [null, .54],
-    [4, 1.23, 'a'], [3, .50, 'o'], [1, .63, 'u'], [2, .48, 'o'], [1, .68, 'u'],
-    [0, 2.26, 'u'], [null, .90]
-  ];
-  const tableSize = 1024;
-  const chantSampleRate = 22050;
+  const musicTrack = 'assets/ecce-lignum-crucis.mp3';
   let context;
   let master;
   let effects;
@@ -52,6 +32,7 @@
   let noise;
   let atmosphere;
   let musicBuffer;
+  let musicLoading = false;
   let musicSource;
   let musicOffset = 0;
   let muted = false;
@@ -291,71 +272,18 @@
     layers.source.stop(now + 0.27);
   }
 
-  function voiceTable(frequency, vowel) {
-    const table = new Float32Array(tableSize);
-    const [first, second, third] = vowels[vowel];
-    const resonance = (partial, target, spread) => Math.exp(-(((partial - target) / spread) ** 2));
-    for (let harmonic = 1; harmonic <= 18; harmonic++) {
-      const partial = frequency * harmonic;
-      const weight = (0.28 + 1.25 * resonance(partial, first, 166) +
-        0.75 * resonance(partial, second, 290) + 0.24 * resonance(partial, third, 455)) / harmonic ** .92;
-      const step = harmonic * Math.PI * 2 / tableSize;
-      for (let i = 0; i < tableSize; i++) table[i] += Math.sin(i * step + harmonic * .29) * weight;
+  async function loadMusic() {
+    musicLoading = true;
+    try {
+      const response = await fetch(musicTrack);
+      if (!response.ok) return;
+      musicBuffer = await context.decodeAudioData(await response.arrayBuffer());
+      syncMusic();
+    } catch {
+      // A failed download or decode leaves effects available. The next sync can retry.
+    } finally {
+      musicLoading = false;
     }
-    let peak = 0;
-    for (const sample of table) peak = Math.max(peak, Math.abs(sample));
-    return table.map(sample => sample / peak);
-  }
-
-  function renderChant() {
-    const length = Math.ceil(chant.reduce((total, [, duration]) => total + duration, 0) * chantSampleRate);
-    const buffer = context.createBuffer(1, length, chantSampleRate);
-    const dry = new Float32Array(length);
-    const tables = new Map();
-    const table = (degree, vowel) => {
-      const key = degree + vowel;
-      if (!tables.has(key)) tables.set(key, voiceTable(chantPitches[degree], vowel));
-      return tables.get(key);
-    };
-    let cursor = 0;
-    let leadPhase = 0;
-    let unisonPhase = tableSize / 4;
-    for (const [degree, duration, vowel] of chant) {
-      const count = Math.floor(duration * chantSampleRate);
-      if (degree !== null) {
-        const frequency = chantPitches[degree];
-        const closed = table(degree, 'u');
-        const open = table(degree, vowel);
-        const onset = Math.min(duration * .18, .16);
-        const release = Math.min(duration * .24, .22);
-        const step = frequency * tableSize / chantSampleRate;
-        for (let i = 0; i < count; i++) {
-          const time = i / chantSampleRate;
-          const absolute = (cursor + i) / chantSampleRate;
-          const envelope = Math.min(1, time / onset, (duration - time) / release);
-          const opening = Math.min(1, time / .22, (duration - time) / .16);
-          const leadIndex = Math.floor(leadPhase);
-          const unisonIndex = Math.floor(unisonPhase);
-          const lead = closed[leadIndex] + (open[leadIndex] - closed[leadIndex]) * opening;
-          const unison = closed[unisonIndex] + (open[unisonIndex] - closed[unisonIndex]) * opening;
-          dry[cursor + i] = (.47 * lead + .15 * unison) * envelope * (.94 + .06 * Math.sin(time * 6));
-          leadPhase = (leadPhase + step * (1 + .0021 * Math.sin(absolute * 20))) % tableSize;
-          unisonPhase = (unisonPhase + step * (.997 + .0031 * Math.sin(absolute * 16.7 + 1))) % tableSize;
-        }
-      }
-      cursor += count;
-    }
-
-    // Sparse reflections are baked into the loop for a stone-room tail.
-    const samples = buffer.getChannelData(0);
-    const echoes = [[.053, .13], [.108, .10], [.182, .075], [.291, .05], [.44, .025]]
-      .map(([delay, gain]) => [Math.round(delay * chantSampleRate), gain]);
-    for (let i = 0; i < samples.length; i++) {
-      let sample = dry[i];
-      for (const [delay, gain] of echoes) sample += dry[(i + length - delay) % length] * gain;
-      samples[i] = sample;
-    }
-    return buffer;
   }
 
   function syncMusic() {
@@ -364,7 +292,10 @@
     musicBus.gain.setTargetAtTime(musicVolume * .50, now, .05);
     const shouldPlay = context.state === 'running' && ambience && musicEnabled && !paused && !muted && volume > 0 && musicVolume > 0;
     if (shouldPlay && !musicSource) {
-      if (!musicBuffer) musicBuffer = renderChant();
+      if (!musicBuffer) {
+        if (!musicLoading) loadMusic();
+        return;
+      }
       const source = context.createBufferSource();
       const fade = context.createGain();
       const start = context.currentTime;

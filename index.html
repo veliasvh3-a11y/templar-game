@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111114">
   <title>TEMPLAR · The Last Crusade</title>
-  <link rel="stylesheet" href="style.css?v=0.24">
-  <script defer src="world.js?v=0.24"></script>
-  <script defer src="art.js?v=0.24"></script>
-  <script defer src="audio.js?v=0.24"></script>
-  <script defer src="profile.js?v=0.24"></script>
-  <script defer src="combat.js?v=0.24"></script>
-  <script defer src="game.js?v=0.24"></script>
+  <link rel="stylesheet" href="style.css?v=0.25">
+  <script defer src="world.js?v=0.25"></script>
+  <script defer src="art.js?v=0.25"></script>
+  <script defer src="audio.js?v=0.25"></script>
+  <script defer src="profile.js?v=0.25"></script>
+  <script defer src="combat.js?v=0.25"></script>
+  <script defer src="game.js?v=0.25"></script>
 </head>
 <body>
   <main>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.24</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.25</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="1280" height="720" aria-label="Vista del juego" aria-describedby="battleReadout">El juego requiere un navegador compatible con Canvas.</canvas>
@@ -69,6 +69,7 @@
     <section id="briefing" class="panel briefing" aria-labelledby="briefingTitle">
       <div><h2 id="briefingTitle"></h2><p id="briefingDistrict"></p></div>
       <dl>
+        <div><dt>Lugar emblemático</dt><dd id="briefingLandmark"></dd></div>
         <div><dt>Objetivo</dt><dd id="briefingObjective"></dd></div>
         <div><dt>Recorrido</dt><dd id="briefingRoute"></dd></div>
         <div><dt>Consejo táctico</dt><dd id="briefingApproach"></dd></div>

@@ -183,7 +183,7 @@ test('sube la vida del bestiario y cada arma afecta el combate de forma distinta
     };
   });
   expect(result).toEqual({
-    hp: [4, 3, 11, 6, 24, 124],
+    hp: [6, 4, 16, 9, 35, 170],
     rifleDamage: 1.55,
     machineGunSuppresses: true,
     machineGunRapid: true,
@@ -254,9 +254,9 @@ test('la defensa refuerza el bestiario y el explorador de turbante corre más', 
       speedRatio: spawn('merc', 240, 280, 1, 0, {gear: 'wrap'}).speed / spawn('merc', 240, 280).speed
     };
   });
-  expect(values.route).toEqual([4, 3, 11, 6, 24, 124]);
-  expect(values.defense).toEqual([7, 5, 17, 11, 37, 171]);
-  expect(values.cap).toBe(9);
+  expect(values.route).toEqual([6, 4, 16, 9, 35, 170]);
+  expect(values.defense).toEqual([11, 7, 25, 16, 54, 235]);
+  expect(values.cap).toBe(13);
   expect(values.speedRatio).toBeCloseTo(2.85);
 });
 
@@ -341,5 +341,5 @@ test('el demonio conserva su disparo y las llamas siguen el aviso visible', asyn
       damage: flame.damage, drawn, expired: !hazards.length};
   });
   expect(result).toEqual({purple: true, warning: true, lock: true, windup: true, hitsOriginal: true,
-    missesBehind: true, missesAbove: true, damage: 6, drawn: true, expired: true});
+    missesBehind: true, missesAbove: true, damage: 8, drawn: true, expired: true});
 });

@@ -19,6 +19,7 @@
   const costs = { shield: 15, drone: 25, air: 40, blessing: 150 };
   const supportPrice = 15;
   const supportMax = 7;
+  const waveRecovery = 40;
   const blessingDuration = 2.45;
   const blessingHealAt = .82;
   const weaponSounds = ['rifle', 'machinegun', 'rocket', 'flame'];
@@ -75,7 +76,7 @@
       mission, phase: 'shop', paused: false, hp: 100, wave: 1, left: 0,
       slots: profile.slots.slice(), world: 0, clock: 0, waveTime: 0, clear: 0,
       coins: 0, earned: 0, payout: 0, shield: 0, powerCooldown: 0,
-      spawn: 0, fired: 0, encounter: 0, invulnerable: 0, grounded: true,
+      spawn: 0, fired: 0, encounter: 0, goblinCount: 0, invulnerable: 0, grounded: true,
       player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [], mines: [],
       projectiles: [], hostile: [], hazards: [], drops: [], allies: [], banner: 0,
       blessing: null, fireTick: {},
@@ -157,6 +158,7 @@
     s.world = 0;
     s.spawn = 2.8;
     s.encounter = 0;
+    s.goblinCount = 0;
     s.obstacles = world.obstacles(city(), localMission(), s.wave, s.runSeed);
     s.mines = world.mines(s.obstacles, city(), localMission(), s.wave, s.runSeed);
     s.player = { x: 100, y: floor, v: 0, dir: 1 };
@@ -198,6 +200,7 @@
     s.waveTime = 0;
     s.spawn = .9;
     s.encounter = 0;
+    s.goblinCount = 0;
     s.invulnerable = 0;
     s.allies = s.allies.filter(ally => ally.id < 3);
     s.slots.forEach((id, i) => {
@@ -344,9 +347,9 @@
     const previousWorld = s.world;
     if (move) p.dir = move;
     if (s.phase === 'travel') {
-      s.world = clamp(s.world + move * 168 * dt, 0, travelEnd);
+      s.world = clamp(s.world + move * combat.playerSpeed * dt, 0, travelEnd);
       p.x = 100;
-    } else p.x = clamp(p.x + move * 168 * dt, 15, width - 18);
+    } else p.x = clamp(p.x + move * combat.playerSpeed * dt, 15, width - 18);
     const offset = s.world - previousWorld;
     if (down('jump') && s.grounded) {
       p.v = -352;
@@ -369,13 +372,29 @@
     return offset;
   }
 
+  function createEnemy(kind, x, strength, variant, context) {
+    const rear = kind === 'goblin' && s.goblinCount++ % 2 === 1;
+    const y = kind === 'demon' ? floor - 45 : floor;
+    const enemy = combat.spawn(kind, rear ? -94 : x, y, strength, variant, context);
+    if (kind === 'goblin') {
+      enemy.fromRear = rear;
+      enemy.dir = rear ? 1 : -1;
+      enemy.entryDelay = rear ? .78 : .42;
+      if (rear) {
+        say('¡Duende por detrás!');
+        audio.play('warning');
+      }
+    }
+    return enemy;
+  }
+
   function spawnEnemy(dt) {
     s.spawn -= dt;
     if (s.spawn > 0) return;
     if (s.phase === 'travel') {
       if (s.enemies.length > 4) return;
       const kind = s.encounter % 3 === 1 ? 'goblin' : 'demon';
-      s.enemies.push(combat.spawn(kind, 612, kind === 'demon' ? floor - 45 : floor, difficulty() * .85, s.encounter));
+      s.enemies.push(createEnemy(kind, 612, difficulty() * .85, s.encounter));
       s.encounter++;
       s.spawn = 3.2 + (s.encounter % 3) * .45;
       return;
@@ -387,7 +406,7 @@
     if (s.left === 1 && s.wave === 7 && bossMission()) kind = 'boss';
     const variant = kind === 'merc' ? Math.floor(i / 2) + city() : i + city();
     const context = { city: city(), mission: localMission(), wave: s.wave, horde: true };
-    const enemy = combat.spawn(kind, width + 18, kind === 'demon' ? floor - 45 : floor, difficulty(), variant, context);
+    const enemy = createEnemy(kind, width + 18, difficulty(), variant, context);
     if (kind === 'boss') {
       say(enemy.title || 'Jefe de zona en el campo');
       audio.play('boss');
@@ -411,7 +430,7 @@
     let target = null;
     let nearest = Infinity;
     for (const enemy of s.enemies) {
-      if (enemy.h <= 0 || enemy.x >= width) continue;
+      if (enemy.h <= 0 || enemy.x < 0 || enemy.x >= width) continue;
       const dx = enemy.x - unit.x;
       if (dir && dx * dir < 0) continue;
       const box = combat.enemyBounds(enemy);
@@ -571,7 +590,7 @@
           audio.play(cue);
         }
       }
-      combat.hit(s.projectiles, s.enemies.filter(e => e.x < width), burst);
+      combat.hit(s.projectiles, s.enemies.filter(e => e.x >= 0 && e.x < width), burst);
       for (const e of s.enemies) {
         if (e.h > 0) contacts(e, dt);
         if (e.h <= 0) {
@@ -581,7 +600,7 @@
           audio.play('kill');
         }
       }
-      s.enemies = s.enemies.filter(e => e.h > 0 && (s.phase !== 'travel' || e.x > -70));
+      s.enemies = s.enemies.filter(e => e.h > 0 && (s.phase !== 'travel' || e.x > -70 || e.fromRear));
       if (s.phase !== 'defeat') hostileDamage();
       s.projectiles = s.projectiles.filter(b => !b.dead);
       s.hostile = s.hostile.filter(b => !b.dead);
@@ -602,7 +621,7 @@
         if (s.wave === 7) finish();
         else {
           s.wave++;
-          s.hp = Math.min(100, s.hp + 24);
+          s.hp = Math.min(100, s.hp + waveRecovery);
           startRoad();
           saveCheckpoint();
         }
@@ -762,8 +781,8 @@
     $('briefing').hidden = !inShop;
     if (inShop) {
       const brief = world.briefing(city(), localMission());
-      for (const [id, field] of [['Title', 'title'], ['District', 'district'], ['Objective', 'objective'], ['Route', 'route'], ['Approach', 'approach']]) {
-        $('briefing' + id).textContent = brief[field];
+      for (const [id, field] of [['Title', 'title'], ['District', 'district'], ['Landmark', 'landmark'], ['Objective', 'objective'], ['Route', 'route'], ['Approach', 'approach']]) {
+        $('briefing' + id).textContent = brief[field] || '';
       }
     }
     $('settings').hidden = !inShop && !s.paused;
@@ -954,7 +973,7 @@
       const radius = e.kind === 'pig' ? 23 : (e.kind === 'titan' || e.kind === 'boss') ? 19 : 10;
       shadow(e.x, e.kind === 'demon' ? floor : e.y, radius, e.kind === 'demon' ? floor - e.y : 0);
     }
-    combat.drawHazards(g, s.hazards, s.clock);
+    combat.drawHazards(g, s.hazards, s.clock, profile.settings.reduced);
     for (const drop of s.drops) art.collectible(g, drop.x, drop.y, profile.settings.reduced ? 0 : s.clock);
     const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
     for (const ally of s.allies) {
@@ -1008,10 +1027,15 @@
       rect(x + 9, y - 4, 10, 2, '#b8d5d3');
       rect(x - 2, y + 3, 4, 2, '#aaffef');
     }
-    combat.draw(g, s.projectiles);
+    combat.draw(g, s.projectiles, s.clock, profile.settings.reduced);
     combat.drawHostile(g, s.hostile);
     for (const f of particles) rect(f.x, f.y, 2, 2, f.color);
 
+    if (s.enemies.some(e => e.kind === 'goblin' && e.fromRear && e.x < 0)) {
+      rect(8, 217, 92, 23, '#201021e8');
+      polygon([[13, 228], [22, 222], [22, 234]], '#ffb578');
+      label('DUENDE', 29, 232, 10, '#ffc094');
+    }
     if (s.phase !== 'shop') {
       rect(10, 10, 114, 29, '#14131adc');
       label('VITALIDAD', 18, 22, 9);

@@ -148,7 +148,10 @@ window.TemplarArt = (() => {
       line(g, -10, -12, -1, -8, 1, '#82afab');
       line(g, -1, -8, 8, -14, 1, '#82afab');
       blocks(g, steel, [[17, -20, 6, 4], [23, -21, 5, 2], [23, -18, 5, 2]]);
-      pixel(g, 26, -19, 3, 1, firing ? '#ffeea4' : '#f09153');
+      blocks(g, '#17303a', [[-15, -29, 2, 2], [-18, -27, 2, 2], [18, -19, 2, 3], [21, -19, 1, 3]]);
+      blocks(g, '#cf9a64', [[-12.5, -25, 4, .75], [-12.5, -17.5, 4, .75], [19, -20.5, .75, 4], [22, -20.5, .75, 3.5]]);
+      pixel(g, 26, -19, 3, 1.5, firing ? '#fff2ad' : '#ec8d52');
+      pixel(g, 27, -18.5, 1.5, .5, firing ? '#fff9e0' : '#ffd392');
       blocks(g, '#e1faf0', [[-13, -27.5, .5, 11], [-17, -24.5, .5, 8], [5, -20.5, 7, .5], [23.5, -20.5, 4, .5]]);
       blocks(g, '#153d48', [[-10, -27, 1, 2], [-10, -21.5, 1, 5], [12, -18.5, 2, 1]]);
       pixel(g, 15.5, -19.5, 1, .5, '#ffeab6');
@@ -254,10 +257,19 @@ window.TemplarArt = (() => {
     if (firing) {
       const px = Math.round(x) + dir * [23, 28, 28, 27][type];
       const py = Math.round(y) + (type === 2 ? -20 : -18);
-      const size = [4, 5, 8, 6][type];
-      line(g, px, py, px + dir * size, py, 3, '#f09058');
-      line(g, px, py, px + dir * Math.max(2, size - 2), py, 1, '#fff2b0');
-      if (type === 2) line(g, px + dir * 2, py - 4, px + dir * 2, py + 4, 1, '#ffdc85');
+      if (type === 3) {
+        const flare = Math.floor(clock * 39) % 3;
+        const tip = 10 + flare * 2;
+        solidShape(g, '#e96033b2', [[px, py - 2], [px + dir * 5, py - 4],
+          [px + dir * tip, py - 2 - flare], [px + dir * (tip - 3), py + 3], [px + dir * 4, py + 3], [px, py + 1]]);
+        line(g, px, py, px + dir * (tip - 4), py - 1, 2, '#ffc364');
+        line(g, px, py, px + dir * 3, py, 1, '#fff4cf');
+      } else {
+        const size = [4, 5, 8][type];
+        line(g, px, py, px + dir * size, py, 3, '#f09058');
+        line(g, px, py, px + dir * Math.max(2, size - 2), py, 1, '#fff2b0');
+        if (type === 2) line(g, px + dir * 2, py - 4, px + dir * 2, py + 4, 1, '#ffdc85');
+      }
     }
   }
 

@@ -1,16 +1,16 @@
 # TEMPLAR · The Last Crusade
 
-Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.24 contiene diez ciudades, cien misiones y siete hordas por misión.
+Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.25 contiene diez ciudades, cien misiones y siete hordas por misión.
 
-[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.24.md)
+[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.25.md) · [Créditos de música](docs/music-credits.md)
 
-La escena se dibuja a 1280 × 720 con escenarios y personajes redibujados para esa resolución.
+La escena se dibuja a 1280 × 720 con escenarios y personajes redibujados para esa resolución. El fondo cambia con cada misión y el informe previo identifica el lugar emblemático que aparece.
 
 ## Jugar
 
 En pantalla táctil, mantén pulsadas las flechas y combina el movimiento con **Saltar** o **Fuego**. Con teclado, usa **←**/**→** para moverte, **↑** para saltar, **F** para disparar y **Esc** para pausar y **1**, **2** o **3** para escudo, dron o apoyo aéreo. El comandante y los acompañantes disparan solo al pulsar o mantener **F**, **Fuego** o el botón de disparo del mando. Los apoyos estacionarios disparan por su cuenta. Si el navegador bloquea el audio hasta el primer gesto, el menú de pausa incluye **Probar audio**.
 
-En la tienda puedes reclutar hasta dos acompañantes y siete apoyos. Cada arma se compra y se equipa por soldado. Al llegar a un puesto de defensa, toca un apoyo y después su nueva casilla en la cuadrícula. Cada horda reutiliza el escuadrón adquirido. Si pierdes un apoyo en combate, vuelve a estar disponible para la siguiente horda.
+En la tienda puedes reclutar hasta dos acompañantes y siete apoyos. Cada arma se compra y se equipa por soldado. Al llegar a un puesto de defensa, toca un apoyo y después su nueva casilla en la cuadrícula. Los apoyos desplegados que sobreviven pueden volver a usarse en la siguiente horda.
 
 Los recorridos incluyen bombas de proximidad. La luz y la señal en el suelo avisan antes de que estallen.
 

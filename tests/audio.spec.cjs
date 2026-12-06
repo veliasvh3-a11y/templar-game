@@ -55,20 +55,40 @@ test('Web Audio cambia de ambiente al pasar de recorrido a combate y al pausar',
   expect(errors).toEqual([]);
 });
 
-test('el canto original espera un gesto y conserva su mezcla independiente', async ({page}) => {
+test('la grabación del canto espera un gesto y conserva su mezcla independiente', async ({page}) => {
   const errors = [];
+  const musicAsset = '**/assets/ecce-lignum-crucis.mp3';
+  let downloads = 0;
+  let allowDownload;
+  const pendingDownload = new Promise(resolve => { allowDownload = resolve; });
   page.on('pageerror', error => errors.push(error.message));
+  await page.route(musicAsset, async route => {
+    downloads++;
+    await pendingDownload;
+    await route.continue();
+  });
   await page.addInitScript(() => {
     const prototype = window.AudioBufferSourceNode.prototype;
     const { start, stop } = prototype;
-    const playback = { notes: [], stops: 0 };
+    const audio = (window.AudioContext || window.webkitAudioContext).prototype;
+    const { decodeAudioData } = audio;
+    const playback = { decoded: 0, notes: [], stops: 0 };
     window.chantPlayback = playback;
+    audio.decodeAudioData = async function (...args) {
+      const buffer = await decodeAudioData.apply(this, args);
+      playback.decoded++;
+      return buffer;
+    };
     prototype.start = function (...args) {
       if (this.loop && this.buffer?.duration > 10) {
         const samples = this.buffer.getChannelData(0);
         let energy = 0;
         for (let i = 0; i < samples.length; i += 83) energy += samples[i] ** 2;
-        playback.notes.push({ offset: args[1] || 0, rms: Math.sqrt(energy / Math.ceil(samples.length / 83)) });
+        playback.notes.push({
+          duration: this.buffer.duration,
+          offset: args[1] || 0,
+          rms: Math.sqrt(energy / Math.ceil(samples.length / 83))
+        });
       }
       return start.apply(this, args);
     };
@@ -80,9 +100,24 @@ test('el canto original espera un gesto y conserva su mezcla independiente', asy
   await page.goto('/');
   const playback = () => page.evaluate(() => window.chantPlayback);
   expect((await playback()).notes).toEqual([]);
-  await page.locator('#start').tap();
+  expect(downloads).toBe(0);
+  const recording = page.waitForResponse(musicAsset);
+  try {
+    await page.locator('#start').tap();
+    await expect.poll(() => downloads).toBe(1);
+    await page.locator('#pause').tap();
+  } finally {
+    allowDownload();
+  }
+  expect((await recording).ok()).toBe(true);
+  await expect.poll(async () => (await playback()).decoded).toBe(1);
+  expect((await playback()).notes).toEqual([]);
+  await page.locator('#resume').tap();
   await expect.poll(async () => (await playback()).notes.length).toBe(1);
-  expect((await playback()).notes[0].rms).toBeGreaterThan(0.06);
+  const [firstStream] = (await playback()).notes;
+  expect(firstStream.duration).toBeGreaterThan(53);
+  expect(firstStream.duration).toBeLessThan(54);
+  expect(firstStream.rms).toBeGreaterThan(0.06);
 
   await page.evaluate(() => window.TemplarAudio.setAmbienceEnabled(false));
   expect((await playback()).stops).toBe(0);
@@ -110,5 +145,6 @@ test('el canto original espera un gesto y conserva su mezcla independiente', asy
     return { enabled: audio.musicEnabled, musicVolume: audio.musicVolume, ambienceEnabled: audio.ambienceEnabled };
   });
   expect(persisted).toEqual({ enabled: false, musicVolume: 0.42, ambienceEnabled: false });
+  expect(downloads).toBe(1);
   expect(errors).toEqual([]);
 });

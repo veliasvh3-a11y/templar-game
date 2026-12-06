@@ -137,6 +137,135 @@ window.TemplarWorld = (() => {
     ],
   ];
 
+  // Each mission's silhouette is drawn on its own parallax plane. The values
+  // following the silhouette type describe the building rather than the route.
+  const landmarks = [
+    [
+      ['Estatua de la Libertad', 'liberty'],
+      ['Federal Hall', 'hall', 154, 87, 8, 'pediment'],
+      ['Muelles del Hudson en Tribeca', 'water', 'pier'],
+      ['Fachadas de hierro de SoHo', 'row', 7, 'iron'],
+      ['Puente de Brooklyn', 'suspension', 'stone'],
+      ['Doyers Street', 'row', 6, 'signs'],
+      ['Tenement Museum', 'row', 5, 'brick'],
+      ['Puente de Manhattan', 'suspension', 'steel'],
+      ['Edificio Chrysler', 'tower', 'chrysler'],
+      ['Empire State Building', 'signature'],
+    ],
+    [
+      ['Faro de Ceuta', 'tower', 'lighthouse'],
+      ['Parque Marítimo del Mediterráneo', 'water', 'lagoon'],
+      ['Paseo de la Ribera', 'water', 'beach'],
+      ['Puente del Foso Real', 'bridge', 3, 150, 43],
+      ['Murallas Reales', 'signature'],
+      ['Casa de los Dragones', 'row', 3, 'dragons'],
+      ['Fortaleza del Monte Hacho', 'fort', 205, 50, 'hill'],
+      ['Estación Marítima de Ceuta', 'water', 'terminal'],
+      ['Castillo del Desnarigado', 'fort', 144, 45, 'coast'],
+      ['Puerta Califal de Ceuta', 'gate', 130, 82, 'horseshoe'],
+    ],
+    [
+      ['Hotel W Barcelona', 'tower', 'sail'],
+      ['Santa Maria del Mar', 'church', 130, 129, 'gothic'],
+      ['Catedral de Barcelona', 'church', 145, 153, 'spire'],
+      ['Sagrada Família', 'signature'],
+      ['Fuentes de la Plaça de Catalunya', 'water', 'fountain'],
+      ['Mercado de la Boqueria', 'hall', 148, 79, 5, 'market'],
+      ['Torre Glòries', 'tower', 'glories'],
+      ['Entrada del Park Güell', 'park'],
+      ['Palau Nacional', 'dome', 195, 115, 'palace'],
+      ['Castell de Montjuïc', 'fort', 205, 55, 'star'],
+    ],
+    [
+      ['Tower Bridge', 'suspension', 'bascule'],
+      ['Borough Market', 'hall', 184, 70, 7, 'market'],
+      ['London Eye', 'wheel'],
+      ['Palacio de Westminster y Big Ben', 'signature'],
+      ['Puente de Westminster', 'bridge', 7, 217, 46, 'iron'],
+      ['Horse Guards', 'hall', 189, 101, 9, 'clock'],
+      ['Aguja de Cleopatra', 'tower', 'obelisk'],
+      ['Mercado de Covent Garden', 'hall', 205, 87, 7, 'market'],
+      ['Catedral de San Pablo', 'dome', 150, 153, 'cathedral'],
+      ['Torre Blanca de Londres', 'fort', 129, 112, 'keep'],
+    ],
+    [
+      ['Gas Street Basin', 'water', 'narrowboats'],
+      ['Chamberlain Clock', 'tower', 'clock'],
+      ['Custard Factory', 'hall', 195, 107, 9, 'mill'],
+      ['Millennium Point', 'hall', 210, 115, 11, 'glass'],
+      ['Aston Hall', 'hall', 176, 95, 7, 'gables'],
+      ['Antiguos gasómetros de Windsor Street', 'works'],
+      ['Canal de Brindleyplace', 'water', 'canal'],
+      ['Antigua estación de Curzon Street', 'hall', 146, 94, 4, 'station'],
+      ['The Rotunda', 'tower', 'rotunda'],
+      ['Esclusas de Farmer’s Bridge', 'water', 'locks'],
+    ],
+    [
+      ['Torre Eiffel', 'signature'],
+      ['Canopée des Halles', 'hall', 209, 60, 10, 'canopy'],
+      ['Notre-Dame de París', 'church', 159, 130, 'twin'],
+      ['Place des Vosges', 'row', 7, 'mansard'],
+      ['Pont Marie', 'bridge', 5, 194, 48],
+      ['Panthéon de París', 'dome', 159, 134, 'pantheon'],
+      ['Pasarelas del canal Saint-Martin', 'bridge', 1, 150, 53, 'iron'],
+      ['Moulin Rouge', 'mill'],
+      ['Basílica del Sacré-Cœur', 'dome', 168, 155, 'sacre'],
+      ['Arco de Triunfo de París', 'gate', 122, 128, 'triumph'],
+    ],
+    [
+      ['Faro de Sainte-Marie y Vieux-Port', 'water', 'sails'],
+      ['Vieille Charité', 'dome', 173, 100, 'courtyard'],
+      ['Fort Saint-Jean', 'fort', 178, 76, 'harbor'],
+      ['Catedral de La Major', 'dome', 205, 138, 'stripes'],
+      ['Fort Saint-Nicolas', 'fort', 210, 69, 'star'],
+      ['Marché des Capucins', 'row', 5, 'awnings'],
+      ['Les Docks de Marseille', 'hall', 201, 88, 11, 'warehouse'],
+      ['Palais de la Bourse', 'hall', 174, 101, 8, 'pediment'],
+      ['Notre-Dame de la Garde', 'signature'],
+      ['Palais du Pharo', 'hall', 192, 90, 9, 'pharo'],
+    ],
+    [
+      ['Reichstag a orillas del Spree', 'dome', 195, 101, 'reichstag'],
+      ['Estación de Friedrichstraße', 'hall', 176, 89, 8, 'station'],
+      ['Catedral de Berlín', 'dome', 183, 142, 'berlin'],
+      ['Fernsehturm', 'tower', 'fernsehturm'],
+      ['Konzerthaus y cúpulas de Gendarmenmarkt', 'dome', 219, 118, 'square'],
+      ['Rotes Rathaus', 'hall', 174, 115, 8, 'clock'],
+      ['Oberbaumbrücke', 'suspension', 'oberbaum'],
+      ['Columna de la Victoria', 'tower', 'victory'],
+      ['Antiguo patio ferroviario de Anhalter', 'hall', 198, 83, 7, 'rail'],
+      ['Puerta de Brandeburgo', 'hall', 170, 95, 6, 'quadriga'],
+    ],
+    [
+      ['Ponte delle Scodelline en el Naviglio Grande', 'bridge', 1, 119, 41],
+      ['Columnas de San Lorenzo', 'hall', 203, 70, 13, 'columns'],
+      ['Loggia degli Osii', 'hall', 147, 87, 5, 'loggia'],
+      ['Duomo de Milán', 'signature'],
+      ['Galleria Vittorio Emanuele II', 'gate', 158, 127, 'gallery'],
+      ['Palazzo di Brera', 'hall', 155, 91, 8, 'courtyard'],
+      ['Darsena de Porta Ticinese', 'water', 'darsena'],
+      ['Cortile della Rocchetta', 'fort', 166, 87, 'courtyard'],
+      ['Arco della Pace', 'gate', 145, 101, 'peace'],
+      ['Castello Sforzesco', 'fort', 218, 111, 'sforza'],
+    ],
+    [
+      ['Ribera del Cuerno de Oro', 'water', 'bosphorus'],
+      ['Casas de colores de Balat', 'row', 7, 'balat'],
+      ['Torre de Gálata', 'tower', 'galata'],
+      ['Mezquita de Süleymaniye', 'dome', 209, 139, 'suleymaniye'],
+      ['Mezquita Azul de Sultanahmet', 'signature'],
+      ['Mezquita de Fatih', 'dome', 160, 119, 'fatih'],
+      ['Mezquita Nueva de Eminönü', 'dome', 182, 128, 'yeni'],
+      ['Acueducto de Valente', 'bridge', 8, 226, 76, 'aqueduct'],
+      ['Mezquita de Zeyrek', 'dome', 179, 104, 'zeyrek'],
+      ['Murallas de Teodosio', 'fort', 218, 96, 'theodosian'],
+    ],
+  ];
+
+  function missionLandmark(cityIndex, missionNumber) {
+    return landmarks[cityIndex]?.[missionNumber - 1] ?? landmarks[cityIndex]?.[0] ?? landmarks[0][0];
+  }
+
   const routes = {
     crossings: {
       name: 'Cruces escalonados', tip: 'Usa los escalones para medir el salto hacia cada pasarela.',
@@ -199,7 +328,7 @@ window.TemplarWorld = (() => {
         : 'Derrota al jefe en la séptima defensa y abre la ruta a la siguiente ciudad.';
     }
     const route = routes[routeId];
-    return { title, district, objective, route: route.name, approach: route.tip };
+    return { title, district, landmark: missionLandmark(cityIndex, missionNumber)[0], objective, route: route.name, approach: route.tip };
   }
 
   const WIDTH = 640;
@@ -207,6 +336,7 @@ window.TemplarWorld = (() => {
   const STREET = 280;
   const RASTER_SCALE = 2;
   const frames = new Map();
+  const landmarkFrames = new Map();
 
   function random(seed) {
     let n = seed >>> 0;
@@ -396,10 +526,10 @@ window.TemplarWorld = (() => {
 
   }
 
-  function landmark(g, index, city, x, y) {
-    const c = city.middle;
-    const bright = city.trim;
-    const edge = city.moon + '57';
+  function signatureLandmark(g, index, city, x, y) {
+    const c = city.trim;
+    const bright = city.light;
+    const edge = city.moon + '9c';
     const recess = '#10182652';
     switch (index) {
       case 0:
@@ -479,18 +609,6 @@ window.TemplarWorld = (() => {
           box(g, edge, xx - 1, y - 40, 4.5, .5);
         }
         break;
-      case 4:
-        box(g, c, x - 84, y - 48, 160, 48);
-        polygon(g, c, [[x - 84, y - 48], [x - 62, y - 67], [x - 62, y - 48], [x - 35, y - 67], [x - 35, y - 48], [x - 8, y - 67], [x - 8, y - 48]]);
-        for (const [offset, height] of [[-58, 135], [-22, 99], [42, 124]]) {
-          polygon(g, c, [[x + offset - 10, y], [x + offset - 6, y - height], [x + offset + 5, y - height], [x + offset + 10, y]]);
-          box(g, c, x + offset - 8, y - height - 3, 15, 5);
-          box(g, c + '80', x + offset + 7, y - height - 12, 33, 5);
-          box(g, c + '55', x + offset + 19, y - height - 19, 51, 5);
-          polygon(g, edge, [[x + offset - 8, y - 49], [x + offset - 5, y - height + 2], [x + offset - 4.5, y - height + 2], [x + offset - 7.5, y - 49]]);
-          for (let yy = y - height + 8; yy < y - 50; yy += 8) box(g, recess, x + offset - 4, yy, 9, .5);
-        }
-        break;
       case 5:
         polygon(g, c, [[x - 58, y], [x - 32, y - 53], [x - 13, y - 109], [x - 4, y - 158], [x + 4, y - 158], [x + 13, y - 109], [x + 32, y - 53], [x + 58, y], [x + 36, y], [x + 22, y - 34], [x, y - 49], [x - 22, y - 34], [x - 36, y]]);
         box(g, c, x - 1, y - 178, 3, 24);
@@ -519,26 +637,6 @@ window.TemplarWorld = (() => {
         box(g, edge, x - 39, y - 113, .5, 51);
         box(g, recess, x - 24, y - 112, 6, 47);
         break;
-      case 7:
-        box(g, c, x - 54, y - 67, 87, 13);
-        box(g, c, x - 60, y - 53, 99, 7);
-        for (let px = x - 54; px < x + 35; px += 16) box(g, c, px, y - 48, 6, 48);
-        box(g, c, x - 26, y - 75, 29, 8);
-        box(g, c, x - 16, y - 80, 9, 8);
-        box(g, c, x + 70, y - 118, 6, 118);
-        dome(g, c, x + 73, y - 117, 25, 16);
-        polygon(g, c, [[x + 60, y - 117], [x + 73, y - 105], [x + 86, y - 117]]);
-        box(g, bright, x + 64, y - 119, 18, 3);
-        box(g, c, x + 72, y - 164, 3, 36);
-        box(g, city.light, x + 72, y - 165, 3, 2);
-        box(g, edge, x + 70, y - 105, .5, 99);
-        box(g, edge, x + 67, y - 118, 12, .5);
-        box(g, recess, x + 66, y - 116, 14, 1);
-        for (let px = x - 54; px < x + 35; px += 16) {
-          box(g, edge, px, y - 45, .5, 39);
-          box(g, recess, px + 4, y - 43, 1, 38);
-        }
-        break;
       case 8:
         box(g, c, x - 93, y - 46, 186, 46);
         polygon(g, c, [[x - 75, y - 45], [x, y - 93], [x + 75, y - 45]]);
@@ -563,7 +661,7 @@ window.TemplarWorld = (() => {
         box(g, c, x - 1, y - 132, 3, 13);
         dome(g, c, x - 57, y - 56, 45, 28);
         dome(g, c, x + 57, y - 56, 45, 28);
-        for (const offset of [-99, -83, 84, 100]) {
+        for (const offset of [-114, -99, -83, 84, 100, 115]) {
           const yTop = y - 121 - Math.abs(offset) % 18;
           box(g, c, x + offset - 3, yTop, 7, y - yTop);
           box(g, c, x + offset - 5, yTop + 18, 11, 3);
@@ -581,6 +679,767 @@ window.TemplarWorld = (() => {
           box(g, city.light + '56', xx - 2, y - 29, 4, 11);
         }
         break;
+    }
+  }
+
+  function landmarkInk(g, city) {
+    const wall = city.trim;
+    const dark = city.middle;
+    const shade = '#172333';
+    const light = city.moon;
+    const edge = light + 'b4';
+    const rect = (x, y, w, h, color = wall) => box(g, color, x, y, w, h);
+    const poly = (points, color = wall) => polygon(g, color, points);
+    const cap = (x, y, w, h, color = dark) => dome(g, color, x, y, w, h);
+    const peak = (x, y, h, w, color = dark) => spire(g, color, x, y, h, w);
+    const line = (x1, y1, x2, y2, color = edge, width = 1) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(x1, y1);
+      g.lineTo(x2, y2);
+      g.stroke();
+    };
+    const oval = (x, y, rx, ry, color, width = 0) => {
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      if (width) {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.stroke();
+      } else {
+        g.fillStyle = color;
+        g.fill();
+      }
+    };
+    const arch = (x, y, w, h, color = shade) => {
+      const curve = Math.min(w * .47, h * .54);
+      cap(x, y - h + curve, w, curve, color);
+      rect(x - w / 2, y - h + curve, w, h - curve, color);
+    };
+    const facade = (x, y, w, h, bays, floors, color = wall) => {
+      rect(x, y, w, h, color);
+      rect(x + w - 5, y + 4, 5, h - 4, '#18223169');
+      rect(x - 1, y, w + 2, 2, edge);
+      const bay = w / bays;
+      const floor = h / floors;
+      for (let row = 0; row < floors; row++) {
+        const sill = y + (row + .78) * floor;
+        for (let col = 0; col < bays; col++) {
+          const center = x + (col + .5) * bay;
+          const ww = Math.min(12, bay * .45);
+          arch(center, sill, ww, floor * .52);
+          rect(center - ww * .4, sill - floor * .35, ww * .23, floor * .34, (col + row * 2) % 4 === 1 ? city.light : '#899aa85e');
+          rect(center - ww * .57, sill, ww * 1.14, 1, edge);
+        }
+        rect(x + 2, y + (1 + row) * floor - 1, w - 7, .5, light + '55');
+      }
+    };
+    return { wall, dark, shade, light, edge, rect, poly, cap, peak, line, oval, arch, facade };
+  }
+
+  function drawingLandmark(g, city, spec) {
+    const [, type, a, b, d, style] = spec;
+    const { wall, dark, shade, light, edge, rect, poly, cap, peak, line, oval, arch, facade } = landmarkInk(g, city);
+
+    switch (type) {
+      case 'liberty': {
+        const copper = '#79a49c';
+        poly([[-113, 0], [-83, -16], [68, -16], [108, 0]], dark);
+        facade(-25, -56, 50, 49, 3, 2, '#776f68');
+        rect(-29, -59, 58, 4, edge);
+        rect(-16, -69, 32, 11, '#8e8171');
+        poly([[-16, -69], [-11, -89], [-13, -110], [-8, -122], [-23, -153], [-25, -173], [-17, -175], [-15, -152], [0, -132],
+          [10, -129], [18, -121], [14, -104], [18, -75], [23, -69]], copper);
+        rect(-25, -179, 11, 6, '#be9c68');
+        poly([[-24, -180], [-26, -189], [-19, -197], [-17, -188], [-14, -185], [-16, -179]], '#ffca76');
+        oval(4, -137, 8, 10, copper);
+        for (let i = 0; i < 7; i++) {
+          const theta = Math.PI + i * Math.PI / 6;
+          line(4 + Math.cos(theta) * 6, -138 + Math.sin(theta) * 5, 4 + Math.cos(theta) * 15, -138 + Math.sin(theta) * 14, '#9eb6a0', 2);
+        }
+        poly([[15, -125], [25, -122], [22, -101], [12, -105]], '#537c75');
+        for (const x of [-10, -4, 2, 9]) line(x / 2, -105, x, -72, '#cce0b88e');
+        break;
+      }
+      case 'hall': {
+        const w = a;
+        const h = b;
+        const top = -h * .72;
+        const columnsOnly = style === 'columns' || style === 'quadriga';
+        if (!columnsOnly) facade(-w / 2, top, w, -top, d, style === 'market' ? 2 : 3, style === 'mill' || style === 'warehouse' ? '#87625d' : wall);
+        rect(-w / 2 - 3, top - 4, w + 6, 5, edge);
+        if (style === 'pediment' || style === 'station' || style === 'market' || style === 'pharo') {
+          const half = style === 'market' ? w / 2 : w * .32;
+          poly([[-half - 4, top], [0, -h], [half + 4, top]], dark);
+          line(-half - 4, top, 0, -h, edge, 2);
+          line(0, -h, half + 4, top, edge, 2);
+          if (style === 'market') {
+            oval(0, top - (h + top) * .36, 8, 5, light);
+            for (let i = -3; i <= 3; i++) poly([[i * 22 - 11, -32], [i * 22 + 10, -32], [i * 22 + 15, -24], [i * 22 - 14, -24]], i % 2 ? '#915e48' : '#aa926b');
+          } else {
+            for (let x = -half + 8; x < half; x += (half * 2 - 12) / 5) rect(x, top + 1, 4, -top - 12, edge);
+            for (let step = 0; step < 3; step++) rect(-half - step * 6, -11 + step * 3, half * 2 + step * 12, 2, light + '75');
+          }
+        } else if (columnsOnly) {
+          rect(-w / 2 - 7, top - 10, w + 14, 13, dark);
+          rect(-w / 2 - 5, top - 8, w + 10, 2, edge);
+          rect(-w / 2 - 5, -8, w + 10, 8, dark);
+          for (let i = 0; i < d; i++) {
+            const x = -w / 2 + i * w / (d - 1);
+            rect(x - 4, top + 3, 8, -top - 9);
+            rect(x - 4, top + 3, 2, -top - 9, edge);
+            rect(x - 6, top + 2, 12, 4);
+          }
+          if (style === 'quadriga') {
+            rect(-24, top - 18, 48, 9, dark);
+            for (const x of [-16, -6, 5, 15]) {
+              poly([[x - 3, top - 18], [x - 4, top - 25], [x, top - 28], [x + 4, top - 23], [x + 2, top - 17]], '#a6ae83');
+            }
+            line(0, top - 24, 0, top - 36, edge, 2);
+            oval(0, top - 36, 3, 3, edge, 1);
+          }
+        } else if (style === 'clock' || style === 'mill') {
+          const center = style === 'mill' ? w * .29 : 0;
+          facade(center - 15, -h, 30, h, 2, 4, style === 'mill' ? '#816567' : '#9a686c');
+          peak(center, -h + 1, 14, 32);
+          oval(center, -h + 13, 7, 7, light);
+          line(center, -h + 9, center, -h + 13, shade);
+          line(center, -h + 13, center + 4, -h + 12, shade);
+        } else if (style === 'glass' || style === 'canopy') {
+          const breadth = w / 2 + 5;
+          poly([[-breadth, top - 6], [-w * .33, -h], [-w * .12, top - 9], [w * .23, -h * .94], [breadth, top - 8], [w / 2, top + 8], [-w / 2, top + 8]], style === 'glass' ? '#678c9e' : '#c89964');
+          for (let x = -w / 2; x < w / 2; x += 8) line(x, top + 5, x + 5, top - 9, edge);
+        } else if (style === 'gables') {
+          for (const x of [-w * .35, 0, w * .35]) {
+            poly([[x - 21, top], [x, -h], [x + 21, top]], dark);
+            rect(x - 2, -h + 11, 4, 11, edge);
+          }
+          for (const x of [-w * .44, -w * .18, w * .18, w * .44]) rect(x, -h + 7, 7, 26, '#79544c');
+        } else if (style === 'rail' || style === 'warehouse') {
+          for (let x = -w / 2 + 1; x < w / 2 - 22; x += 27) {
+            poly([[x, top], [x + 19, -h], [x + 24, top]], dark);
+            rect(x + 8, top - 8, 10, 3, edge);
+          }
+        } else {
+          rect(-w / 2 - 4, top - 5, w + 8, 4, dark);
+          const stride = w / d;
+          for (let i = 0; i < d; i++) {
+            const x = (i + .5) * stride - w / 2;
+            arch(x, -1, stride * .71, -top * .37);
+            rect(x - stride * .36 - 3, top * .37, 3, -top * .36, edge);
+          }
+          if (style === 'loggia') {
+            rect(-w / 2, top, w, -top * .45, '#a99591');
+            for (let i = 0; i < 8; i++) rect(-w / 2 + i * w / 8, top, w / 16, -top * .45, '#686471');
+          }
+        }
+        break;
+      }
+      case 'row': {
+        const palettes = {
+          iron: ['#826c6d', '#857872'], signs: ['#855a55', '#937568', '#647d7b'], brick: ['#946859', '#7b564e'],
+          dragons: ['#8a7365', '#a0826a', '#8a7365'], mansard: ['#8e5e56', '#a57468'], awnings: ['#9e7a65', '#927465'],
+          balat: ['#a6595b', '#a47c51', '#657e86', '#758765', '#907183'],
+        };
+        const colors = palettes[b];
+        for (let i = 0; i < a; i++) {
+          const width = Math.min(57, 204 / a);
+          const x = (i - a / 2) * width;
+          const h = b === 'dragons' ? 95 + (i % 2) * 16 : 54 + (i * 19) % 47;
+          facade(x, -h, width - 2, h, 3, 4, colors[i % colors.length]);
+          if (b === 'mansard' || b === 'balat') {
+            poly([[x, -h], [x + width * .23, -h - 17], [x + width * .76, -h - 17], [x + width, -h]], dark);
+            arch(x + width / 2, -h, 8, 13, colors[i % colors.length]);
+          }
+          if (b === 'signs' || b === 'awnings') {
+            const accent = i % 2 ? '#b7654d' : '#669b86';
+            poly([[x, -20], [x + width - 2, -20], [x + width + 1, -12], [x - 3, -12]], accent);
+            if (b === 'signs') {
+              rect(x + width - 6, -h + 6, 6, 27, accent);
+              for (let yy = -h + 9; yy < -h + 30; yy += 6) rect(x + width - 5, yy, 4, 2, light);
+              oval(x + width / 2, -20, 3, 3, '#ec926b');
+            }
+          }
+          if (b === 'iron') {
+            for (let col = 0; col <= 3; col++) rect(x + col * (width - 3) / 3, -h + 5, 1.5, h - 5, edge);
+          }
+          if (b === 'brick') {
+            for (let level = -h + 18; level < -12; level += 17) {
+              rect(x + 2, level, width - 6, 3, shade);
+              line(x + width - 5, level + 1, x + width / 2, level + 17, '#353340', 1.5);
+            }
+          }
+        }
+        if (b === 'dragons') {
+          for (const x of [-42, 42]) {
+            const facing = Math.sign(x);
+            poly([[x - 8, -92], [x, -109], [x + facing * 13, -117], [x + facing * 9, -107], [x + facing * 19, -108],
+              [x + facing * 19, -105], [x + facing * 10, -101], [x + facing * 7, -92]], '#55575c');
+          }
+        }
+        break;
+      }
+      case 'bridge': {
+        const start = -b / 2;
+        const span = b / a;
+        const water = style !== 'aqueduct';
+        if (water) rect(-142, -11, 284, 11, '#497380');
+        rect(start - 4, -d, b + 8, d - (water ? 8 : 0), style === 'iron' ? '#64776e' : wall);
+        rect(start - 7, -d - 3, b + 14, 3, edge);
+        for (let i = 0; i < a; i++) {
+          const center = start + (i + .5) * span;
+          const h = d * (style === 'aqueduct' ? .92 : .78);
+          arch(center, water ? -8 : 0, span * .79 + 3, h + 2, edge);
+          arch(center, water ? -8 : 0, span * .79, h, water ? '#3d5d69' : shade);
+        }
+        if (style === 'iron') {
+          for (let x = start; x < -start; x += 7) line(x, -d - 9, x, -d - 3, edge);
+          line(start, -d - 9, -start, -d - 9, edge);
+        }
+        if (water) {
+          for (let x = -129; x < 128; x += 24) rect(x, -5 - (x % 3), 15, .5, '#a9bec087');
+        }
+        break;
+      }
+      case 'suspension': {
+        const masonry = a !== 'steel';
+        const top = a === 'bascule' ? -111 : a === 'oberbaum' ? -108 : -127;
+        const deck = -35;
+        const spacing = a === 'bascule' ? 58 : 66;
+        const tower = a === 'steel' ? 15 : 23;
+        rect(-143, -12, 286, 12, '#587580');
+        rect(-144, deck, 288, 6, dark);
+        rect(-144, deck - 2, 288, 2, edge);
+        for (const x of [-spacing, spacing]) {
+          rect(x - tower / 2, top, tower, -top, a === 'oberbaum' ? '#9a6266' : wall);
+          if (masonry) {
+            arch(x, deck, tower * .63, -deck + 11);
+            line(x - tower / 2, top, x - tower / 2, deck, edge, 1.5);
+            if (a === 'bascule' || a === 'oberbaum') {
+              peak(x, top + 1, 26, tower + 5);
+              for (const side of [-1, 1]) peak(x + side * tower * .49, top + 2, 13, 5, edge);
+              arch(x, top + 27, 8, 13);
+            } else {
+              arch(x, deck - 6, tower * .43, 58, edge);
+              arch(x, deck - 6, tower * .33, 54);
+            }
+          } else {
+            for (let y = top + 5; y < deck; y += 14) {
+              line(x - 7, y, x + 7, y + 10, edge);
+              line(x + 7, y, x - 7, y + 10, edge);
+            }
+          }
+        }
+        if (a === 'bascule') {
+          rect(-spacing, -87, spacing * 2, 5, edge);
+          rect(-spacing, -79, spacing * 2, 3, wall);
+          for (let x = -spacing; x < spacing; x += 8) line(x, -86, x + 8, -78);
+          for (const side of [-1, 1]) line(side * spacing, deck, side * 6, -65, edge, 3);
+        } else if (a === 'oberbaum') {
+          for (let x = -125; x < 133; x += 26) arch(x, -12, 20, 16, '#6d8392');
+          rect(-141, deck + 3, 282, 2, '#ad7174');
+        } else {
+          for (let x = -146; x < 146; x += 8) {
+            const sag = xx => Math.abs(xx) <= spacing ? deck - 9 + (top - deck + 9) * (xx / spacing) ** 2 : top + (Math.abs(xx) - spacing) * .89;
+            line(x, sag(x), x + 8, sag(x + 8), edge, 1.3);
+            if (x % 16 === -2 || x % 16 === 14) line(x, sag(x), x, deck, light + '88', .75);
+          }
+        }
+        for (let x = -135; x < 136; x += 23) rect(x, -7, 13, .5, '#c2d5cb9a');
+        break;
+      }
+      case 'church': {
+        const w = a;
+        const h = b;
+        const pointed = d !== 'twin';
+        facade(-w / 2, -h * .45, w, h * .45, 5, 2);
+        for (const side of [-1, 1]) {
+          const x = side * w * .34;
+          facade(x - 16, -h * .79, 32, h * .79, 2, 4);
+          if (pointed) peak(x, -h * .75, h * (d === 'spire' ? .26 : .16), 31);
+          else {
+            rect(x - 17, -h * .81, 34, 3, edge);
+            for (const end of [-1, 1]) rect(x + end * 14 - 1, -h * .84, 3, 5, edge);
+          }
+        }
+        poly([[-w * .29, -h * .45], [0, -h * .61], [w * .29, -h * .45]], wall);
+        if (d === 'spire') peak(0, -h * .52, h * .5, 20);
+        oval(0, -h * .37, 14, 14, shade);
+        oval(0, -h * .37, 11, 11, edge, 1.5);
+        for (let ray = 0; ray < 8; ray++) line(0, -h * .37, Math.cos(ray * Math.PI / 4) * 11, -h * .37 + Math.sin(ray * Math.PI / 4) * 11);
+        for (const x of [-w * .29, 0, w * .29]) {
+          arch(x, 0, 19, 28, edge);
+          arch(x, 0, 15, 25);
+        }
+        break;
+      }
+      case 'dome':
+        domedLandmark(g, city, a, b, d);
+        break;
+      case 'fort':
+        fortLandmark(g, city, a, b, d);
+        break;
+      case 'tower':
+        towerLandmark(g, city, a);
+        break;
+      case 'water':
+        waterfrontLandmark(g, city, a);
+        break;
+      case 'gate': {
+        const w = a;
+        const h = b;
+        const classical = d === 'triumph' || d === 'peace';
+        facade(-w / 2, -h, w, h, 5, 4, classical ? '#a38b7d' : wall);
+        for (const inset of [0, 6, 13]) arch(0, 0, w * .52 - inset, h * .71 - inset, [edge, wall, shade][inset === 0 ? 0 : inset === 6 ? 1 : 2]);
+        for (const side of [-1, 1]) {
+          const x = side * w * .36;
+          rect(x - 6, -h + 12, 12, h - 12, edge);
+          rect(x - 4, -h + 15, 9, h - 17);
+          if (classical) rect(x - 9, -h * .39, 18, 17, '#887569');
+        }
+        rect(-w / 2 - 6, -h + 10, w + 12, 5, dark);
+        rect(-w / 2 - 3, -h - 2, w + 6, 2, edge);
+        if (d === 'peace') {
+          rect(-21, -h - 8, 42, 8, dark);
+          for (const x of [-17, -7, 7, 17]) peak(x, -h - 7, 8, 5, '#9caa85');
+        }
+        if (d === 'horseshoe') {
+          for (let y = -h + 21; y < -12; y += 8) {
+            rect(-w / 2 + 1, y, w * .17, 1, edge);
+            rect(w * .33, y, w * .16, 1, edge);
+          }
+          poly([[-38, 0], [-33, -24], [-25, -29], [-18, -22], [-19, 0]], '#9c766a');
+          poly([[38, 0], [33, -24], [25, -29], [18, -22], [19, 0]], '#9c766a');
+        }
+        if (d === 'gallery') {
+          cap(0, -h + 3, w * .64, 18, '#7b8592');
+          for (const x of [-43, -30, -15, 0, 15, 30, 43]) line(x, -h + 3, x * .49, -h - 12);
+          for (const x of [-w * .39, w * .39]) {
+            cap(x, -h + 1, 23, 18);
+            rect(x - 1, -h - 22, 2, 8, edge);
+          }
+        }
+        break;
+      }
+      case 'park': {
+        const turquoise = '#75a9a0';
+        for (const [x, height, color] of [[-60, 86, '#a07268'], [65, 69, '#a58577']]) {
+          facade(x - 29, -height + 23, 58, height - 23, 3, 3, color);
+          cap(x, -height + 24, 63, 24, turquoise);
+          for (let i = -19; i <= 19; i += 5) rect(x + i, -height + 19 + i * i * .013, 3, 2, i % 3 ? light : '#b97666');
+        }
+        facade(-69, -126, 16, 48, 1, 3, '#7c9795');
+        oval(-61, -127, 10, 6, '#82aaa8');
+        line(-61, -143, -61, -127, edge, 2);
+        line(-67, -139, -55, -139, edge, 2);
+        for (let i = 0; i < 8; i++) rect(-36 + i * 2, -2 - i * 4, 72 - i * 4, 2, i % 2 ? light : turquoise);
+        break;
+      }
+      case 'wheel': {
+        const h = 88;
+        const r = 71;
+        oval(0, -h, r, r, edge, 2.5);
+        oval(0, -h, r - 4, r - 4, wall, 2);
+        for (let i = 0; i < 24; i++) {
+          const angle = i * Math.PI / 12;
+          const x = Math.cos(angle) * r;
+          const y = Math.sin(angle) * r - h;
+          line(0, -h, x, y, light + '78', .75);
+          oval(x, y, 4, 2.5, edge);
+        }
+        for (const side of [-1, 1]) line(side * 28, -1, 0, -h, '#7898a2', 4);
+        oval(0, -h, 6, 6, wall);
+        break;
+      }
+      case 'mill': {
+        facade(-77, -63, 154, 63, 7, 2, '#a05852');
+        const red = '#d47666';
+        poly([[-28, -57], [-19, -115], [19, -115], [28, -57]], '#994843');
+        cap(0, -115, 43, 24, '#983e49');
+        for (let i = 0; i < 4; i++) {
+          const angle = .62 + i * Math.PI / 2;
+          const x = Math.cos(angle);
+          const y = Math.sin(angle);
+          line(0, -102, x * 64, -102 + y * 64, red, 2.5);
+          for (let j = 14; j <= 62; j += 6) {
+            const dx = x * j;
+            const dy = -102 + y * j;
+            line(dx, dy, dx - y * 10, dy + x * 10, red);
+          }
+          line(x * 13 - y * 10, -102 + y * 13 + x * 10, x * 64 - y * 10, -102 + y * 64 + x * 10, red, 1.5);
+        }
+        rect(-42, -55, 84, 4, '#ff997c');
+        oval(0, -102, 4, 4, light);
+        break;
+      }
+      case 'works': {
+        for (const [x, width, h] of [[-43, 113, 93], [58, 78, 71]]) {
+          rect(x - width / 2, -h * .61, width, h * .61, '#7c6c6d');
+          oval(x, -h * .61, width / 2, 10, '#907f74');
+          for (let i = 0; i < 9; i++) {
+            const post = x - width / 2 + width * i / 8;
+            line(post, 0, post, -h, edge, 1.5);
+            if (i < 8) line(post, -h + 1, post + width / 8, -h * .57, '#b8a790', 1);
+          }
+          oval(x, -h, width / 2, 8, edge, 1.5);
+          oval(x, -h * .77, width / 2, 8, light + '83', 1.5);
+        }
+        break;
+      }
+    }
+  }
+
+  function domedLandmark(g, city, width, height, style) {
+    const { wall, dark, shade, light, edge, rect, poly, cap, peak, line, oval, arch, facade } = landmarkInk(g, city);
+    const mosque = ['suleymaniye', 'fatih', 'yeni', 'zeyrek'].includes(style);
+    const striped = style === 'stripes';
+    const flank = ['berlin', 'sacre', 'palace', 'square', 'stripes', 'yeni'].includes(style);
+    const mainWidth = width * (style === 'berlin' || style === 'reichstag' ? .42 : .34);
+    const color = striped ? '#a99988' : mosque ? '#92796b' : wall;
+    const roof = ['berlin', 'reichstag', 'cathedral'].includes(style) ? '#71868b' : mosque ? '#776b67' : dark;
+    facade(-width / 2, -height * .42, width, height * .42, 9, 2, color);
+    const mainBase = -height * .63;
+    if (style === 'square') {
+      const half = mainWidth * .54;
+      facade(-half, mainBase, half * 2, -mainBase, 5, 3, wall);
+      poly([[-half - 3, mainBase], [0, -height * .8], [half + 3, mainBase]], dark);
+      line(-half - 3, mainBase, 0, -height * .8);
+      line(0, -height * .8, half + 3, mainBase);
+      for (let i = -3; i <= 3; i++) rect(i * half / 3 - 1.5, mainBase, 3, -mainBase, edge);
+    } else {
+      facade(-mainWidth / 2, mainBase, mainWidth, height * .36, 5, 2, color);
+      cap(0, mainBase, mainWidth * 1.16, height * .31, roof);
+      rect(-mainWidth * .6, mainBase, mainWidth * 1.2, 1.5, edge);
+      for (let i = -4; i <= 4; i++) {
+        const x = i * mainWidth / 8.5;
+        line(x, mainBase - 1, x * .29, -height * .917, light + '61', .6);
+      }
+    }
+    if (style === 'reichstag') {
+      oval(0, mainBase - height * .15, mainWidth * .21, height * .12, '#a0aeb295', 1);
+      for (let yy = mainBase - height * .27; yy < mainBase; yy += 4) rect(-mainWidth * .31, yy, mainWidth * .62, .5, edge);
+      for (const x of [-width * .37, width * .37]) rect(x - 9, -height * .61, 18, height * .18, dark);
+    } else if (style !== 'square') {
+      rect(-1, -height, 2, 11, edge);
+      if (mosque) oval(1, -height - 1, 3.5, 3.5, edge, 1);
+      else rect(-3, -height, 6, 2, edge);
+    }
+    if (flank || style === 'fatih') {
+      for (const side of [-1, 1]) {
+        const x = side * width * .34;
+        const h = height * (style === 'square' ? .64 : style === 'sacre' ? .68 : .53);
+        facade(x - 12, -h, 24, h, 2, 3, color);
+        cap(x, -h + 1, 28, height * (style === 'sacre' ? .27 : .19), roof);
+        rect(x - 1, -h - height * .19, 2, 7, edge);
+      }
+    }
+    if (mosque) {
+      const minarets = style === 'suleymaniye' ? [-.52, -.41, .40, .52] : style === 'zeyrek' ? [.51] : [-.48, .48];
+      for (const [i, offset] of minarets.entries()) {
+        const x = offset * width;
+        const top = -height * (.81 + (i % 2) * .055);
+        rect(x - 2.5, top, 5, -top, color);
+        line(x - 2, top, x - 2, 0, edge, .8);
+        peak(x, top, 17, 8, dark);
+        for (let balcony = 0; balcony < (style === 'suleymaniye' ? 3 : 2); balcony++) rect(x - 4.5, top + 8 + balcony * 14, 9, 2, edge);
+      }
+    }
+    if (style === 'pantheon' || style === 'cathedral' || style === 'sacre') {
+      const half = width * .29;
+      poly([[-half, -height * .39], [0, -height * .52], [half, -height * .39]], color);
+      line(-half, -height * .39, 0, -height * .52);
+      line(0, -height * .52, half, -height * .39);
+      for (let i = -3; i <= 3; i++) rect(i * half / 3 - 1.5, -height * .37, 3, height * .36, edge);
+    }
+    if (style === 'palace' || style === 'sacre') {
+      for (let step = 0; step < 5; step++) {
+        const w = 55 + step * 12;
+        rect(-w / 2, -17 + step * 3, w, 2, edge);
+      }
+    }
+    if (style === 'courtyard' || style === 'zeyrek') {
+      for (let x = -width * .45; x <= width * .46; x += width / 10) arch(x, -1, 12, 19, shade);
+      if (style === 'zeyrek') cap(width * .29, mainBase + 12, mainWidth * .7, height * .21, roof);
+    }
+    if (striped) {
+      for (let yy = -height * .54; yy < 0; yy += 5.5) rect(-width / 2, yy, width, 2.2, '#647080ac');
+      for (const x of [-width * .36, 0, width * .36]) arch(x, 0, 17, 35, shade);
+    }
+  }
+
+  function fortLandmark(g, city, width, height, style) {
+    const { wall, dark, shade, light, edge, rect, poly, cap, line, arch, facade } = landmarkInk(g, city);
+    const keep = style === 'keep';
+    const radial = style === 'star' || style === 'hill';
+    const coast = style === 'coast' || style === 'harbor';
+    const center = style === 'sforza' ? 0 : style === 'harbor' ? 35 : -width * .25;
+    const color = style === 'sforza' || style === 'courtyard' ? '#85645c' : wall;
+    const top = -height * (keep ? .8 : .58);
+    if (coast) {
+      poly([[-144, 0], [-131, -6], [-84, -5], [-64, -16], [68, -14], [129, 0]], '#4c7480');
+    }
+    if (radial) {
+      poly([[-width * .64, 0], [-width * .47, -height * .56], [width * .19, -height * .68], [width * .56, -height * .30], [width * .64, 0]], dark);
+    }
+    poly([[-width / 2 - 7, 0], [-width / 2, top], [width / 2, top], [width / 2 + 11, 0]], color);
+    for (let x = -width / 2 + 2; x < width / 2 - 5; x += 9) rect(x, top - 4, 5, 5, color);
+    for (let y = top + 6; y < -4; y += 6) {
+      const shift = Math.round(y / 6) % 2 * 4;
+      for (let x = -width / 2 + 3 + shift; x < width / 2 - 4; x += 12) rect(x, y, 8, .5, light + '66');
+    }
+    const towers = keep ? [-width * .42, width * .42] : style === 'theodosian' ? [-width * .44, -width * .18, width * .18, width * .43]
+      : style === 'sforza' ? [-width * .47, 0, width * .47] : [center, width * .34];
+    for (const [i, x] of towers.entries()) {
+      const h = height * (i === 0 || keep || (style === 'sforza' && x === 0) ? 1 : .79);
+      const w = keep ? 17 : style === 'sforza' && x === 0 ? 29 : style === 'harbor' ? 27 : 21;
+      facade(x - w / 2, -h, w, h, 2, 4, color);
+      rect(x - w / 2 - 3, -h - 3, w + 6, 6, color);
+      for (let dx = -w / 2 - 2; dx < w / 2 + 1; dx += 7) rect(x + dx, -h - 8, 4, 8, color);
+      rect(x - w / 2 - 3, -h, w + 6, 1, edge);
+      if (keep || style === 'sforza' && x === 0) {
+        cap(x, -h - 8, w, 13);
+        line(x, -h - 22, x, -h - 18);
+      }
+    }
+    if (style === 'courtyard') {
+      for (let x = -60; x <= 60; x += 19) arch(x, 0, 13, 30, shade);
+    } else {
+      arch(style === 'sforza' ? 0 : width * .04, 0, keep ? 18 : 24, 24, shade);
+    }
+    if (radial) line(-width * .46, -height * .24, width * .52, -height * .29, edge);
+    if (coast) {
+      for (const [x, y, w] of [[-140, -3, 32], [-117, -8, 23], [104, -5, 37]]) rect(x, y, w, 1, '#b7c9c98b');
+    }
+  }
+
+  function towerLandmark(g, city, style) {
+    const { wall, dark, shade, light, edge, rect, poly, cap, peak, line, oval, arch, facade } = landmarkInk(g, city);
+    switch (style) {
+      case 'chrysler': {
+        facade(-34, -112, 68, 112, 5, 12, '#7a7c89');
+        facade(-26, -136, 52, 33, 5, 3, '#748493');
+        for (let i = 0; i < 5; i++) {
+          const w = 51 - i * 9;
+          const y = -133 - i * 8;
+          cap(0, y + 4, w, 14, i % 2 ? '#768c9b' : '#9da7a9');
+          for (let j = -2; j <= 2; j++) poly([[j * w / 6 - 2, y + 1], [j * w / 6, y - 4], [j * w / 6 + 2, y + 1]], shade);
+        }
+        line(0, -166, 0, -199, edge, 2);
+        break;
+      }
+      case 'sail':
+        poly([[-42, 0], [-42, -151], [-24, -152], [0, -144], [22, -125], [41, -96], [53, -59], [56, -24], [67, 0]], '#7496a7');
+        poly([[-42, -151], [-34, -152], [-34, 0], [-42, 0]], '#536c88');
+        for (let y = -146; y < -4; y += 5) line(-41, y, Math.min(54, 2 + (y + 140) * .64), y, '#a7c1bd8f', 1);
+        for (let x = -28; x < 42; x += 7) line(x, -98 + Math.max(0, x) * .6, x, 0, '#40597770', .8);
+        rect(-79, -8, 173, 8, dark);
+        break;
+      case 'glories': {
+        const glass = '#6f8eab';
+        oval(0, -113, 35, 55, glass);
+        rect(-35, -112, 70, 112, glass);
+        for (let y = -158; y < 0; y += 5) {
+          const half = y > -109 ? 34 : 34 * Math.sqrt(1 - ((y + 112) / 55) ** 2);
+          for (let x = -half + 1; x < half - 2; x += 6) rect(x, y, 4, 2.5, (Math.round(x + y) % 4) ? '#a780a0' : light);
+        }
+        break;
+      }
+      case 'fernsehturm':
+        poly([[-9, 0], [-3, -125], [3, -125], [9, 0]], wall);
+        oval(0, -133, 24, 23, '#8b9091');
+        oval(0, -134, 20, 6, '#bac4b7', 1.5);
+        for (let x = -18; x < 19; x += 6) line(x, -128, x * .81, -116, light + '89', 1);
+        rect(-1.5, -200, 3, 44, '#8f767b');
+        for (let y = -196; y < -156; y += 7) rect(-1.5, y, 3, 2, edge);
+        rect(-1, -201, 2, 2, '#f08073');
+        break;
+      case 'rotunda':
+        for (let i = 0; i < 16; i++) rect(-33 + 4 * i, -140, 4, 140, i < 4 ? '#88716f' : i < 11 ? '#a09081' : '#6a6371');
+        oval(-1, -140, 32, 7, '#887a81');
+        for (let y = -132; y < -5; y += 6) {
+          rect(-33, y, 64, 2, shade);
+          rect(-33, y + 2, 64, .5, edge);
+        }
+        rect(-33, -134, 64, 2.5, edge);
+        break;
+      case 'galata':
+        facade(-25, -111, 50, 111, 4, 6, '#907c6a');
+        rect(-30, -111, 60, 12, '#6d6f70');
+        rect(-31, -112, 62, 2, edge);
+        peak(0, -111, 50, 62, '#536375');
+        for (let x = -24; x < 24; x += 8) arch(x, -101, 5, 9, light);
+        line(0, -169, 0, -158, edge);
+        break;
+      case 'clock':
+        poly([[-17, 0], [-12, -114], [12, -114], [17, 0]], '#778887');
+        peak(0, -117, 18, 30, '#567476');
+        rect(-16, -117, 32, 28, '#567476');
+        rect(-18, -118, 36, 2, edge);
+        oval(0, -104, 10, 10, light);
+        line(0, -104, 5, -104, shade, 1.5);
+        line(0, -104, 0, -111, shade, 1.5);
+        for (let y = -82; y < -25; y += 17) rect(-3, y, 6, 11, shade);
+        break;
+      case 'victory':
+      case 'obelisk': {
+        const victory = style === 'victory';
+        const length = victory ? 115 : 93;
+        rect(-39, -7, 78, 7, dark);
+        rect(-13, -31, 26, 24, wall);
+        poly([[-8, -31], [-5, -length], [5, -length], [8, -31]], victory ? '#aa9678' : '#a5846f');
+        line(-6, -33, -4, -length, edge, 1);
+        if (victory) {
+          rect(-8, -length - 4, 16, 5, edge);
+          poly([[-6, -length - 4], [-6, -length - 14], [-19, -length - 22], [-7, -length - 20], [0, -length - 17],
+            [5, -length - 14], [12, -length - 21], [11, -length - 13], [6, -length - 7], [6, -length - 4]], '#e4be6c');
+          oval(0, -length - 20, 3, 4, '#e4be6c');
+        } else {
+          poly([[-5, -length + 1], [0, -length - 11], [5, -length + 1]], edge);
+          for (const x of [-28, 27]) poly([[x - 11, -8], [x - 3, -14], [x + 2, -14], [x + 5, -20], [x + 8, -17], [x + 10, -8]], '#648882');
+        }
+        break;
+      }
+      case 'lighthouse':
+        poly([[-45, 0], [-19, -12], [38, -12], [64, 0]], dark);
+        poly([[-12, -9], [-7, -119], [7, -119], [12, -9]], '#a39f88');
+        line(-6, -118, -11, -10, edge, 1.5);
+        rect(-10, -132, 20, 11, '#7f967e');
+        rect(-6, -130, 12, 7, '#e9bd73');
+        cap(0, -131, 22, 8, shade);
+        rect(-11, -122, 22, 4, dark);
+        poly([[10, -129], [99, -143], [101, -125], [10, -125]], light + '26');
+        for (let y = -102; y < -33; y += 18) rect(0, y, 3, 9, shade);
+        break;
+    }
+  }
+
+  function waterfrontLandmark(g, city, style) {
+    const { wall, dark, shade, light, edge, rect, poly, oval, arch, line, facade } = landmarkInk(g, city);
+    const colors = {
+      pier: '#5e838a', lagoon: '#568b87', beach: '#6f9396', terminal: '#6a929a', fountain: '#7fa2ae',
+      narrowboats: '#617f72', canal: '#597f72', locks: '#6d817c', sails: '#5a8393', darsena: '#637f88', bosphorus: '#68929b',
+    };
+    const water = colors[style];
+    const canal = style === 'canal' || style === 'locks' || style === 'narrowboats';
+    if (style === 'fountain') {
+      for (const [x, w, h] of [[-89, 49, 74], [-34, 65, 93], [36, 57, 78]]) facade(x, -h, w, h * .63, 5, 3);
+      for (const center of [-65, 53]) {
+        oval(center, -12, 42, 11, water);
+        oval(center, -15, 42, 10, edge, 1.6);
+        for (let spray = -4; spray <= 4; spray++) {
+          for (let i = 0; i < 8; i++) {
+            rect(center + spray * i * .77, -18 - i * 5 + i * i * .48 + Math.abs(spray) * i * .39, 1.5, 1.5, '#d6ddd9');
+          }
+        }
+      }
+      return;
+    }
+    const basin = g.createLinearGradient(0, -59, 0, 0);
+    basin.addColorStop(0, water + '00');
+    basin.addColorStop(.24, water + 'ba');
+    basin.addColorStop(1, water);
+    poly([[-74, -59], [82, -59], [149, 0], [-149, 0]], basin);
+    for (let i = 0; i < 24; i++) {
+      const x = (36 * i + i * i * 7) % 231 - 118;
+      const limit = Math.max(12, 56 - Math.abs(x) * .28);
+      rect(x, -2 - (i * 13) % limit, 7 + i % 5 * 4, .5, i % 5 ? '#b7d4ca63' : light + 'a4');
+    }
+    if (canal || style === 'darsena') {
+      for (const [x, w, h] of [[-132, 49, 79], [-81, 46, 62], [65, 60, 77]]) facade(x, -h, w, h - 40, 4, 2, '#8a655d');
+      poly([[-143, -40], [-58, -45], [-81, 0], [-146, 0]], dark);
+      poly([[66, -44], [145, -53], [147, 0], [91, 0]], dark);
+      line(-61, -42, -81, 0, edge, 1.5);
+      line(66, -44, 91, 0, edge, 1.5);
+      if (style === 'locks') {
+        line(-34, -54, -3, -47, '#c5afa0', 3);
+        line(-3, -47, 25, -56, '#c5afa0', 3);
+        for (const x of [-35, 25]) rect(x, -58, 2, 19, '#c5afa0');
+      }
+      if (style === 'canal') {
+        rect(-64, -76, 110, 31, wall);
+        arch(-9, -45, 74, 25, water);
+        line(-65, -77, 47, -77, edge, 2);
+      }
+      for (const [x, y, w] of [[-30, -32, 44], [20, -14, 49]]) {
+        poly([[x - w / 2, y - 2], [x + w / 2, y - 2], [x + w * .38, y + 5], [x - w * .39, y + 5]], '#3f4b51');
+        rect(x - w * .27, y - 9, w * .54, 8, '#966055');
+        for (let dx = -10; dx < 11; dx += 5) rect(x + dx, y - 6, 2, 2, light);
+      }
+    } else if (style === 'terminal' || style === 'pier') {
+      const portWidth = style === 'terminal' ? 140 : 103;
+      facade(-portWidth / 2, -94, portWidth, 54, style === 'terminal' ? 7 : 5, 3, '#778995');
+      rect(-portWidth / 2 - 6, -96, portWidth + 12, 3, edge);
+      for (const side of [-1, 1]) {
+        const x = side * (style === 'terminal' ? 81 : 59);
+        line(x, -11, x, -44, shade, 3);
+        line(x, -42, x + side * 42, -54, edge, 2);
+        line(x + side * 40, -53, x + side * 40, -35, edge, .5);
+      }
+      rect(-117, -42, 234, 5, dark);
+    } else if (style === 'beach' || style === 'lagoon') {
+      poly([[-147, -48], [-96, -49], [-43, -36], [28, -41], [99, -33], [149, -40], [146, -50], [109, -50],
+        [47, -52], [-11, -59], [-110, -64], [-147, -60]], '#bf986f');
+      if (style === 'beach') {
+        for (const x of [-87, -44, 20, 65, 102]) {
+          line(x, -44, x, -68, shade);
+          poly([[x - 14, -63], [x, -72], [x + 13, -63]], '#a66458');
+          line(x - 13, -63, x + 12, -63);
+        }
+      } else {
+        for (const x of [-101, -70, -36, 29, 66, 104]) {
+          line(x - 3, -53, x, -83 - x % 9, '#726858', 2);
+          for (const end of [-13, -7, 8, 14]) line(x, -83 - x % 9, x + end, -76 - x % 9, '#628577', 2);
+        }
+      }
+    } else {
+      const bosphorus = style === 'bosphorus';
+      for (const [i, x] of [-88, -48, -9, 35, 68, 106].entries()) {
+        const y = -11 - (i % 3) * 11;
+        line(x, y, x, y - 54 + i % 2 * 10, edge);
+        if (bosphorus && i % 2 === 0) {
+          rect(x - 15, y - 13, 29, 8, '#a49683');
+          for (let dx = -11; dx < 13; dx += 4) rect(x + dx, y - 10, 2, 2, shade);
+        } else {
+          poly([[x + 1, y - 50], [x + 17, y - 10], [x + 1, y - 11]], '#b6a894');
+          poly([[x - 1, y - 39], [x - 15, y - 9], [x - 1, y - 9]], '#958f8e');
+        }
+        poly([[x - 24, y - 6], [x + 23, y - 6], [x + 15, y], [x - 14, y]], dark);
+      }
+      if (!bosphorus) {
+        rect(-126, -87, 11, 37, '#8e9b91');
+        rect(-128, -92, 15, 7, light);
+        rect(-133, -52, 37, 4, dark);
+      }
+    }
+  }
+
+  const LANDMARK_SPACING = 568;
+
+  function landmarkLayer(index, mission) {
+    const spec = missionLandmark(index, mission);
+    let layer = landmarkFrames.get(spec);
+    if (layer) landmarkFrames.delete(spec);
+    else {
+      if (landmarkFrames.size >= 2) landmarkFrames.delete(landmarkFrames.keys().next().value);
+      layer = surface(304, 212);
+      const city = cities[index];
+      const { ctx } = layer;
+      ctx.translate(layer.width / 2, layer.height);
+      if (spec[1] === 'signature') signatureLandmark(ctx, index, city, 0, 0);
+      else drawingLandmark(ctx, city, spec);
+    }
+    landmarkFrames.set(spec, layer);
+    return layer;
+  }
+
+  function drawMissionLandmark(g, index, mission, scroll, wave) {
+    const layer = landmarkLayer(index, mission);
+    const shift = Math.round((scroll * .38 + (wave - 1) * 21) * RASTER_SCALE) / RASTER_SCALE;
+    const phase = ((shift % LANDMARK_SPACING) + LANDMARK_SPACING) % LANDMARK_SPACING;
+    const left = WIDTH / 2 - layer.width / 2 - phase;
+    for (let x = left; x < WIDTH; x += LANDMARK_SPACING) {
+      if (x + layer.width > 0) g.drawImage(layer.canvas, x, 249 - layer.height, layer.width, layer.height);
     }
   }
 
@@ -816,8 +1675,6 @@ window.TemplarWorld = (() => {
       const h = 19 + rng() * (index === 0 ? 64 : 48);
       building(midG, city, x, 260, 31 + rng() * 28, h, city.middle, rng, false);
     }
-    landmark(midG, index, city, 438, 245);
-    landmark(midG, index, city, 1084, 259);
     box(midG, city.middle, 0, 248, TILE, 32);
     horizonHaze(midG, city, 217, STREET, '31');
 
@@ -878,6 +1735,7 @@ window.TemplarWorld = (() => {
     tiled(g, clouds, offset * .06 + atmosphere * 1.5, 0);
     tiled(g, back, offset * .16, 0);
     tiled(g, middle, offset * .37, 0);
+    drawMissionLandmark(g, index, mission, scroll, wave);
     tiled(g, near, offset * .71, 0);
     tiled(g, front, offset, STREET);
     tiled(g, low, offset * 1.22, 336);

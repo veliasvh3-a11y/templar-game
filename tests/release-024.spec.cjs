@@ -56,7 +56,7 @@ test('el lienzo dibuja en 1280 por 720 y los controles conservan su escala lógi
   expect(errors).toEqual([]);
 });
 
-test('la defensa genera un atacante de nueve puntos que aguanta un disparo real', async ({page}) => {
+test('la defensa genera un atacante reforzado que aguanta un disparo real', async ({page}) => {
   await page.addInitScript(() => localStorage.setItem('templar-save-v1', JSON.stringify({
     bank: 0, unlocked: 1,
     checkpoints: {
@@ -65,14 +65,6 @@ test('la defensa genera un atacante de nueve puntos que aguanta un disparo real'
     },
   })));
   const errors = await openGame(page);
-  const baseline = await page.evaluate(() => {
-    const types = ['merc', 'goblin', 'pig', 'demon', 'titan', 'boss'];
-    return {
-      field: types.map(kind => TemplarCombat.spawn(kind, 240, 280).maxHp),
-      horde: types.map(kind => TemplarCombat.spawn(kind, 240, 280, 1, 0, {horde:true}).maxHp),
-    };
-  });
-  expect(baseline).toEqual({field: [4, 3, 11, 6, 24, 124], horde: [7, 5, 17, 11, 37, 171]});
   await tap(page, 'continueCheckpoint');
   await tap(page, 'start');
   await page.keyboard.down('ArrowRight');
@@ -80,7 +72,8 @@ test('la defensa genera un atacante de nueve puntos que aguanta un disparo real'
   await page.keyboard.up('ArrowRight');
   await advance(page, .36);
   const [cap] = (await state(page)).enemies;
-  expect(cap).toMatchObject({kind:'merc', gear:'cap', h:9, maxHp:9});
+  expect(cap).toMatchObject({kind:'merc', gear:'cap', h:cap.maxHp});
+  expect(cap.maxHp).toBeGreaterThanOrEqual(13);
   await page.keyboard.press('f');
   await advance(page, .89);
   const struck = (await state(page)).enemies.find(enemy => enemy.gear === 'cap');
