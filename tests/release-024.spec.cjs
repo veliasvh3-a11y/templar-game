@@ -114,7 +114,7 @@ test('los diez escenarios distintos muestran micropíxeles y se desplazan con pr
       return {halfPixels, hash};
     }
     const scenes = cities.map((city, i) => {
-      s.mission = i * 10 + 1;
+      s.mission = i * TemplarProfile.missionsPerCity + 1;
       s.world = 90;
       qa.advance(0);
       const start = scan();
