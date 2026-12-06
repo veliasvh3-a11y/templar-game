@@ -282,7 +282,9 @@ test('victoria de la quinta horda transfiere monedas y abre la ciudad siguiente'
   expect((await readProfile(page))).toMatchObject({bank: 136, unlocked: 4});
 });
 
-test('Nueva York 1 se puede ganar con entradas del navegador en sus cinco hordas', async ({page}, testInfo) => {
+// Thousands of browser inputs and canvas snapshots can exhaust WebKit while recording traces.
+const playthroughTest = test.extend({trace: 'off'});
+playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus cinco hordas', async ({page}, testInfo) => {
   test.setTimeout(360000);
   const time = new Date('2026-01-01T00:00:00Z');
   await page.clock.install({time});
