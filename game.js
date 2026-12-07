@@ -428,7 +428,10 @@
       }
     }
     entity.y = Math.min(nextY, ground);
-    if (entity.y === ground) entity.v = 0;
+    if (entity.y === ground) {
+      if (previousY < ground - .1 && entity.v > 0) entity.landedAt = s.clock;
+      entity.v = 0;
+    }
     return entity.y === ground;
   }
 
@@ -456,7 +459,9 @@
       if (ally.id >= 3) continue;
       ally.dir = p.dir;
       const followX = p.x - p.dir * ally.id * 21;
+      const previousX = ally.x;
       ally.x = clamp(ally.x + clamp(followX - ally.x, -240 * dt, 240 * dt), 12, 628);
+      ally.correctingPosition = Math.abs(ally.x - previousX) > .25;
       if (p.v < -200 && ally.grounded) ally.v = -342;
       ally.grounded = terrain(ally, dt, ally.y, s.world + ally.x - p.x);
     }
@@ -1214,6 +1219,14 @@
     g.restore();
   }
 
+  function soldierAnimation(unit) {
+    return {
+      recoil: clamp(((unit.firingUntil ?? s.clock) - s.clock) / .09, 0, 1),
+      landing: clamp(1 - (s.clock - (unit.landedAt ?? -1)) / .18, 0, 1),
+      verticalSpeed: unit.v
+    };
+  }
+
   function formation(stage) {
     if (stage) {
       polygon([[22, 234], [466, 234], [638, 289], [-4, 289]], '#25223327', '#dfc49797');
@@ -1243,7 +1256,7 @@
       if (s.supportHealth[id] > 0) {
         shadow(x, y, 11);
         drawActor(x, stage, () => art.knight(g, x, y, {
-          clock: s.clock, weapon: s.loadout.equipped[id], variant: id, reducedMotion: profile.settings.reduced
+          clock: s.clock + id * .11, weapon: s.loadout.equipped[id], variant: id, reducedMotion: profile.settings.reduced
         }));
         supportBar(x, y, id);
       }
@@ -1331,18 +1344,18 @@
     }
     for (const drop of s.drops) art.collectible(g, drop.x, drop.y, profile.settings.reduced ? 0 : s.clock);
     for (const goblin of s.fleeingGoblins) {
-      drawActor(goblin.x, stage, () => art.goblinEscape(g, goblin, s.clock - goblin.collectedAt));
+      drawActor(goblin.x, stage, () => art.goblinEscape(g, goblin, s.clock - goblin.collectedAt, profile.settings.reduced));
     }
-    const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
+    const walking = active.includes(s.phase) && !s.paused && Boolean(down('left')) !== Boolean(down('right'));
     for (const ally of s.allies) {
       if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
       g.save();
       if (!profile.settings.reduced && ally.hitUntil > s.clock) g.globalAlpha = .68;
       drawActor(ally.x, stage, () => art.knight(g, ally.x, ally.y, {
-        dir: ally.dir || p.dir, clock: s.clock + ally.id * .11, moving: ally.id < 3 && walking,
+        dir: ally.dir || p.dir, clock: s.clock + ally.id * .11, moving: ally.id < 3 && (walking || ally.correctingPosition),
         airborne: ally.id < 3 && !ally.grounded, weapon: s.loadout.equipped[ally.id], variant: ally.id,
         firing: ally.firingUntil > s.clock, reloading: ally.firingUntil > s.clock - .22,
-        reducedMotion: profile.settings.reduced
+        reducedMotion: profile.settings.reduced, ...soldierAnimation(ally)
       }));
       g.restore();
       if (ally.id >= 3) {
@@ -1355,7 +1368,7 @@
     }
     for (const e of s.enemies) combat.drawIntent(g, e);
     for (const e of s.enemies) {
-      drawActor(e.x, stage, () => art.enemy(g, e, profile.settings.reduced ? 0 : s.clock));
+      drawActor(e.x, stage, () => art.enemy(g, e, s.clock, profile.settings.reduced));
       if (e.kind === 'boss') {
         const nameX = clamp(e.x, 100, width - 100);
         label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), nameX, e.y - 94, 10, '#ffd89f', 'center');
@@ -1370,7 +1383,8 @@
     if (profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
       drawActor(p.x, stage, () => art.knight(g, p.x, p.y, {
         dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: s.loadout.equipped[0],
-        firing: p.firingUntil > s.clock, reloading: p.firingUntil > s.clock - .22, reducedMotion: profile.settings.reduced
+        firing: p.firingUntil > s.clock, reloading: p.firingUntil > s.clock - .22,
+        reducedMotion: profile.settings.reduced, ...soldierAnimation(p)
       }));
     }
     if (s.blessing) {

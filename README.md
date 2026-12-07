@@ -1,8 +1,8 @@
 # TEMPLAR · The Last Crusade
 
-Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.41 contiene diez ciudades, tres misiones por ciudad y cinco hordas por misión. La tercera misión de cada ciudad termina con un jefe.
+Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.42 contiene diez ciudades, tres misiones por ciudad y cinco hordas por misión. La tercera misión de cada ciudad termina con un jefe.
 
-[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.41.md) · [Créditos de música](docs/music-credits.md)
+[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.42.md) · [Créditos de música](docs/music-credits.md)
 
 La escena se dibuja a 1280 × 720 con las ilustraciones y hojas de sprites entregadas para el juego. El fondo cambia con cada misión y el informe previo identifica el lugar emblemático que aparece.
 

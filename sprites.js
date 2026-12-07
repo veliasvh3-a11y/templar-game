@@ -45,20 +45,64 @@ const TemplarSprites = (() => {
     return Object.prototype.hasOwnProperty.call(sprites, key);
   }
 
-  function draw(ctx, key, pose, x, y, height, face = 1, width) {
+  function drawStride(ctx, image, frame, stride) {
+    const [left, top, w, h, pivotX, pivotY] = frame;
+    const knee = Math.floor(h * .64);
+    const legHeight = h - knee;
+    const hingeY = knee - pivotY;
+    const middle = Math.max(1, Math.min(w - 1, pivotX));
+    ctx.drawImage(image, left, top, w, knee, -pivotX, -pivotY, w, knee);
+    for (const [start, count, direction] of [[0, middle, -1], [middle, w - middle, 1]]) {
+      ctx.save();
+      const shear = direction * stride / legHeight;
+      const swing = direction * stride < 0 ? Math.abs(stride) * .52 / legHeight : 0;
+      ctx.transform(1, 0, shear, 1 - swing, -shear * hingeY, swing * hingeY);
+      ctx.drawImage(image, left + start, top + knee, count, legHeight, start - pivotX, hingeY, count, legHeight);
+      ctx.restore();
+    }
+  }
+
+  function drawWingbeat(ctx, image, frame, amplitude) {
+    const [left, top, w, h, pivotX, pivotY] = frame;
+    const innerLeft = Math.max(1, Math.round(pivotX - w * .21));
+    const innerRight = Math.min(w - 1, Math.round(pivotX + w * .21));
+    const middle = innerRight - innerLeft;
+    ctx.drawImage(image, left + innerLeft, top, middle, h, innerLeft - pivotX, -pivotY, middle, h);
+    for (const [start, count, hinge, direction] of [[0, innerLeft, innerLeft, -1], [innerRight, w - innerRight, innerRight, 1]]) {
+      ctx.save();
+      const shear = direction * amplitude / count;
+      ctx.transform(1, shear, 0, 1, 0, -shear * (hinge - pivotX));
+      ctx.drawImage(image, left + start, top, count, h, start - pivotX, -pivotY, count, h);
+      ctx.restore();
+    }
+  }
+
+  function draw(ctx, key, pose, x, y, height, face = 1, width, motion) {
     if (!has(key)) return false;
     const [page, nativeFace, basisHeight, basisWidth, frames] = sprites[key];
     const { image } = pages.get(page);
     if (!image.complete || !image.naturalWidth) return false;
 
-    const [left, top, w, h, pivotX, pivotY] = frames[pose] || frames[0];
+    const frame = frames[pose] || frames[0];
+    const [left, top, w, h, pivotX, pivotY] = frame;
     const scaleY = height / basisHeight;
     const scaleX = width === undefined ? scaleY : width / (basisWidth || frames[0][2]);
     ctx.save();
     ctx.imageSmoothingEnabled = true;
-    ctx.translate(x, y);
+    ctx.translate(x, y - (motion?.lift || 0));
     ctx.scale(face === nativeFace ? scaleX : -scaleX, scaleY);
-    ctx.drawImage(image, left, top, w, h, -pivotX, -pivotY, w, h);
+    if (motion) {
+      // The torso leans and compresses around the original pivot. Grounded feet stay on the same baseline.
+      const lean = Math.tan(motion.tilt || 0) * scaleY / scaleX;
+      const sway = (motion.sway || 0) / (Math.max(1, pivotY) * scaleX);
+      ctx.transform(1, 0, lean - sway, 1 - (motion.squash || 0), 0, 0);
+    }
+    if (Math.abs(motion?.stride) >= .22) {
+      if (pivotY > h * .75) drawStride(ctx, image, frame, motion.stride / scaleX);
+      else drawWingbeat(ctx, image, frame, motion.stride / scaleY);
+    } else {
+      ctx.drawImage(image, left, top, w, h, -pivotX, -pivotY, w, h);
+    }
     ctx.restore();
     return true;
   }

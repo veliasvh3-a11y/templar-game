@@ -36,8 +36,8 @@ window.TemplarArt = (() => {
   const armedSheets = ['rifle', 'machine', 'rocket', 'flame'];
   const armedHeights = [38, 35, 37, 37];
 
-  function sheet(g, key, pose, x, y, height, direction = 1, width) {
-    return window.TemplarSprites?.draw(g, key, pose, x, y, height, direction, width);
+  function sheet(g, key, pose, x, y, height, direction = 1, width, motion) {
+    return window.TemplarSprites?.draw(g, key, pose, x, y, height, direction, width, motion);
   }
 
   function pixel(g, x, y, w, h, color) {
@@ -322,7 +322,8 @@ window.TemplarArt = (() => {
     const blinking = movement === 'idle' && !options.reducedMotion && clock % 3.8 > 3.55;
     const dir = options.dir < 0 ? -1 : 1;
     const pose = frames[frame];
-    if (sheet(g, armedSheets[type], armPose(type, options), x, y + pose[4], armedHeights[type], dir)) return;
+    const motion = options.reducedMotion ? undefined : knightMotion(clock, movement, options, type);
+    if (sheet(g, armedSheets[type], armPose(type, options), x, y, armedHeights[type], dir, undefined, motion)) return;
     paint(g, 'knight:' + movement + ':' + frame + ':' + type + ':' + variant + ':' + firing + ':' + blinking, 'knight',
       x, y, dir, ctx => drawKnight(ctx, pose, type, variant, firing, options.airborne, blinking));
     if (firing) {
@@ -346,6 +347,22 @@ window.TemplarArt = (() => {
         if (type === 2) line(g, px + dir * 2, py - 4, px + dir * 2, py + 4, 1, '#ffdc85');
       }
     }
+  }
+
+  function knightMotion(clock, movement, { recoil = 0, landing = 0, verticalSpeed = 0 }, weapon) {
+    const breath = Math.sin(clock * 5);
+    const kick = recoil * [1.8, 1.15, 3.2, .65][weapon];
+    if (movement === 'air') {
+      const stretch = Math.max(-1, Math.min(1, verticalSpeed / 350));
+      return { sway: .75 - kick, tilt: -.04 - stretch * .08, squash: stretch * .035 };
+    }
+    if (movement === 'walk') {
+      const hips = Math.sin(clock * 33);
+      return { sway: .75 + hips * .65 - kick, tilt: -.045,
+        squash: .013 + Math.cos(clock * 66) * .028 + landing * .075, stride: hips * 3.15 };
+    }
+    return { sway: breath * .65 - kick, tilt: landing * -.055,
+      squash: breath * .027 + landing * .1 + recoil * .018 };
   }
 
   function armPose(type, { airborne, firing, moving, reloading }) {
@@ -855,17 +872,83 @@ window.TemplarArt = (() => {
     }
   }
 
-  function enemy(g, entity, clock = 0) {
+  function enemyMotion(entity, clock, flame, toss) {
+    const { kind, attackPhase } = entity;
+    const warning = attackPhase === 'warning';
+    const charging = attackPhase === 'charge';
+    const recovering = attackPhase === 'recover';
+    const load = Math.max(0, Math.min(1, Number(entity.charge) || 0));
+    const pace = Number.isFinite(entity.motionSpeed)
+      ? Math.min(1, Math.abs(entity.motionSpeed) / Math.max(1, entity.speed || 1))
+      : Number(attackPhase === 'patrol');
+
+    switch (kind) {
+      case 'merc': {
+        const sprint = entity.gear === 'wrap';
+        const step = Math.sin(clock * (sprint ? 27 : 17));
+        const recoil = recovering ? Math.max(0, Math.min(1, entity.phaseTimer / .22 || 0)) : 0;
+        if (toss === 1) return { sway: 3 * load, tilt: .13 * load, squash: .07 * load };
+        if (toss === 2) return { sway: -2.7 * recoil, tilt: -.13 * recoil, squash: .05 * recoil };
+        if (warning) return { sway: -1.65 * load, tilt: -.06 * load, squash: .07 * load };
+        if (recovering) return { sway: 2.4 * recoil, tilt: .11 * recoil, squash: .04 * recoil };
+        return { sway: pace * (sprint ? -3.2 + step : -.75 * step), stride: step * pace * (sprint ? 2.5 : 1.75),
+          tilt: pace * (sprint ? -.09 : 0), squash: .018 * Math.sin(clock * 5) + .042 * pace * Math.abs(step) };
+      }
+      case 'goblin': {
+        const step = Math.sin(clock * 34);
+        return entity.entryDelay > 0
+          ? { sway: Math.sin(clock * 8) * 1.1, squash: .03 + .055 * Math.sin(clock * 7) }
+          : { sway: -1.1 + .85 * step, stride: 2.1 * step, tilt: -.09 + .055 * step,
+            squash: .05 * Math.abs(step) };
+      }
+      case 'pig': {
+        const step = Math.sin(clock * (charging ? 29 : 14));
+        if (warning) return { sway: 2.1 * load, stride: step * load, tilt: .07 * load, squash: .115 * load };
+        if (charging) return { sway: -2.8, stride: step * 3.2, tilt: -.045 + .04 * step, squash: .06 * step };
+        if (recovering) return { sway: 1.6, squash: .045 + .025 * Math.sin(clock * 13) };
+        return { sway: step * pace, stride: step * pace * 1.3, squash: .026 * Math.sin(clock * 5) + .035 * pace * Math.abs(step) };
+      }
+      case 'demon': {
+        const flap = Math.sin(clock * 14);
+        if (flame === 2) return { sway: -3.1, tilt: -.14, stride: 1.65 * flap, lift: 1.1 * flap, squash: .04 * flap };
+        if (warning) return { sway: 2.2 * load, tilt: .15 * load, stride: 2.1 * flap, lift: 2.25 * flap };
+        return { sway: 2.3 * Math.sin(clock * 4.2), tilt: .13 * Math.sin(clock * 5), stride: 4.6 * flap,
+          squash: -.13 * flap, lift: 3.9 * flap };
+      }
+      case 'titan':
+      case 'boss': {
+        const step = Math.sin(clock * (kind === 'boss' && entity.stage === 2 ? 9 : 7));
+        if (warning) return { sway: 3.4 * load, tilt: .09 * load, stride: step * 2.1, squash: -.075 * load };
+        if (charging) return { sway: -4, tilt: -.13, stride: step * 3.8, squash: .06 * Math.abs(step) };
+        if (recovering) return { sway: -2.5, tilt: -.045, stride: step * 1.9, squash: .065 + .035 * step };
+        return { sway: step * (1.3 + pace), stride: step * pace * 2.6, tilt: step * .031,
+          squash: .025 * Math.sin(clock * 4) + .025 * pace * Math.abs(step) };
+      }
+      default:
+        return undefined;
+    }
+  }
+
+  // Cached fallback frames get a continuous lean around their original foot anchor.
+  function placeEnemyFallback(g, x, y, direction, motion, height) {
+    g.translate(Math.round(x * density) / density, Math.round(y * density) / density - (motion?.lift || 0));
+    if (!motion) return;
+    const facing = direction > 0 ? -1 : 1;
+    const lean = Math.tan(motion.tilt || 0) - (motion.sway || 0) / height;
+    g.transform(1, 0, lean * facing, 1 - (motion.squash || 0), 0, 0);
+  }
+
+  function enemy(g, entity, clock = 0, reduced = false) {
     const { x, y, kind } = entity;
     if (kind === 'wizard') {
-      wizard(g, x, y, { ...entity, clock });
+      wizard(g, x, y, { ...entity, clock, reduced });
       return;
     }
     const variant = identity(entity.variant, 6);
     const charge = Number(entity.attackPhase === 'warning' || entity.attackPhase === 'charge' || entity.charge > 0.6);
     const struck = entity.flash > 0.04;
     const direction = entity.dir > 0 ? 1 : -1;
-    const phase = clock + identity(entity.animationOffset ?? entity.variant, 7) * 0.07;
+    const phase = reduced ? 0 : clock + identity(entity.animationOffset ?? entity.variant, 7) * 0.07;
     const titan = kind === 'titan' || kind === 'boss';
     const gear = entity.gear === 'wrap' || entity.gear === 'cap' ? entity.gear : 'standard';
     const look = kind === 'merc' ? variant : variant % 3;
@@ -878,13 +961,16 @@ window.TemplarArt = (() => {
       ? entity.attackPhase === 'breath' ? 2 : entity.attackPhase === 'warning' ? 1 : 0 : 0;
     const toss = tactic === 'firebomb' && entity.attackPhase === 'warning' && Number.isFinite(entity.bombX) ? 1
       : tactic === 'firebomb' && entity.bombFlash > 0 ? 2 : 0;
-    if (sheetEnemy(g, entity, phase, direction, struck, flame, toss)) {
+    const motion = reduced ? undefined : enemyMotion(entity, phase, flame, toss);
+    if (sheetEnemy(g, entity, phase, direction, struck, flame, toss, motion)) {
       tell(g, entity, flame, toss);
       return;
     }
     const frame = Math.floor(phase * (charge || sprint ? 15 : titan ? 12 : 8)) % (titan ? 8 : kind === 'demon' ? 6 : 4);
     const key = 'enemy:' + kind + ':' + frame + ':' + look + ':' + charge + ':' + gear + ':' + role + ':' + stage + ':' + struck + ':' + tactic + ':' + sprint + ':' + flame + ':' + toss;
-    paint(g, key, kind, x, y, direction, (ctx, half, top, bottom) => {
+    g.save();
+    placeEnemyFallback(g, x, y, direction, motion, (footprints[kind] || footprints.merc)[1]);
+    paint(g, key, kind, 0, 0, direction, (ctx, half, top, bottom) => {
       if (titan) drawTitan(ctx, frame, variant % 3, kind === 'boss', charge, role, stage);
       else if (kind === 'pig') drawPig(ctx, frame, variant % 3, charge);
       else if (kind === 'demon') drawDemon(ctx, frame, variant % 3, charge, flame);
@@ -896,10 +982,11 @@ window.TemplarArt = (() => {
         ctx.globalCompositeOperation = 'source-over';
       }
     });
+    g.restore();
     tell(g, entity, flame, toss);
   }
 
-  function sheetEnemy(g, entity, phase, direction, struck, flame, toss) {
+  function sheetEnemy(g, entity, phase, direction, struck, flame, toss, motion) {
     const { kind, x, y, attackPhase } = entity;
     const recoiling = attackPhase === 'recover';
     const attacking = attackPhase === 'warning';
@@ -921,7 +1008,6 @@ window.TemplarArt = (() => {
         break;
       case 'goblin':
         pose = entity.entryDelay > 0 ? 0 : 3;
-        top += Math.sin(phase * 32) * 1.2;
         height = 23;
         break;
       case 'pig':
@@ -942,7 +1028,7 @@ window.TemplarArt = (() => {
     }
     g.save();
     if (struck) g.globalAlpha *= .75;
-    const drawn = sheet(g, key, pose, x, top, height, direction);
+    const drawn = sheet(g, key, pose, x, top, height, direction, undefined, motion);
     g.restore();
     return drawn;
   }
@@ -1104,13 +1190,38 @@ window.TemplarArt = (() => {
     blessing(g, x, feetY, t, clock, options);
     g.save();
     g.globalAlpha *= opacity * Math.min(1, t * 5);
-    const offset = Math.round(11 * (1 - Math.min(1, t * 3)));
+    const arrival = Math.min(1, t / .32);
+    const offset = 15 * (1 - arrival) ** 2;
     const pose = t < .3 ? 0 : t < .67 ? 1 : opacity < .8 ? 3 : 2;
-    if (!sheet(g, 'bishop', pose, x - dir * offset, feetY, 42, dir)) {
-      paint(g, 'bishop:' + raised, 'bishop', x - dir * offset, feetY, dir,
+    const step = Math.sin(arrival * Math.PI * 3) * (1 - arrival);
+    const salute = Math.sin(Math.PI * Math.max(0, Math.min(1, (t - .27) / .56)));
+    const bow = Math.max(0, 1 - opacity / .8);
+    const motion = options.reducedMotion ? undefined : {
+      stride: 2.8 * step,
+      sway: .65 * Math.sin(clock * 5) + 1.5 * salute,
+      tilt: .045 * salute + .11 * bow,
+      squash: .035 * bow + .015 * Math.sin(clock * 4.2),
+    };
+    const feetX = x - dir * offset;
+    if (!sheet(g, 'bishop', pose, feetX, feetY, 42, dir, undefined, motion)) {
+      paint(g, 'bishop:' + raised, 'bishop', feetX, feetY, dir,
         ctx => drawBishop(ctx, raised));
     }
     g.restore();
+  }
+
+  function michaelMotion(pose, nearFloor, age, reduced) {
+    if (reduced) return undefined;
+    const flight = 1 - nearFloor;
+    const beat = Math.sin(age * 19);
+    const sweep = pose === 2 ? Math.max(0, 1 - Math.abs(age - 1.01) * 4.5) : 0;
+    return {
+      sway: 3 * beat * flight + sweep * 5,
+      lift: Math.cos(age * 19) * (2 + 5 * flight) - sweep * 6,
+      tilt: .15 * flight + .10 * sweep + beat * .035,
+      squash: .08 * beat * flight + .07 * sweep,
+      stride: 3.5 * flight * beat - 2.5 * sweep,
+    };
   }
 
   function seraph(g, pose) {
@@ -1231,16 +1342,36 @@ window.TemplarArt = (() => {
       }
     }
 
-    const formation = struck && sheet(g, 'seraph', 2, 353, 100, 147, 1, 240);
+    const beat = Math.sin(age * 17);
+    const formation = struck && sheet(g, 'seraph', 2, 353, 100, 147, 1, 240, reduced ? undefined : {
+      sway: Math.sin(age * 5) * 2.7,
+      lift: beat * 5,
+      tilt: .025 * Math.sin(age * 8),
+      squash: .045 * beat,
+      stride: 2.5 * Math.sin(age * 17 + .9),
+    });
     if (!formation) angels.forEach(([x, y, scale], index) => {
-      const pose = reduced ? 0 : [0, 1, 0, -1][(Math.floor(age * 9) + index) % 4];
-      const drift = reduced ? 0 : Math.round(Math.sin(age * 3 + index) * 3);
-      const top = Math.round(-48 + (y + 48) * settled + drift);
-      if (sheet(g, 'seraph', Number(!!pose), x, top, 73 * scale)) return;
+      const phase = age * 18 + index * 1.6;
+      const flap = Math.sin(phase);
+      const approach = 1 - settled;
+      const drift = reduced ? 0 : Math.sin(age * 4 + index) * 3;
+      const startX = x + (x - 320) * .19 * approach;
+      const top = -48 + (y + 48) * settled + drift;
+      const pose = reduced ? 0 : Number(flap > -.2);
+      const tilt = reduced ? 0 : (320 - x) * .00068 * approach + .045 * flap;
+      if (sheet(g, 'seraph', pose, startX, top, 73 * scale, x > 320 ? -1 : 1, undefined, reduced ? undefined : {
+        sway: 3.2 * Math.cos(phase),
+        lift: 4.5 * flap,
+        tilt,
+        squash: -.072 * flap,
+        stride: 3.8 * Math.cos(phase + .3),
+      })) return;
       g.save();
-      g.translate(x, top);
+      g.translate(startX, top);
+      g.rotate(tilt);
       g.scale(scale, scale);
-      paint(g, 'seraph:' + pose, 'seraph', 0, 0, 1, ctx => seraph(ctx, pose));
+      const wingFrame = reduced ? 0 : Math.round(flap);
+      paint(g, 'seraph:' + wingFrame, 'seraph', 0, 0, 1, ctx => seraph(ctx, wingFrame));
       g.restore();
     });
 
@@ -1329,13 +1460,23 @@ window.TemplarArt = (() => {
     const direction = options.dir > 0 ? 1 : -1;
     const pose = options.reduced ? 0 : Math.floor(Math.max(0, clock) * 7) % 4;
     const castingPose = casting ? 1 : options.attackTimer > 7.65 ? 2 : 0;
+    const gathering = Math.max(0, Math.min(1, Number(options.charge) || 0));
+    const release = castingPose === 2 ? Math.max(0, Math.min(1, (options.attackTimer - 7.65) / .35)) : 0;
+    const moving = options.motionSpeed > 1 || options.motionSpeed < -1;
+    const motion = options.reduced ? undefined : casting
+      ? { sway: 3.25 * gathering + 1.05 * Math.sin(clock * 10), tilt: .115 * gathering, squash: -.085 * gathering }
+      : { sway: -2.35 * release + Math.sin(clock * 4.5) * 1.7, tilt: -.09 * release,
+        squash: .095 * release + .032 * Math.sin(clock * 5), stride: moving ? 1.25 * Math.sin(clock * 12) : 0 };
     g.save();
     if (struck) g.globalAlpha *= .75;
-    const drawn = sheet(g, 'wizard', castingPose, x, y, 62, direction);
+    const drawn = sheet(g, 'wizard', castingPose, x, y, 62, direction, undefined, motion);
     g.restore();
     if (drawn) return;
-    paint(g, 'wizard:' + pose + ':' + casting + ':' + struck, 'wizard', x, y, direction,
+    g.save();
+    placeEnemyFallback(g, x, y, direction, motion, footprints.wizard[1]);
+    paint(g, 'wizard:' + pose + ':' + casting + ':' + struck, 'wizard', 0, 0, direction,
       ctx => drawWizard(ctx, pose, casting, struck));
+    g.restore();
     if (!casting) return;
 
     const ox = Math.round(x + direction * 16);
@@ -1553,10 +1694,10 @@ window.TemplarArt = (() => {
     blocks(g, ember, [[-14, 10, 8, 1], [-18, 13, 7, 1.5], [-10, 15, 4, 1], [-19, 18, 7, 1]]);
   }
 
-  function largeDragon(g, x, y, scale, pose, pinned, direction, sheetPose) {
-    if (sheet(g, 'dragon', sheetPose, x, y, (pinned ? 73 : 137) * scale, direction, 217 * scale)) return true;
+  function largeDragon(g, x, y, scale, pose, pinned, direction, sheetPose, motion) {
+    if (sheet(g, 'dragon', sheetPose, x, y, (pinned ? 73 : 137) * scale, direction, 217 * scale, motion)) return true;
     g.save();
-    g.translate(Math.round(x), Math.round(y));
+    placeEnemyFallback(g, x, y, direction, motion, footprints.dragon[1]);
     g.scale(scale, scale * (pinned ? .59 : 1));
     paint(g, 'crimson-dragon:' + pose + ':' + pinned, 'dragon', 0, 0, direction,
       ctx => drawDragon(ctx, pose, pinned));
@@ -1744,13 +1885,15 @@ window.TemplarArt = (() => {
     const passed = Math.max(0, Math.min(1, progress));
     const motion = reduced ? 0 : Math.max(0, age);
     const pose = Math.floor(motion * 8) % 4;
+    const flap = Math.sin(motion * 12);
     g.save();
     if (phase === 'challenge') {
       const arrival = reduced ? 1 : Math.min(1, passed * 4);
       const x = 475 + 143 * (1 - arrival) ** 2;
-      const y = 139 + Math.round(Math.sin(motion * 5) * 5);
+      const y = 139 + Math.sin(motion * 5) * 5;
       pixel(g, 0, 0, 640, 360, '#50163931');
-      const illustrated = largeDragon(g, x, y, 1.07, pose, false, -1, Number(passed >= .18));
+      const body = reduced ? undefined : { tilt: .077 * flap, squash: -.105 * flap, stride: 5.2 * flap };
+      const illustrated = largeDragon(g, x, y, 1.07, pose, false, -1, Number(passed >= .18), body);
       dragonHeat(g, x - 112, y + (illustrated ? 24 : -18), motion, passed, reduced);
     } else if (phase === 'failure') {
       const cross = reduced ? .47 : passed;
@@ -1758,8 +1901,9 @@ window.TemplarArt = (() => {
       g.globalAlpha *= Math.min(1, .6 + passed * 4, (1 - passed) * 9);
       pixel(g, 0, 0, 640, 360, '#42123669');
       skullTornado(g, x + 24, motion, reduced);
-      const y = 146 + Math.round(Math.sin(motion * 5) * 12);
-      const illustrated = largeDragon(g, x, y, 1.08, pose, false, -1, 2);
+      const y = 146 + Math.sin(motion * 5) * 12;
+      const body = reduced ? undefined : { sway: -4.4, tilt: -.125 + .045 * flap, squash: .07 * flap, stride: 4 * flap };
+      const illustrated = largeDragon(g, x, y, 1.08, pose, false, -1, 2, body);
       dragonHeat(g, x - 112, illustrated ? y + 24 : 121, motion, .8, reduced);
     } else if (phase === 'success') {
       const nearFloor = reduced ? 1 : Math.min(1, passed / .44);
@@ -1773,9 +1917,13 @@ window.TemplarArt = (() => {
       pixel(g, 0, 0, 640, 360, '#30284133');
       solidShape(g, '#f2c89240', [[272, 0], [402, 0], [394, 280], [311, 280]]);
       solidShape(g, '#fff0bd39', [[311, 0], [362, 0], [370, 279], [329, 279]]);
-      largeDragon(g, x, y, 1.07, pose, pinned, -1, Number(!pinned));
+      const brace = Math.max(0, 1 - (passed - .44) * 5);
+      const body = reduced ? undefined : pinned ? { squash: .095 * brace * Math.abs(flap), sway: 2.6 * brace * flap }
+        : { sway: 3.8 * impact, tilt: .2 * impact, squash: -.07 * flap, stride: 4.8 * flap };
+      largeDragon(g, x, y, 1.07, pose, pinned, -1, Number(!pinned), body);
       const angelPose = passed < .2 ? 0 : passed < .37 ? 1 : passed < .64 ? 2 : 0;
-      if (!sheet(g, 'michael', angelPose, angelX, angelY - 5, 120)) {
+      if (!sheet(g, 'michael', angelPose, angelX, angelY - 5, 120, 1, undefined,
+        michaelMotion(angelPose, nearFloor, motion, reduced))) {
         paint(g, 'michael', 'michael', angelX, angelY, 1, drawMichael);
       }
       if (pinned) {
@@ -1843,10 +1991,15 @@ window.TemplarArt = (() => {
     g.restore();
   }
 
-  function goblinEscape(g, goblin, elapsed) {
+  function goblinEscape(g, goblin, elapsed, reduced = false) {
     g.save();
     g.globalAlpha *= Math.min(1, (0.55 - elapsed) * 4);
-    sheet(g, 'goblin', elapsed < .16 ? 2 : 3, goblin.x, goblin.y, 23, goblin.dir);
+    const collecting = elapsed < .16;
+    const dip = Math.sin(Math.PI * elapsed / .16);
+    const body = reduced ? undefined : collecting
+      ? { sway: -2 * dip, squash: .11 * dip }
+      : enemyMotion({ kind: 'goblin' }, elapsed, 0, 0);
+    sheet(g, 'goblin', collecting ? 2 : 3, goblin.x, goblin.y, 23, goblin.dir, undefined, body);
     g.restore();
   }
 

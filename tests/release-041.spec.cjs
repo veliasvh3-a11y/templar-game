@@ -27,23 +27,45 @@ test('la marcha y el despliegue encuadran a las tropas sobre el pavimento de la 
     await Promise.all([TemplarScenery.load(0, 1), TemplarSprites.preload()]);
     const canvas = document.querySelector('canvas');
     const original = CanvasRenderingContext2D.prototype.drawImage;
-    window.atlasFrames = [];
+    const spriteDraw = TemplarSprites.draw;
+    const atlasFrames = [];
+    let activeSprite;
+    TemplarSprites.draw = function (ctx, key, ...args) {
+      if (ctx.canvas !== canvas || key !== 'rifle') return spriteDraw.call(this, ctx, key, ...args);
+      activeSprite = {left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity};
+      try {
+        const drawn = spriteDraw.call(this, ctx, key, ...args);
+        if (drawn) {
+          const {left, right, top, bottom} = activeSprite;
+          atlasFrames.push({
+            bottom: bottom / (canvas.height / 360),
+            height: (bottom - top) / (canvas.height / 360),
+            width: (right - left) / (canvas.width / 640),
+          });
+        }
+        return drawn;
+      } finally {
+        activeSprite = undefined;
+      }
+    };
     CanvasRenderingContext2D.prototype.drawImage = function (source, ...coordinates) {
-      if (this.canvas === canvas && source instanceof HTMLImageElement && source.src.endsWith('/allies.webp')) {
-        const [, , , , , y, width, height] = coordinates;
+      if (activeSprite && this.canvas === canvas && source instanceof HTMLImageElement && source.src.endsWith('/allies.webp')) {
+        const [, , , , x, y, width, height] = coordinates;
         const transform = this.getTransform();
-        window.atlasFrames.push({
-          bottom: (transform.f + transform.d * (y + height)) / (canvas.height / 360),
-          height: Math.abs(transform.d) * height / (canvas.height / 360),
-          width: Math.abs(transform.a) * width / (canvas.width / 640),
-        });
+        for (const [px, py] of [[x, y], [x + width, y], [x, y + height], [x + width, y + height]]) {
+          const point = transform.transformPoint({x: px, y: py});
+          activeSprite.left = Math.min(activeSprite.left, point.x);
+          activeSprite.right = Math.max(activeSprite.right, point.x);
+          activeSprite.top = Math.min(activeSprite.top, point.y);
+          activeSprite.bottom = Math.max(activeSprite.bottom, point.y);
+        }
       }
       return original.call(this, source, ...coordinates);
     };
     window.measureTemplarFrame = () => {
-      window.atlasFrames.length = 0;
+      atlasFrames.length = 0;
       templarQA.advance(0);
-      return window.atlasFrames.at(-1);
+      return atlasFrames.at(-1);
     };
   });
   await page.locator('#start').tap();

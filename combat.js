@@ -712,20 +712,26 @@ window.TemplarCombat = (() => {
     e.phaseTimer -= dt;
     if (e.kind === 'goblin') {
       if (travel) e.x -= advance * dt;
+      const startX = e.x;
       if (e.entryDelay > 0) {
         e.entryDelay = Math.max(0, e.entryDelay - dt);
+        e.motionSpeed = 0;
         return;
       }
       const dx = player.x - e.x;
       e.dir = Math.sign(dx) || e.dir;
       e.x += Math.sign(dx) * Math.min(Math.abs(dx), e.speed * dt);
+      e.motionSpeed = Math.abs(e.x - startX) / dt;
       return;
     }
     if (!travel && e.x > 628) {
+      const startX = e.x;
       e.x = Math.max(628, e.x - e.speed * dt);
+      e.motionSpeed = Math.abs(e.x - startX) / dt;
       return;
     }
     if (travel) e.x -= advance * dt * 0.45;
+    const startX = e.x;
     const distance = Math.abs(e.x - player.x);
     if (e.kind === 'wizard') {
       updateWizard(e, dt, castCurse);
@@ -748,6 +754,7 @@ window.TemplarCombat = (() => {
       updateRanged(e, hostile, player, distance, hazards);
     }
     if (!travel) e.x = Math.max(0, Math.min(660, e.x));
+    e.motionSpeed = Math.abs(e.x - startX) / dt;
   }
 
   function updateHazards(hazards, dt, offset = 0) {
