@@ -111,16 +111,17 @@ test('la marcha y el despliegue encuadran a las tropas sobre el pavimento de la 
     const sceneCtx = document.createElement('canvas').getContext('2d');
     const drawImage = CanvasRenderingContext2D.prototype.drawImage;
     const lane = TemplarScenery.stage.travelLaneY;
-    const derived = new Set();
     const material = {};
     for (const [city, name] of [[1, 'muelle'], [8, 'galería']]) {
       const photo = await TemplarScenery.load(city, 1);
+      const derived = new Set();
       material[name] = null;
       CanvasRenderingContext2D.prototype.drawImage = function (source, ...coordinates) {
         const [, sourceY, , , , destY] = coordinates;
-        if (source === photo && sourceY / photo.naturalHeight > .8) derived.add(this.canvas);
+        const fromPavement = source === photo && sourceY / photo.naturalHeight > .8;
+        if (fromPavement || derived.has(source)) derived.add(this.canvas);
         if (this === sceneCtx && destY === lane) {
-          if (source === photo && sourceY / photo.naturalHeight > .8) material[name] = 'original';
+          if (fromPavement) material[name] = 'original';
           else if (derived.has(source)) material[name] = 'continuación del original';
         }
         return drawImage.call(this, source, ...coordinates);
