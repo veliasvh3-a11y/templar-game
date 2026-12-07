@@ -1611,9 +1611,9 @@
     window.templarQA = {
       state: () => clone(s), stateView: () => s, profile: () => clone(profile),
       setSeed: value => { seed = Number(value) || 0; },
-      advance(seconds) {
+      advance(seconds, {render = true} = {}) {
         for (let frame = 0; frame < Math.ceil(seconds * 60); frame++) advance(1 / 60);
-        draw();
+        if (render) draw();
         ui();
       }
     };

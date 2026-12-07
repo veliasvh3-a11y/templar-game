@@ -292,10 +292,10 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
   const errors = await openGame(page);
   await page.evaluate(() => window.templarQA.setSeed(6241));
 
-  // The test supplies browser input and controls only time and the route seed.
-  const step = seconds => page.evaluate(seconds => {
+  // This test checks state after browser inputs and paints the victory frame for its screenshot.
+  const step = (seconds, render = false) => page.evaluate(({seconds, render}) => {
     const qa = window.templarQA;
-    qa.advance(seconds);
+    qa.advance(seconds, {render});
     const s = qa.stateView();
     const trapNear = s.obstacles.some(({type, x, width}) => {
       const distance = x - width / 2 - s.world;
@@ -346,7 +346,7 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
       hasTargets: targets.length > 0, shield: s.shield,
       canIntervene: !s.interventionUsed && !s.dragon && targets.length > 0 && s.left > 15,
     };
-  }, seconds);
+  }, {seconds, render});
   const jump = async () => {
     await page.keyboard.down('ArrowUp');
     const result = await step(.1);
@@ -465,7 +465,7 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
   expect(last.payout).toBeGreaterThan(0);
   expect(last.earned).toBeGreaterThanOrEqual(last.payout);
   expect(await readProfile(page)).toMatchObject({unlocked: 2, bank: last.payout, mobile: 1, support: supports});
-  await step(2);
+  await step(2, true);
   await saveScreenshot(page, testInfo, '06-victoria-mision-completa');
   await testInfo.attach('cinco-hordas', {body: JSON.stringify(results, null, 2), contentType: 'application/json'});
   console.log(testInfo.project.name, JSON.stringify(results));
