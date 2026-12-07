@@ -140,15 +140,34 @@ window.TemplarScenery = (() => {
     const y = Math.round(top * image.naturalHeight);
     const w = Math.round(right * image.naturalWidth) - x;
     const h = Math.round(bottom * image.naturalHeight) - y;
-    const depth = Math.max(34, h * 1.45);
-    for (let row = 0; row * depth < surface.height; row++) {
-      for (let column = 0; column * w < surface.width; column++) {
-        ctx.save();
-        ctx.translate((column + column % 2) * w, (row + row % 2) * depth);
-        ctx.scale(column % 2 ? -1 : 1, row % 2 ? -1 : 1);
-        ctx.drawImage(image, x, y, w, h, 0, 0, w, depth);
-        ctx.restore();
+    const depth = Math.max(32, Math.round(h * 1.45));
+    const blend = 10;
+    const stride = depth - blend;
+    const strip = document.createElement('canvas');
+    strip.width = surface.width;
+    strip.height = depth;
+    const stripCtx = strip.getContext('2d');
+    const fade = stripCtx.createLinearGradient(0, 0, 0, blend);
+    fade.addColorStop(0, '#fff0');
+    fade.addColorStop(1, '#fff');
+    for (let row = 0; row * stride < surface.height; row++) {
+      const shift = (row * 109) % w;
+      stripCtx.clearRect(0, 0, strip.width, depth);
+      for (let column = 0; column * w - shift < strip.width; column++) {
+        const mirrored = column % 2;
+        stripCtx.save();
+        stripCtx.translate((column + mirrored) * w - shift, 0);
+        stripCtx.scale(mirrored ? -1 : 1, 1);
+        stripCtx.drawImage(image, x, y, w, h, 0, 0, w, depth);
+        stripCtx.restore();
       }
+      if (row) {
+        stripCtx.globalCompositeOperation = 'destination-in';
+        stripCtx.fillStyle = fade;
+        stripCtx.fillRect(0, 0, strip.width, depth);
+        stripCtx.globalCompositeOperation = 'source-over';
+      }
+      ctx.drawImage(strip, 0, row * stride);
     }
     return surface;
   }
