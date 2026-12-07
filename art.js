@@ -1122,13 +1122,14 @@ window.TemplarArt = (() => {
   }
 
   function dragonWing(g, lift, far) {
-    const main = far ? '#601f38' : '#a83242';
-    const outer = far ? '#352032' : '#531c31';
-    const inner = far ? '#b55b55' : '#f28561';
-    solidShape(g, ink, [[-16, 5], [-44, -30], [-82, -62 + lift], [-143, -80 + lift],
-      [-132, -61 + lift], [-132, -40 + lift], [-116, -41 + lift], [-101, -32 + lift],
-      [-108, -15 + lift], [-86, -21 + lift], [-70, -12 + lift], [-69, 3],
-      [-50, -3], [-28, 9]]);
+    const main = far ? '#47152d' : '#8f2638';
+    const outer = far ? '#271426' : '#45172c';
+    const inner = far ? '#884052' : '#dc6959';
+    const bone = far ? '#641e37' : '#a73b44';
+    solidShape(g, ink, [[-16, 5], [-44, -30], [-82, -62 + lift], [-147, -85 + lift],
+      [-134, -63 + lift], [-139, -39 + lift], [-119, -45 + lift], [-101, -32 + lift],
+      [-111, -12 + lift], [-96, -20 + lift], [-86, -23 + lift], [-70, -12 + lift], [-73, 7],
+      [-53, -4], [-46, -3], [-28, 9]]);
     solidShape(g, outer, [[-20, 3], [-47, -32], [-84, -61 + lift], [-138, -76 + lift],
       [-127, -60 + lift], [-129, -43 + lift], [-115, -45 + lift], [-97, -33 + lift],
       [-103, -19 + lift], [-84, -25 + lift], [-67, -12 + lift], [-66, -1],
@@ -1145,14 +1146,42 @@ window.TemplarArt = (() => {
     line(g, -96, -32 + lift, -52, -18 + lift, 1, inner);
     line(g, -67, -11 + lift, -48, -13 + lift, 1, inner);
     line(g, -129, -44 + lift, -116, -45 + lift, 1, inner);
-    blocks(g, '#6d2a42', [[-71, -39 + lift, 14, 1], [-104, -59 + lift, 15, 1], [-58, -20 + lift, 10, 1]]);
+    solidShape(g, bone, [[-135, -72 + lift], [-77, -56 + lift], [-43, -30],
+      [-28, -3], [-50, -31], [-84, -56 + lift], [-133, -68 + lift]]);
+    line(g, -91, -51 + lift, -106, -22 + lift, 1.5, bone);
+    line(g, -68, -42 + lift, -75, -11 + lift, 1.5, bone);
+    line(g, -48, -30, -57, -6, 1.5, bone);
+    line(g, -112, -62 + lift, -128, -48 + lift, 1, outer);
+    line(g, -92, -54 + lift, -99, -34 + lift, 1, outer);
+    line(g, -69, -44 + lift, -73, -20 + lift, 1, outer);
+    line(g, -47, -29, -49, -10, 1, outer);
+    if (!far) {
+      line(g, -124, -66 + lift, -97, -56 + lift, .5, '#ffb483');
+      line(g, -82, -53 + lift, -63, -41 + lift, .5, '#ffb483');
+      line(g, -52, -35, -44, -27, .5, '#ffb483');
+      blocks(g, '#a63d53', [[-123, -57 + lift, 3, 1], [-113, -52 + lift, 3, .5],
+        [-98, -44 + lift, 3.5, 1], [-84, -36 + lift, 2.5, .5], [-66, -28 + lift, 3, 1]]);
+    }
+  }
+
+  function dragonScales(g, x, y, columns, rows, rise, color, sheen) {
+    for (let row = 0; row < rows; row++) {
+      const start = x + (row % 2) * 3;
+      for (let col = 0; col < columns; col++) {
+        const px = start + col * 7;
+        const py = y + row * 5 + Math.round(col * rise);
+        line(g, px, py, px + 3, py + 2, 1, color);
+        line(g, px + 3, py + 2, px + 6, py, 1, color);
+        if ((row + col) % 3 === 0) pixel(g, px + 2, py - 1, 2, .5, sheen);
+      }
+    }
   }
 
   function drawDragon(g, pose, pinned) {
     const wing = pinned ? 16 : [0, 9, 0, -10][pose];
-    const carmine = '#7f2438';
-    const lightRed = '#dc463f';
-    const ember = '#fc9163';
+    const carmine = '#831d31';
+    const lightRed = '#c43a37';
+    const ember = '#f98351';
 
     g.save();
     g.translate(5, 5);
@@ -1171,6 +1200,7 @@ window.TemplarArt = (() => {
       [1, 28], [-23, 32], [-57, 34], [-87, 36], [-115, 32], [-137, 21]]);
     line(g, -132, 18, -110, 27, 1, lightRed);
     line(g, -109, 27, -85, 29, 1.5, lightRed);
+    dragonScales(g, -112, 28, 5, 1, .2, '#4e172b', '#d26352');
     for (const [x, y] of [[-114, 27], [-81, 31], [-61, 25], [-46, 19]]) {
       line(g, x, y - 2, x - 2, y + 4, 1, '#eb7860');
     }
@@ -1205,6 +1235,15 @@ window.TemplarArt = (() => {
       line(g, x, y, ex, ey, 1.5, '#6a3140');
       line(g, x + 3, y - 1, ex, ey - 1, .5, '#fba76d');
     }
+    solidShape(g, '#5d182c', [[-23, 24], [-10, 18], [18, 8], [31, 0], [52, -27],
+      [49, -16], [41, -3], [26, 12], [8, 20], [-1, 28]]);
+    dragonScales(g, -33, 14, 8, 2, -.44, '#541429', '#de5747');
+    dragonScales(g, -13, 21, 5, 1, -.56, '#310f22', '#b7313b');
+    dragonScales(g, 33, -19, 3, 2, -2.05, '#641529', '#fe7c56');
+    dragonScales(g, 39, -38, 2, 2, -1.45, '#68152b', '#ee5f47');
+    for (const [x, y] of [[-32, 18], [-12, 9], [9, 3], [24, -4], [40, -26], [44, -47]]) {
+      pixel(g, x, y, 2.5, .5, '#ff794f');
+    }
 
     // Jagged dorsal spines and burnt-ivory horns crown the red head.
     for (const [x, y, w, h] of [[-24, 2, 7, 11], [-9, -5, 8, 13], [8, -9, 8, 14],
@@ -1221,18 +1260,36 @@ window.TemplarArt = (() => {
     solidShape(g, ink, [[66, -61], [69, -76], [63, -88], [74, -87], [82, -78], [78, -61], [72, -55]]);
     solidShape(g, '#da9677', [[69, -62], [72, -76], [68, -85], [75, -84], [79, -78], [76, -62], [72, -58]]);
     line(g, 71, -83, 75, -75, 1, '#ffe3b2');
-
-    solidShape(g, '#371521', [[56, -41], [66, -44], [76, -41], [74, -36], [67, -36], [61, -38]]);
-    solidShape(g, pinned ? '#cba695' : '#ffd587', [[62, -40], [72, -41], [72, -38], [67, -37], [64, -38]]);
-    pixel(g, 69, -42, 2, 4, pinned ? '#916f72' : '#171222');
-    pixel(g, 64.5, -40, 2, 1, '#fff0d3');
-    blocks(g, '#5d2235', [[111, -38, 5, 3], [108, -39, 2, 1]]);
-    pixel(g, 111, -39, 4, 1, ember);
-    solidShape(g, ink, [[74, -25], [88, -26], [103, -24], [117, -29], [112, -24], [107, -19], [91, -17], [80, -19]]);
-    for (const [x, y, height] of [[87, -25, 5], [97, -24, 4], [107, -26, 4]]) {
-      solidShape(g, '#ffe1b3', [[x, y], [x + 4, y], [x + 2, y + height]]);
+    for (const [x, y, dx, dy] of [[32, -90, 2, 3], [41, -86, -1, 4], [49, -80, -2, 5],
+      [54, -74, -4, 4], [59, -66, -4, 2], [76, -81, -4, 2], [78, -74, -5, 1], [76, -66, -4, 1]]) {
+      line(g, x, y, x + dx, y + dy, 1, '#70293c');
     }
-    blocks(g, '#f69e71', [[98, -14, 7, 1], [79, -16, 6, 1], [60, -47, 7, 1], [43, -43, 2, 4]]);
+    solidShape(g, '#351020', [[52, -54], [62, -59], [71, -54], [79, -49], [99, -46],
+      [87, -41], [78, -41], [72, -33], [63, -32], [55, -40]]);
+    solidShape(g, '#ae2c35', [[54, -52], [62, -56], [70, -52], [76, -47], [88, -45],
+      [79, -44], [71, -43], [61, -47], [56, -45]]);
+    line(g, 54, -52, 62, -56, 1, '#ef624a');
+    line(g, 63, -55, 73, -49, 1, '#e34b40');
+    solidShape(g, pinned ? '#b5846c' : '#ffae4d', [[59, -41], [65, -44], [74, -41],
+      [71, -37], [66, -36], [62, -38]]);
+    pixel(g, 68, -43, 1.5, 6, '#2b101e');
+    pixel(g, 64, -41, 2, .75, pinned ? '#d9ac8b' : '#fff1aa');
+    line(g, 74, -36, 82, -31, 2, '#4e172b');
+    dragonScales(g, 83, -40, 4, 1, .33, '#812034', '#fc7551');
+    blocks(g, '#5d2235', [[111, -38, 5, 3], [108, -39, 2, 1]]);
+    pixel(g, 111, -39, 4, .75, ember);
+    solidShape(g, '#260f20', [[72, -26], [83, -27], [99, -25], [117, -29], [114, -21],
+      [106, -16], [95, -14], [83, -16], [76, -20]]);
+    solidShape(g, '#75142c', [[77, -22], [83, -23], [101, -21], [112, -25],
+      [109, -19], [101, -16], [91, -16], [83, -18]]);
+    for (const [x, y, height] of [[79, -25, 4], [86, -25, 6], [93, -24, 4], [101, -25, 5], [109, -27, 7]]) {
+      solidShape(g, '#e0b386', [[x, y], [x + 4, y - 1], [x + 1, y + height]]);
+      line(g, x + .5, y, x + 1, y + height - 1, .5, '#ffe3ac');
+    }
+    for (const [x, y] of [[83, -16], [92, -15], [101, -16]]) {
+      solidShape(g, '#e4a775', [[x, y], [x + 3, y], [x + 2, y - 3]]);
+    }
+    blocks(g, '#dc5744', [[98, -13.5, 7, .5], [79, -16, 6, .5], [43, -43, 2, 4]]);
 
     g.save();
     g.translate(-13, 8);
@@ -1343,29 +1400,40 @@ window.TemplarArt = (() => {
     solidShape(g, '#b9a5a8', [[-7, -7], [-4, -10], [4, -10], [7, -7], [7, 0], [4, 1],
       [4, 6], [-4, 6], [-4, 1], [-7, 0]]);
     solidShape(g, '#f4d8c1', [[-6, -6], [-3, -9], [2, -9], [5, -7], [5, -2], [3, 0], [-4, 0], [-6, -2]]);
-    blocks(g, '#5c354b', [[-6, -4, 4, 3], [2, -4, 4, 3], [-1, 0, 2, 2]]);
+    solidShape(g, '#3f283d', [[-7, -5], [-2, -4], [-2, -1], [-5, 0], [-7, -2]]);
+    solidShape(g, '#37243a', [[1, -4], [6, -5], [6, -2], [4, 0], [1, -1]]);
+    solidShape(g, '#694459', [[0, -2], [1.5, 2], [-1.5, 2]]);
     blocks(g, '#64435c', [[-2, 3, 1, 3], [1, 2, 1, 4], [-4, 4, 1, 2]]);
-    pixel(g, -5, -4, 1, 1, '#ff926b');
-    pixel(g, 3, -4, 1, 1, '#ff926b');
+    blocks(g, '#fb9366', [[-5, -3, 1, 1], [3, -3, 1, 1]]);
+    blocks(g, '#fff3cb', [[-4, -8, 4, .5], [3, -7, 1, .5], [-3, 4, 1, .5], [2, 3, 1, .5]]);
     g.restore();
   }
 
   function skullTornado(g, x, motion, reduced) {
     g.save();
-    solidShape(g, '#39253d63', [[x - 91, 76], [x + 34, 71], [x + 65, 110], [x + 38, 158],
-      [x + 33, 217], [x + 9, 273], [x - 10, 276], [x - 29, 239], [x - 31, 199], [x - 51, 147]]);
+    solidShape(g, '#20132492', [[x - 104, 92], [x - 68, 68], [x + 19, 61], [x + 79, 91],
+      [x + 53, 141], [x + 44, 178], [x + 35, 202], [x + 29, 245], [x + 10, 278],
+      [x - 16, 280], [x - 29, 244], [x - 37, 201], [x - 55, 187], [x - 66, 145], [x - 79, 113]]);
+    solidShape(g, '#8a34583b', [[x - 74, 84], [x + 39, 67], [x + 59, 115], [x + 34, 160],
+      [x + 29, 213], [x + 8, 271], [x - 8, 270], [x - 16, 225], [x - 26, 164], [x - 49, 118]]);
     for (let i = 0; i < 10; i++) {
       const row = i / 9;
       const drift = Math.round(Math.sin(motion * 5 + i) * 11);
       const center = x + drift + (row - .45) * 29;
       const spread = 78 - row * 57;
       const y = 81 + row * 188;
+      const start = motion * 6 + i * 1.8;
       g.beginPath();
-      g.ellipse(center, y, spread, 12 - row * 6, -.11, 0, Math.PI * 2);
-      g.strokeStyle = i % 3 === 0 ? '#f7966f74' : '#a66e927c';
+      g.ellipse(center, y, spread, 12 - row * 6, -.11, start, start + Math.PI * 1.46);
+      g.strokeStyle = i % 3 === 0 ? '#ff94617d' : '#b7739996';
       g.lineWidth = i % 3 === 0 ? 4 : 2;
       g.stroke();
-      pixel(g, center + spread - 5, y, 4, 2, '#ffc58f99');
+      g.beginPath();
+      g.ellipse(center, y, spread - 5, 10 - row * 5, -.11, start + .4, start + 1.65);
+      g.strokeStyle = '#ffd8a694';
+      g.lineWidth = .75;
+      g.stroke();
+      pixel(g, center + Math.round(Math.cos(start) * spread), y, 3, 1, '#ffc58f99');
     }
     const count = reduced ? 9 : 15;
     for (let i = 0; i < count; i++) {
@@ -1375,6 +1443,34 @@ window.TemplarArt = (() => {
       const sx = x + Math.cos(fly) * orbit + rise * .09;
       const sy = 260 - rise + Math.sin(fly) * 12;
       drawStormSkull(g, sx, sy, .50 + (1 + Math.sin(fly)) * .39);
+    }
+    if (!reduced) {
+      for (let i = 0; i < 11; i++) {
+        const height = (i * 43 + motion * 96) % 194;
+        const orbit = 25 + height * .38;
+        const wisp = x + Math.round(Math.cos(i * 1.71 + motion * 7) * orbit);
+        const y = 267 - height;
+        line(g, wisp, y, wisp + 4, y - 3, .75, i % 3 ? '#ffab7993' : '#fff3aeab');
+      }
+    }
+    g.restore();
+  }
+
+  function dragonHeat(g, headX, y, motion, heat, reduced) {
+    const glow = g.createRadialGradient(headX - 7, y, 1, headX - 7, y, 50 + heat * 18);
+    glow.addColorStop(0, '#ff692f55');
+    glow.addColorStop(.33, '#dc3c3752');
+    glow.addColorStop(1, '#721c4d00');
+    g.save();
+    g.globalAlpha *= .3 + heat * .7;
+    pixel(g, headX - 84, y - 68, 150, 136, glow);
+    for (let i = 0; i < (reduced ? 4 : 14); i++) {
+      const age = (i * .127 + motion * .85) % 1;
+      const x = Math.round(headX - 6 - age * (36 + (i % 5) * 4));
+      const sy = Math.round(y - age * (7 + (i % 4) * 8) + Math.sin(i * 3.9) * 4);
+      const color = age < .3 ? '#ffe19f' : age < .68 ? '#e87448bd' : '#b84b663e';
+      pixel(g, x, sy, age < .44 ? 2 : 1, age < .3 ? 1.5 : 1, color);
+      if (age < .24 && !reduced) pixel(g, x + 3, sy, 3, .5, '#d95e4a95');
     }
     g.restore();
   }
@@ -1386,15 +1482,18 @@ window.TemplarArt = (() => {
     g.save();
     if (phase === 'challenge') {
       const arrival = reduced ? 1 : Math.min(1, passed * 4);
-      pixel(g, 0, 0, 640, 360, '#65233423');
-      largeDragon(g, 475 + 143 * (1 - arrival) ** 2, 139 + Math.round(Math.sin(motion * 5) * 5),
-        1.07, pose, false, -1);
+      const x = 475 + 143 * (1 - arrival) ** 2;
+      const y = 139 + Math.round(Math.sin(motion * 5) * 5);
+      pixel(g, 0, 0, 640, 360, '#50163931');
+      dragonHeat(g, x - 112, y - 18, motion, passed, reduced);
+      largeDragon(g, x, y, 1.07, pose, false, -1);
     } else if (phase === 'failure') {
       const cross = reduced ? .47 : passed;
       const x = 756 - cross * 900;
       g.globalAlpha *= Math.min(1, .6 + passed * 4, (1 - passed) * 9);
-      pixel(g, 0, 0, 640, 360, '#4b163b58');
+      pixel(g, 0, 0, 640, 360, '#42123669');
       skullTornado(g, x + 24, motion, reduced);
+      dragonHeat(g, x - 112, 121, motion, .8, reduced);
       largeDragon(g, x, 146 + Math.round(Math.sin(motion * 5) * 12), 1.08, pose, false, -1);
     } else if (phase === 'success') {
       const nearFloor = reduced ? 1 : Math.min(1, passed / .44);
