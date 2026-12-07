@@ -78,13 +78,21 @@ test('los duendes se alternan en ruta y el aviso trasero precede al robo real', 
   const errors = await openGame(page);
   await tap(page, 'start');
   await page.evaluate(() => { window.templarQA.stateView().coins = 32; });
-  await advance(page, 6.55);
-  const front = await state(page);
+  const waitForGoblin = count => page.evaluate(expected => {
+    const qa = window.templarQA;
+    const s = qa.stateView();
+    for (let i = 0; i < 100 && s.goblinCount < expected; i++) {
+      // Preserve actual road spawn timing, isolating the theft from demon damage.
+      s.enemies = s.enemies.filter(enemy => enemy.kind === 'goblin');
+      qa.advance(.15);
+    }
+    return qa.state();
+  }, count);
+  const front = await waitForGoblin(1);
   expect(findGoblin(front, false)).toMatchObject({dir: -1, speed: 420});
   expect(front.goblinCount).toBe(1);
   expect(front.coins).toBe(32);
-  await advance(page, 10.95);
-  const rear = await state(page);
+  const rear = await waitForGoblin(2);
   const goblin = findGoblin(rear, true);
   expect(goblin).toMatchObject({x: -94, dir: 1, speed: 420});
   expect(rear.coins).toBe(24);

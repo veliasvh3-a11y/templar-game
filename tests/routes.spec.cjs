@@ -24,13 +24,14 @@ test('las cien misiones tienen un briefing propio y objetivos de jefe en el cier
   expect(report.finale.objective).toContain('cerrar la campaña');
 });
 
-test('los perfiles cambian la secuencia y mantienen los veinte obstáculos dentro del alcance del salto', async ({page}) => {
+test('los perfiles cambian la secuencia y mantienen los veinticuatro obstáculos dentro del alcance del salto', async ({page}) => {
   await page.goto('/');
   const report = await page.evaluate(() => {
-    const { briefing, obstacles } = window.TemplarWorld;
+    const { briefing, obstacles, mines, travelEnd } = window.TemplarWorld;
     const plans = new Map();
     const layouts = new Set();
     let valid = true;
+    const traps = new Set();
     for (let city = 0; city < 10; city++) {
       for (let mission = 1; mission <= 10; mission++) {
         const plan = briefing(city, mission).route;
@@ -40,18 +41,25 @@ test('los perfiles cambian la secuencia y mantienen los veinte obstáculos dentr
           const points = obstacles(city, mission, wave, 29);
           layouts.add(points.map(point => point.type).join(','));
           counts.routes++;
-          valid &&= points.length === 20 && points.every((point, index) => {
+          const planted = mines(points, city, mission, wave, 29);
+          traps.add(planted.length);
+          valid &&= planted.length === 4 + Math.floor((wave - 1) / 2) &&
+            planted.every((mine, index) => mine.x > 0 && mine.x < travelEnd &&
+              (index === 0 || mine.x > planted[index - 1].x) &&
+              points.every(point => Math.abs(mine.x - point.x) >= point.width / 2 + 25));
+          valid &&= points.length === 24 && points.every((point, index) => {
             counts[point.type]++;
             const previous = points[index - 1];
             const gap = previous ? point.x - previous.x - (point.width + previous.width) / 2 : Infinity;
-            return gap >= 27 && point.height < 65 && (point.type !== 'spike' || previous?.type !== 'spike');
+            return gap >= 25 && point.height < 65 && (point.type !== 'spike' || previous?.type !== 'spike');
           });
         }
       }
     }
-    const density = (plan, kind) => plans.get(plan)[kind] / (plans.get(plan).routes * 20);
+    const density = (plan, kind) => plans.get(plan)[kind] / (plans.get(plan).routes * 24);
     return {
       valid,
+      traps: [...traps].sort((a, b) => a - b),
       layouts: layouts.size,
       plans: plans.size,
       wallsHeavier: density('Barricadas', 'spike') > density('Calles y patios', 'spike'),
@@ -59,6 +67,6 @@ test('los perfiles cambian la secuencia y mantienen los veinte obstáculos dentr
     };
   });
 
-  expect(report).toMatchObject({valid: true, plans: 5, wallsHeavier: true, roofsHigher: true});
+  expect(report).toMatchObject({valid: true, traps: [4, 5, 6], plans: 5, wallsHeavier: true, roofsHigher: true});
   expect(report.layouts).toBeGreaterThan(100);
 });

@@ -36,7 +36,7 @@ function savedAtDeployment({bank = 45, coins = 0, support = 0} = {}) {
 async function reachNextDeployment(page) {
   await page.evaluate(() => {
     const s = window.templarQA.stateView();
-    s.world = 2449;
+    s.world = TemplarWorld.travelEnd - 1;
     s.obstacles = [];
     s.enemies = [];
   });

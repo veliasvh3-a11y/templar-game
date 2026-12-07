@@ -184,12 +184,16 @@ test('la percusión grabada se mezcla con el canto al entrar en defensa', async 
   const currentMix = () => page.evaluate(() => window.scoreMix);
   await page.locator('#start').tap();
   await expect.poll(async () => (await currentMix()).active).toEqual({chant: 1, drums: 0});
-  await page.evaluate(() => window.templarQA.setSeed(21));
+  await page.evaluate(() => {
+    const s = window.templarQA.stateView();
+    s.world = TemplarWorld.travelEnd - 1;
+    s.spawn = 999;
+  });
   try {
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('ArrowUp');
     await page.keyboard.down('f');
-    await page.evaluate(() => window.templarQA.advance(16));
+    await page.evaluate(() => window.templarQA.advance(.1));
   } finally {
     await page.keyboard.up('ArrowRight');
     await page.keyboard.up('ArrowUp');

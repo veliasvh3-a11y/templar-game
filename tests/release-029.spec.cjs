@@ -79,7 +79,7 @@ test('la bazuca permanece al retomar una misión y se paga de nuevo en la siguie
   expect((await state(page)).loadout.equipped[0]).toBe(2);
   await page.evaluate(() => {
     const s = window.templarQA.stateView();
-    Object.assign(s, {world: 2449, obstacles: [], mines: [], enemies: [], hostile: []});
+    Object.assign(s, {world: TemplarWorld.travelEnd - 1, obstacles: [], mines: [], enemies: [], hostile: []});
   });
   await page.keyboard.down('ArrowRight');
   await advance(page, .1);
@@ -145,10 +145,14 @@ test('las tres teclas correctas invocan a san Miguel y reanudan la horda sin per
   await page.screenshot({path: prompt, animations: 'disabled', fullPage: true});
   await testInfo.attach('Reto del dragón', {path: prompt, contentType: 'image/png'});
 
+  await expect(page.locator('#dragonClock')).toHaveAttribute('max', '2');
+  await advance(page, 1.65);
+  expect((await state(page)).dragon.phase).toBe('challenge');
   for (const key of challenge.combo) {
     await page.keyboard.press(key);
-    await advance(page, .3);
+    await advance(page, .05);
   }
+  await advance(page, .3);
   expect((await state(page)).dragon.phase).toBe('success');
   expect((await state(page)).hp).toBe(start.hp);
   const victory = testInfo.outputPath('dragon-san-miguel.png');
@@ -183,7 +187,7 @@ test('pasar el límite de tiempo activa el tornado y deja la salud a la mitad un
   await advance(page, 2);
   expect((await state(page)).dragon.phase).toBe('challenge');
   await tap(page, 'resume');
-  await advance(page, 1.34);
+  await advance(page, 1.9);
   expect((await state(page)).dragon.phase).toBe('challenge');
   await advance(page, .2);
   expect((await state(page)).dragon.phase).toBe('failure');

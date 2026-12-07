@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 test('la campaña contiene diez ciudades con paisajes y recorridos diferenciados', async ({page}) => {
   await page.goto('/');
   const result = await page.evaluate(() => {
-    const { cities, background, obstacles } = window.TemplarWorld;
+    const { cities, background, obstacles, travelEnd } = window.TemplarWorld;
     const canvas = document.createElement('canvas');
     canvas.width = 640;
     canvas.height = 360;
@@ -18,11 +18,11 @@ test('la campaña contiene diez ciudades con paisajes y recorridos diferenciados
         for (let wave = 1; wave <= 5; wave++) generated.push(obstacles(city, mission, wave, 15));
       }
     }
-    const valid = generated.every(route => route.length === 20 && route.every((item, index) =>
+    const valid = generated.every(route => route.length === 24 && route.every((item, index) =>
       item.width > 0
       && item.height > 0
       && item.x > 0
-      && item.x + item.width / 2 < 2450
+      && item.x + item.width / 2 < travelEnd
       && ['step', 'spike', 'platform'].includes(item.type)
       && (index === 0 || item.x - item.width / 2 > route[index - 1].x + route[index - 1].width / 2)));
     return {
@@ -30,6 +30,7 @@ test('la campaña contiene diez ciudades con paisajes y recorridos diferenciados
       distinctArt: new Set(cities.map((_, index) => scene(index, 0))).size,
       scrollingChangesScene: scene(0, 0) !== scene(0, 110),
       routes: generated.length,
+      travelEnd,
       valid,
       stableSeed: JSON.stringify(obstacles(2, 4, 5, 15)) === JSON.stringify(obstacles(2, 4, 5, 15)),
       variedSeed: JSON.stringify(obstacles(2, 4, 5, 15)) !== JSON.stringify(obstacles(2, 4, 5, 16)),
@@ -40,6 +41,7 @@ test('la campaña contiene diez ciudades con paisajes y recorridos diferenciados
     distinctArt: 10,
     scrollingChangesScene: true,
     routes: 500,
+    travelEnd: 3000,
     valid: true,
     stableSeed: true,
     variedSeed: true,

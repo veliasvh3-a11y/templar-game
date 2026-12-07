@@ -33,7 +33,7 @@ async function openGame(page, { bank = 0, coins = 0, support = 0, supportHealth 
 async function reachDefense(page) {
   await page.evaluate(() => {
     const s = window.templarQA.stateView();
-    s.world = 2449;
+    s.world = TemplarWorld.travelEnd - 1;
     s.obstacles = [];
     s.mines = [];
     s.enemies = [];
