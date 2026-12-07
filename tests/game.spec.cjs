@@ -297,17 +297,11 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
     const qa = window.templarQA;
     qa.advance(seconds, {render});
     const s = qa.stateView();
-    const trapNear = s.obstacles.some(({type, x, width, height}) => {
-      const distance = x - width / 2 - s.world;
-      return type === 'spike' ? distance > -8 && distance < 39
-        : distance >= -1 && distance < (height + 8) * .76 && s.player.y > 280 - height + 4;
-    });
     const incoming = s.hostile.some(bullet => {
       const arrival = (s.player.x - bullet.x) / bullet.vx;
       const impact = bullet.y + bullet.vy * arrival;
       return !bullet.dead && arrival > .06 && arrival < .32 && Math.abs(impact - (s.player.y - 15)) < 22;
     });
-    const mineNear = s.mines.some(mine => mine.phase === 'idle' && mine.x - s.world > 18 && mine.x - s.world < 51);
     const goblinImpact = s.enemies.reduce((soonest, enemy) => {
       if (enemy.kind !== 'goblin' || enemy.h <= 0) return soonest;
       const dx = enemy.x - s.player.x;
@@ -338,7 +332,7 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
       !nearest || Math.abs(enemy.x - s.player.x) < Math.abs(nearest.x - s.player.x) ? enemy : nearest, null);
     return {
       phase: s.phase, wave: s.wave, hp: s.hp, coins: s.coins, payout: s.payout,
-      clearing: s.clear > 0, grounded: s.grounded, trapNear, mineNear, goblinImpact, incoming, dangers,
+      clearing: s.clear > 0, grounded: s.grounded, goblinImpact, incoming, dangers,
       x: s.player.x, direction: s.player.dir, targetX: target?.x, left: s.left, supportHp: s.supportHealth, defeated: s.defeated,
       canShield: s.coins >= 15 && !s.powerCooldown && !s.shield,
       canBless: s.coins >= 99 && !s.powerCooldown && !s.blessing,
@@ -362,15 +356,16 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
   let supports = 1;
   for (let wave = 1; wave <= 5; wave++) {
     await expectPhase(page, 'travel');
+    await page.keyboard.down('ArrowUp');
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('f');
     let travel = await step(0);
-    for (let i = 0; i < 320 && travel.phase === 'travel'; i++) {
-      const leap = travel.trapNear || travel.mineNear || travel.incoming || travel.goblinImpact < .68;
-      if (travel.hp < 40 && travel.canShield && leap && !travel.grounded) await tap(page, 'shield');
-      travel = await (travel.grounded && leap ? jump() : step(.1));
+    for (let i = 0; i < 100 && travel.phase === 'travel'; i++) {
+      if (travel.hp < 54 && travel.canShield) await tap(page, 'shield');
+      travel = await step(.35);
     }
     await page.keyboard.up('ArrowRight');
+    await page.keyboard.up('ArrowUp');
     await page.keyboard.up('f');
     expect(travel.phase, JSON.stringify(results)).toBe('deploy');
     expect(travel.wave).toBe(wave);
@@ -391,7 +386,9 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
       await page.locator(`[data-cell="${positions[index]}"]`).tap();
     }
     const replacement = page.locator('#replaceSupport');
-    for (let i = 0; i < supports && (await readState(page)).coins >= 35 && await replacement.isEnabled(); i++) {
+    // Keep a reserve for shields during earlier waves, then restore the last line of defense.
+    const replacementBudget = wave === 5 ? 15 : 35;
+    for (let i = 0; i < supports && (await readState(page)).coins >= replacementBudget && await replacement.isEnabled(); i++) {
       await replacement.tap();
     }
     await tap(page, 'start');
