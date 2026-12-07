@@ -16,7 +16,7 @@ window.TemplarArt = (() => {
   const maxAtlasPixels = 6 * 1024 * 1024;
   let atlasPixels = 0;
   const footprints = {
-    knight: [35, 44, 4], merc: [33, 49, 4], goblin: [19, 30, 4],
+    knight: [35, 47, 4], merc: [33, 49, 4], goblin: [19, 30, 4],
     pig: [46, 43, 4], demon: [39, 52, 8], titan: [61, 96, 5], boss: [63, 96, 5],
     bishop: [25, 49, 4], seraph: [56, 49, 40],
     wizard: [30, 65, 4], dragon: [159, 97, 60], michael: [76, 80, 60]
@@ -137,6 +137,9 @@ window.TemplarArt = (() => {
       pixel(g, 27, -21, 2, 3, '#0f171b');
       blocks(g, '#eef0a5', [[-2.5, -24, 19.5, .5], [22.5, -26, 5, .5], [25.5, -24, .5, 6]]);
       blocks(g, '#353d38', [[.5, -21, 1, 2.5], [6.5, -21, 1, 2.5], [12.5, -21, 1, 2.5]]);
+      blocks(g, '#253b42', [[-7, -25, 4, 1], [4, -26, 5, 1.5], [4, -27, 4, 1], [21, -22, 1, 5.5]]);
+      blocks(g, '#d6c499', [[4.5, -27, 3, .5], [-2.5, -18.5, 5, .5], [13.5, -18.5, 3, .5]]);
+      blocks(g, '#a35f48', [[4, -20.5, 1, 1], [5.5, -20.5, 1, 1], [7, -20.5, 1, 1]]);
       pixel(g, 26.5, -22.5, 2.5, .5, '#a0a494');
     } else if (type === 3) {
       // Twin pressure cylinders feed a glowing forked nozzle.
@@ -155,6 +158,9 @@ window.TemplarArt = (() => {
       pixel(g, 27, -18.5, 1.5, .5, firing ? '#fff9e0' : '#ffd392');
       blocks(g, '#e1faf0', [[-13, -27.5, .5, 11], [-17, -24.5, .5, 8], [5, -20.5, 7, .5], [23.5, -20.5, 4, .5]]);
       blocks(g, '#153d48', [[-10, -27, 1, 2], [-10, -21.5, 1, 5], [12, -18.5, 2, 1]]);
+      blocks(g, '#245058', [[-14, -29, 1.5, 3], [-16, -25, 1.5, 2], [-10.5, -14, 2, 3], [8, -20, 2, 3.5]]);
+      blocks(g, '#e9c186', [[-13.5, -29, 1, .5], [-15.5, -25, 1, .5], [13, -20, 2.5, .5]]);
+      line(g, -12.5, -13.5, -2.5, -9.5, .5, '#d1ded0');
       pixel(g, 15.5, -19.5, 1, .5, '#ffeab6');
     } else if (type === 1) {
       // Ribbed wide barrel, carry handle and hanging brass belt.
@@ -169,6 +175,9 @@ window.TemplarArt = (() => {
       }
       blocks(g, '#d6e5df', [[3.5, -25, 7.5, .5], [15.5, -21, 12.5, .5], [11, -21, 2, .5]]);
       blocks(g, '#263c50', [[-.5, -19.5, 4, .5], [7, -19.5, 5, .5], [19, -17.5, 1.5, .5]]);
+      blocks(g, '#263742', [[-4.5, -23.5, 3, 5.5], [4, -22.5, 1, 1.5], [12.5, -23.5, 2, 2], [25.5, -16.5, 2.5, 1]]);
+      blocks(g, '#d49b6a', [[-.5, -18.5, 3.5, .5], [9, -18.5, 4, .5], [12.5, -22.5, 1, .5]]);
+      pixel(g, 26.5, -16.5, .5, 1.5, '#c1e0e0');
     } else {
       // Carbine with fine barrel, pale receiver and a separate magazine.
       blocks(g, ink, [[-3, -22, 17, 8], [12, -20, 13, 4], [7, -15, 6, 7], [3, -24, 6, 2]]);
@@ -178,6 +187,9 @@ window.TemplarArt = (() => {
       pixel(g, 23, -19, 1, 1, ivory);
       blocks(g, '#fcefda', [[.5, -21, 8.5, .5], [3.5, -23.5, 3.5, .5], [14.5, -19.5, 8.5, .5]]);
       blocks(g, '#324252', [[1, -18, 8, .5], [8.5, -13.5, 2, .5], [8.5, -12, 2, .5]]);
+      blocks(g, '#2b3c52', [[-6, -20.5, 4.5, 3.5], [-6.5, -20.5, 1, 3], [10, -22.5, 2.5, 1.5], [16, -19, 1.5, 2.5]]);
+      blocks(g, '#b8ccce', [[-5.5, -20.5, 3, .5], [10, -22.5, 2, .5], [16, -19.5, .5, 3]]);
+      blocks(g, '#8496a3', [[8, -14, .5, 3.5], [10.5, -13.5, .5, 3]]);
       pixel(g, 11.5, -19.5, 1, .5, '#dca469');
     }
     blocks(g, ink, [[10, -15, 5, 4], [1, -16, 5, 4]]);
@@ -185,90 +197,145 @@ window.TemplarArt = (() => {
     g.restore();
   }
 
-  function armorLeg(g, hip, thigh, boot, lift, front) {
-    line(g, hip, -11, thigh, -7, 6, ink);
-    line(g, thigh, -7, boot, -2 - lift, 6, ink);
-    line(g, hip, -11, thigh, -7, 4, front ? frost : steel);
-    line(g, thigh, -6, boot, -3 - lift, 3, front ? steel : shadow);
-    pixel(g, boot - 2, -3 - lift, 7, 3, ink);
-    pixel(g, boot - 1, -3 - lift, 4, 1, front ? steel : shadow);
-    if (front) {
-      pixel(g, thigh - 1, -8, 3, 2, ivory);
-      line(g, hip - 1.5, -11.5, thigh - 1.5, -8, .5, '#e8e7dd');
-      pixel(g, boot - 1, -2.5 - lift, 4.5, .5, '#bbc5c7');
+  const knightKits = [
+    { plate: '#85959f', face: '#d8e1de', light: '#fff2db', dark: '#425566', cloth: '#8b233d', fold: '#cb4755', lining: '#49283d', rank: '#f1c778', visor: '#70bac6' },
+    { plate: '#718e9d', face: '#bdd3db', light: '#e4f9ef', dark: '#36586c', cloth: '#224960', fold: '#427a92', lining: '#213142', rank: '#96e0d2', visor: '#8be1dc' },
+    { plate: '#918679', face: '#c4b8a4', light: '#f4ddba', dark: '#584f58', cloth: '#694031', fold: '#a66b42', lining: '#302833', rank: '#ffc28a', visor: '#f6c982' },
+    { plate: '#747485', face: '#a9b5be', light: '#e6d9d3', dark: '#484657', cloth: '#52314f', fold: '#855272', lining: '#30263d', rank: '#e0b5c6', visor: '#acadfa' }
+  ];
+
+  // Each pair describes one boot's offset and lift; the body follows the planted foot.
+  const knightWalk = [
+    [-5, 0, 5, 0, 0], [-4, 0, 3, 0, .5], [-2, 0, 1, 0, 1],
+    [1, 3, -2, 0, .5], [5, 0, -5, 0, 0], [3, 0, -4, 0, .5],
+    [1, 0, -2, 0, 1], [-2, 0, 1, 3, .5]
+  ];
+  const knightIdle = [[-3, 0, 4, 0, 0], [-3, 0, 4, 0, -.5]];
+  const knightAir = [[-7, 7, 5, 3, -.5], [-5, 3, 6, 6, 0]];
+
+  function armorLeg(g, hip, boot, lift, kit, front) {
+    const knee = Math.round((hip * .43 + boot * .57) * 2) / 2 + (front ? 1 : -.5);
+    const heel = -2 - lift;
+    const kneeY = -7 - lift * .39;
+    line(g, hip, -13, knee, kneeY, 7, ink);
+    line(g, knee, kneeY, boot, heel, 6, ink);
+    line(g, hip, -12.5, knee, kneeY, 4.5, front ? kit.plate : kit.dark);
+    line(g, knee, kneeY, boot, heel - .5, 3.5, front ? kit.dark : shadow);
+    solidShape(g, front ? kit.face : kit.plate, [[knee - 2, kneeY - 2.5], [knee + 2.5, kneeY - 2], [knee + 2.5, kneeY], [knee, kneeY + 1.5], [knee - 2, kneeY + .5]]);
+    line(g, hip - 1.5, -12, knee - .5, kneeY - 2, .5, front ? kit.light : kit.plate);
+    line(g, knee - .5, kneeY + 1.5, boot - 1, heel - .5, .5, front ? kit.plate : kit.dark);
+    blocks(g, ink, [[boot - 2.5, heel - 1.5, 6.5, 3.5], [boot + 1.5, heel - .5, 4, 2.5]]);
+    blocks(g, front ? kit.dark : shadow, [[boot - 1.5, heel - 1, 4, 2], [boot + 1, heel, 3.5, 1]]);
+    pixel(g, boot + .5, heel - .5, 3.5, .5, front ? kit.face : kit.plate);
+    pixel(g, boot - 1, heel + 1.5, 4.5, .5, '#464455');
+  }
+
+  function knightCloth(g, bootTravel, airborne, kit) {
+    const tip = airborne ? -23 : -15 - Math.round(bootTravel * .55);
+    const base = airborne ? -18 + Math.round(bootTravel * .28) : -4 - Math.round(bootTravel * .35);
+    solidShape(g, ink, [[-7, -28], [-11, -25], [-13, -17], [tip - 1, base - 4], [tip - 1, base], [tip + 3, base + 2], [-11, base], [-7, -12], [-5, -21]]);
+    solidShape(g, kit.lining, [[-8, -26], [-12, -18], [tip, base - 4], [tip, base], [tip + 3, base + 1], [-10, base - 1], [-7, -12]]);
+    solidShape(g, kit.cloth, [[-8, -25], [-11, -19], [tip + 1, base - 4], [tip + 1, base - .5], [tip + 4, base], [-11, base - 2], [-8, -13]]);
+    line(g, -10.5, -21.5, tip + 1, base - 3, .75, kit.fold);
+    line(g, -11.5, -14.5, tip + 3, base - .5, .5, kit.rank);
+    line(g, tip + 1, base, tip + 4, base + .5, .5, kit.fold);
+  }
+
+  function knightHelmet(g, kit, variant, blink) {
+    solidShape(g, ink, [[-8, -29], [-8, -35], [-5, -39], [-1, -40], [4, -39], [7, -36], [8, -34], [9, -30], [7, -25], [2, -24], [-6, -25]]);
+    solidShape(g, kit.dark, [[-7, -34], [-4, -38], [2, -39], [6, -37], [7, -34], [8, -30], [6, -26], [1, -25], [-5, -26], [-6, -30]]);
+    solidShape(g, kit.plate, [[-6, -35], [-4, -37], [2, -38], [5, -37], [6.5, -34], [6.5, -27.5], [4, -26.5], [0, -27.5], [-5, -29]]);
+    solidShape(g, kit.face, [[-5.5, -35], [-3.5, -37], [2, -37.5], [5, -36.5], [5.5, -34], [-3.5, -33.5], [-4, -30], [-5.5, -30]]);
+    solidShape(g, kit.face, [[-3.5, -31.5], [0, -30.5], [1.5, -28], [5.5, -28.5], [5.5, -27.5], [2, -26.5], [-3.5, -27.5]]);
+    solidShape(g, '#20242d', [[-5, -33], [5, -33.5], [8, -32], [7, -30.5], [1, -30], [-4, -31]]);
+    line(g, -4, -32.5, 4, -33, .5, kit.light);
+    line(g, -3.5, -31.5, 4.8, -31.5, .5, blink ? '#6d7575' : kit.visor);
+    pixel(g, 6, -31.75, 1.5, .75, blink ? kit.plate : kit.light);
+    line(g, -3.5, -37, 1, -38, .5, kit.light);
+    blocks(g, '#38505d', [[-2.5, -28.5, .5, 1.5], [-1, -28.25, .5, 1.5], [.5, -28, .5, 1.5]]);
+    blocks(g, kit.light, [[-6, -33.5, .5, 3], [3.5, -35.5, 1.75, .5], [3.5, -27.5, 2, .5], [-1, -26.5, 1, .5]]);
+    blocks(g, kit.rank, [[-6.5, -35.5, 1, .5], [-5.5, -27.5, 1, .5]]);
+    if (variant === 0) {
+      solidShape(g, '#63263b', [[-3, -38.5], [-5, -41], [-8, -42.5], [-8, -44], [-5, -44], [-2, -42], [0, -39]]);
+      line(g, -7, -43.5, -2, -41, 1, '#e58a74');
+      pixel(g, -1.5, -39.5, 2.5, .5, kit.rank);
+    } else if (variant === 3) {
+      blocks(g, kit.rank, [[-7, -30.5, 1, 2], [-7, -28.5, 2, .5]]);
     }
   }
 
-  function drawKnight(g, frame, weapon, variant, firing) {
-    const steps = [0, 4, 1, -4, 0];
-    const step = steps[frame];
-    const leap = frame === 4;
-    armorLeg(g, -3, -3 - Math.floor(step / 2), -4 - step, leap ? 5 : Number(frame === 1), false);
-    armorLeg(g, 3, 3 + Math.floor(step / 2), 3 + step, leap ? 2 : Number(frame === 3), true);
+  function drawKnight(g, pose, weapon, variant, firing, airborne, blinking) {
+    const kit = knightKits[variant];
+    const [rear, rearLift, lead, leadLift, bob] = pose;
+    const stride = Math.max(Math.abs(rear), Math.abs(lead));
+    const torsoShift = firing && weapon === 2 ? -.5 : 0;
+    knightCloth(g, stride, airborne, kit);
+    armorLeg(g, -3.5, rear, rearLift, kit, false);
+    armorLeg(g, 3, lead, leadLift, kit, true);
     g.save();
-    g.translate(0, frame === 1 || frame === 3 ? 1 : 0);
-    const cape = variant === 2 ? '#68374d' : variant === 1 ? '#385466' : '#8f2f47';
-    const tail = leap ? -20 : -14 - Math.abs(step);
-    line(g, -7, -23, tail, leap ? -16 : -6, 7, ink);
-    line(g, -7, -22, tail, leap ? -16 : -6, 5, cape);
-    line(g, -9, -18, tail, leap ? -15 : -7, 1, variant === 0 ? '#de6b66' : '#a796a6');
-    blocks(g, ink, [[-8, -26, 16, 14], [-10, -24, 4, 11], [-8, -12, 14, 3], [-11, -18, 3, 7]]);
-    blocks(g, variant === 2 ? '#85505e' : rust, [[-11, -21, 3, 10], [-12, -15, 3, 5]]);
-    blocks(g, shadow, [[-7, -24, 14, 13], [-9, -24, 6, 6], [4, -25, 5, 8]]);
-    blocks(g, steel, [[-6, -23, 12, 10], [-8, -24, 5, 4], [5, -24, 4, 4]]);
-    blocks(g, frost, [[-4, -23, 9, 8], [-8, -24, 4, 2], [4, -24, 4, 2], [-3, -14, 6, 2]]);
-    blocks(g, ivory, [[-3, -23, 5, 2], [-3, -21, 2, 4]]);
-    blocks(g, scarlet, [[0, -22, 2, 8], [-2, -20, 6, 2]]);
-    blocks(g, ink, [[-7, -13, 14, 2], [-7, -11, 4, 3], [4, -12, 3, 4]]);
-    pixel(g, -1, -13, 3, 2, variant === 1 ? bronze : steel);
-
-    blocks(g, ink, [[-6, -36, 12, 13], [-5, -38, 9, 3], [6, -34, 3, 8], [-7, -32, 3, 7]]);
-    blocks(g, steel, [[-5, -36, 10, 11], [3, -34, 4, 8], [-3, -27, 7, 3]]);
-    blocks(g, frost, [[-4, -36, 9, 4], [-4, -31, 5, 5], [4, -33, 3, 2], [-2, -37, 5, 2]]);
-    blocks(g, ivory, [[-4, -36, 1, 8], [-3, -36, 5, 1], [0, -31, 1, 6]]);
-    blocks(g, shadow, [[-3, -32, 10, 2], [1, -30, 2, 4], [4, -28, 1, 1], [5, -29, 1, 1]]);
-    pixel(g, 5, -33, 2, 1, ivory);
-    blocks(g, '#819cb2', [[-3, -31, 4, 1], [3, -31, 3, 1], [4, -24, 3, 1]]);
-    blocks(g, '#a79c8c', [[-3, -38, 6, 1], [-7, -31, 1, 4], [-7, -13, 2, 2]]);
-    blocks(g, ivory, [[-4, -34, 1, 3], [-5, -23, 1, 3], [5, -23, 3, 1], [3, -18, 2, 2]]);
-    // Visor trim, shallow plating seams and separate silver rivets.
-    blocks(g, '#fff7de', [[-3.5, -37, 6.5, .5], [-4.5, -35.5, .5, 8], [-3, -32.5, 8, .5],
-      [-5.5, -23.5, 7, .5], [4.5, -24.5, 3.5, .5], [-8, -23, .5, .5], [-6.5, -22, .5, .5]]);
-    blocks(g, '#374c62', [[-3, -28, 1.5, .5], [3.5, -30.5, .5, 2], [-4.5, -22, .5, 4], [3.5, -20, .5, 4]]);
-    blocks(g, '#cfe6eb', [[-2.5, -31, 1.5, .5], [4, -31, 1.5, .5], [4, -25.5, 2, .5]]);
-    blocks(g, '#ed6a66', [[.5, -22, .5, 5], [-1.5, -20.5, 4, .5]]);
-    line(g, -9.5, -19.5, tail + 1, leap ? -16.5 : -8.5, .5, '#fab0a4');
+    g.translate(torsoShift, bob);
+    // Dark quilt beneath overlapping plates, a separate utility belt, and split faulds.
+    solidShape(g, ink, [[-10,-24],[-6,-28],[4,-27],[9,-25],[11,-19],[8,-13],[7,-9],[-8,-9],[-10,-14],[-11,-20]]);
+    solidShape(g, kit.dark, [[-8,-24],[-4,-26],[4,-25],[8,-24],[9,-20],[7,-14],[5,-11],[-6,-11],[-8,-14]]);
+    solidShape(g, kit.plate, [[-7,-23],[-4,-25],[4,-25],[7,-23],[7,-17],[4,-14],[-5,-14],[-7,-16]]);
+    solidShape(g, kit.face, [[-6,-23],[-3,-24.5],[3,-24.5],[5,-23],[5,-19.5],[2,-17],[-4,-17],[-6,-19]]);
+    solidShape(g, kit.plate, [[-6,-17],[-3,-16.5],[4,-17],[5,-16.5],[3,-15],[-5,-15]]);
+    line(g, -5.5, -23.5, 3, -24.5, .5, kit.light);
+    line(g, -4.5, -15.75, 3.5, -16.25, .5, kit.face);
+    blocks(g, '#291e31', [[-7,-13.5,14,2],[-8,-11.5,3.5,2], [4,-12,3,2.5]]);
+    blocks(g, kit.plate, [[-6.5,-13,4,.5],[1.5,-13,4,.5],[-5.5,-11,2.75,.75],[3.5,-11,2.5,.75]]);
+    blocks(g, kit.rank, [[-1.5,-13.75,2.5,2],[-6.5,-24,1,1]]);
+    pixel(g, -1, -13.1, 1.5, .5, kit.dark);
+    blocks(g, '#7b283f', [[-1,-23,1.75,6],[-3,-21,5.75,1.5]]);
+    blocks(g, '#ef8171', [[-.5,-22.75,.5,5],[-2.5,-20.75,5,.5]]);
+    // Stacked pauldrons and forearm vambraces leave clear separation from the weapon.
+    solidShape(g, ink, [[-12,-23],[-10,-26],[-6,-27],[-3,-25],[-3,-22],[-7,-20],[-11,-20]]);
+    solidShape(g, kit.face, [[-11,-23],[-9,-25.5],[-6,-26],[-4,-24.5],[-4.5,-23],[-8,-21],[-10,-21]]);
+    solidShape(g, kit.dark, [[-11,-23],[-8,-23],[-6,-24],[-4.5,-23],[-7.5,-21],[-10,-21]]);
+    line(g, -10, -24.5, -6.5, -25.5, .5, kit.light);
+    blocks(g, kit.rank, [[-9.75,-23.5,2,.75],[-9.5,-22,variant === 0 ? 2 : 1,.5]]);
+    line(g, -7.5,-20,-2.5,-17, 4, ink);
+    line(g, -7.5,-20,-2.5,-17, 2.5, kit.plate);
+    line(g, -5,-19,-2,-17, .5, kit.face);
+    solidShape(g, ink, [[4,-25], [7,-26], [11,-24], [11,-21], [8,-19], [5,-21]]);
+    solidShape(g, kit.face, [[5,-24], [7,-25], [10,-23.5], [10,-22], [8,-21], [6,-21.5]]);
+    knightHelmet(g, kit, variant, blinking);
     gun(g, weapon, firing);
-    // Mark the commander, escorts and support roles using shoulder insignia.
-    const rank = ['#e9b46b', '#a8d1d2', '#c4a4b9'][variant];
-    pixel(g, -8, -23, 3, 2, rank);
-    pixel(g, -8, -20, variant === 0 ? 2 : 1, 1, rank);
     g.restore();
   }
 
   function knight(g, x, y, options = {}) {
-    const clock = options.clock || 0;
-    const frame = options.airborne ? 4 : options.moving ? Math.floor(clock * 10) % 4 : Math.floor(clock * 2) % 2 * 2;
+    const clock = Math.max(0, options.clock || 0);
+    const movement = options.airborne ? 'air' : options.moving ? 'walk' : 'idle';
+    const frames = options.airborne ? knightAir : options.moving ? knightWalk : knightIdle;
+    const phase = options.reducedMotion ? 0 : Math.floor(clock * (options.airborne ? 5 : options.moving ? 13 : 2));
+    const frame = phase % frames.length;
     const type = weaponIndex(options.weapon);
-    const variant = options.variant >= 3 ? 2 : options.variant ? 1 : 0;
+    const variant = Number.isFinite(options.variant) ? Math.min(3, Math.max(0, Math.trunc(options.variant))) : 0;
     const firing = Boolean(options.firing);
+    const blinking = movement === 'idle' && !options.reducedMotion && clock % 3.8 > 3.55;
     const dir = options.dir < 0 ? -1 : 1;
-    paint(g, 'knight:' + frame + ':' + type + ':' + variant + ':' + firing, 'knight', x, y, dir,
-      ctx => drawKnight(ctx, frame, type, variant, firing));
+    const pose = frames[frame];
+    paint(g, 'knight:' + movement + ':' + frame + ':' + type + ':' + variant + ':' + firing + ':' + blinking, 'knight',
+      x, y, dir, ctx => drawKnight(ctx, pose, type, variant, firing, options.airborne, blinking));
     if (firing) {
       const px = Math.round(x) + dir * [23, 28, 28, 27][type];
-      const py = Math.round(y) + (type === 2 ? -20 : -18);
+      const py = Math.round(y + pose[4]) + (type === 2 ? -20 : -18);
+      const flare = options.reducedMotion ? 0 : Math.floor(clock * 33) % 3;
       if (type === 3) {
-        const flare = Math.floor(clock * 39) % 3;
         const tip = 10 + flare * 2;
-        solidShape(g, '#e96033b2', [[px, py - 2], [px + dir * 5, py - 4],
-          [px + dir * tip, py - 2 - flare], [px + dir * (tip - 3), py + 3], [px + dir * 4, py + 3], [px, py + 1]]);
+        solidShape(g, '#d94839a8', [[px, py - 1], [px + dir * 4, py - 5], [px + dir * 8, py - 2],
+          [px + dir * tip, py - 4], [px + dir * (tip - 2), py + 4], [px + dir * 4, py + 3]]);
         line(g, px, py, px + dir * (tip - 4), py - 1, 2, '#ffc364');
         line(g, px, py, px + dir * 3, py, 1, '#fff4cf');
+        pixel(g, px + dir * (tip + 2), py - 5 - flare, .75, .75, '#ef9d59');
       } else {
-        const size = [4, 5, 8][type];
-        line(g, px, py, px + dir * size, py, 3, '#f09058');
-        line(g, px, py, px + dir * Math.max(2, size - 2), py, 1, '#fff2b0');
+        const size = [4, 6, 8][type] + flare;
+        solidShape(g, '#d67746a6', [[px - dir, py], [px + dir * 2, py - (type === 2 ? 5 : 3)],
+          [px + dir * 3, py - 1], [px + dir * size, py], [px + dir * 3, py + 1], [px + dir * 2, py + 3]]);
+        line(g, px, py, px + dir * Math.max(2, size - 2), py, 1, '#ffe4a1');
+        pixel(g, px + dir, py - .5, 1.5, 1.5, '#fff7df');
+        if (type === 1) pixel(g, px - dir * (11 + flare), py - 5 - flare, 1.5, .75, '#ce9057');
         if (type === 2) line(g, px + dir * 2, py - 4, px + dir * 2, py + 4, 1, '#ffdc85');
       }
     }
@@ -792,6 +859,14 @@ window.TemplarArt = (() => {
     blocks(g, pearl, [[-8, -23, 8, 3], [-7, -19, 3, 10], [0, -13, 3, 8], [-11, -4, 20, 1]]);
     blocks(g, velvet, [[-6, -22, 2, 14], [2, -24, 3, 16], [-6, -14, 3, 2]]);
     blocks(g, gold, [[-6, -20, 2, 1], [2, -16, 3, 1], [-9, -7, 17, 1], [-9, -4, 18, 1]]);
+    solidShape(g, '#8e7788', [[-10, -21], [-8, -17], [-8, -12], [-11, -7], [-8, -8], [-6, -14], [-7, -20]]);
+    solidShape(g, '#f5e1c2', [[4, -15], [6, -12], [7, -7], [5, -8], [4, -12]]);
+    line(g, -1.5, -18, -2.5, -8, .5, '#a6857d');
+    line(g, .5, -17, .5, -10, .5, '#faf1d9');
+    for (const x of [-7, -3, 1, 5]) {
+      blocks(g, '#b67d69', [[x, -7, 1, 1], [x + .5, -5, .5, .5]]);
+      pixel(g, x + .5, -7.5, .5, .5, '#fff0bd');
+    }
     blocks(g, '#ad7659', [[-5, -31, 10, 8], [3, -28, 4, 3]]);
     blocks(g, '#e3b18a', [[-4, -30, 8, 3], [3, -28, 3, 2]]);
     blocks(g, '#e3d3bf', [[-4, -25, 8, 2], [-3, -24, 6, 2]]);
@@ -800,6 +875,10 @@ window.TemplarArt = (() => {
     solidShape(g, pearl, [[-6, -32], [-6, -37], [-2, -43], [3, -38], [5, -32]]);
     blocks(g, gold, [[-4, -38, 6, 1], [-2, -41, 1, 8], [-6, -33, 11, 1]]);
     pixel(g, -1, -35, 2, 1, '#e47767');
+    line(g, -2, -43, 3, -37, .5, '#fff6db');
+    line(g, -6, -36, -4, -32, .5, '#b28475');
+    blocks(g, '#a95861', [[-2, -39.5, .5, 6], [-3, -37, 2.5, .5]]);
+    pixel(g, -1.5, -35, 2.5, 1, '#695565');
     line(g, -6, -21, -11, -16, 5, ink);
     line(g, -6, -21, -11, -16, 3, '#c9bbb1');
     pixel(g, -13, -17, 4, 3, '#dfab81');
@@ -818,6 +897,11 @@ window.TemplarArt = (() => {
     blocks(g, '#f4c77c', [[-14, -35, 1, 34], [-14, -42, 5, 1], [-9, -40, 1, 3], [-11, -37, 2, 1]]);
     pixel(g, -9, -41, 1, 1, pearl);
     pixel(g, -14, -17, 3, 2, '#e8b085');
+    line(g, -14.5, -35, -14.5, -20, .5, '#fff1be');
+    line(g, -12.5, -16, -12.5, -2, .5, '#64434a');
+    pixel(g, -9.5, -40.5, 1.5, 1, '#78a595');
+    blocks(g, '#a0445e', [[handX - 6, handY + 3, 1.5, 1], [handX - 4.5, handY + 2.5, .5, 1]]);
+    pixel(g, handX + 1, handY + 1, 1, .5, '#fff0b0');
     blocks(g, '#fff1d2', [[-13.5, -42.5, 4.5, .5], [-13.5, -33.5, .5, 15], [-3, -41, .5, 7],
       [-8, -21.5, 3.5, .5], [-10, -6.5, 17.5, .5]]);
     blocks(g, '#ffe29b', [[-5.5, -20, .5, 8], [3, -22, .5, 11], [-10, -4.5, 18, .5]]);
@@ -956,6 +1040,13 @@ window.TemplarArt = (() => {
     solidShape(g, '#624653', [[-8, -9], [0, -15], [8, -9], [6, -2], [0, 2], [-6, -2]]);
     blocks(g, lightGold, [[-5, -8, 10, 2], [-7, -6, 14, 2], [-4, -4, 8, 1]]);
     blocks(g, pearl, [[-2, -10, 4, 2], [-3, -7, 6, 2], [-1, -3, 2, 2], [-1, -27, 2, 4]]);
+    for (const dir of [-1, 1]) {
+      line(g, dir * 15, -11, dir * 24, -16 + sweep, .5, '#ecc49a');
+      line(g, dir * 25, -20 + sweep, dir * 29, -23 + sweep, .5, pearl);
+      line(g, dir * 18, 8, dir * 32, 3 - sweep, .5, '#8b655e');
+      pixel(g, dir * 9, -24, .75, .75, '#fff4bd');
+    }
+    blocks(g, '#fcf2d69a', [[-2, 14, .5, 11], [1, 15, .5, 8], [-3, 25, 6, .5]]);
   }
 
   function intervention(g, age, progress, struck, reduced, targets = []) {
@@ -1389,6 +1480,14 @@ window.TemplarArt = (() => {
     line(g, 12, 6, 30, 8, 2, gold);
     line(g, 15, 5, 25, 6, 1, pearl);
     blocks(g, '#d5a07c', [[16, -4, 5, 4], [19, -1, 5, 4]]);
+    for (const dir of [-1, 1]) {
+      line(g, dir * 15, -14, dir * 34, -26, .5, '#f2d4b8');
+      line(g, dir * 39, -33, dir * 49, -42, .5, '#ffefd4');
+      pixel(g, dir * 13, -16.5, 1, .75, pearl);
+    }
+    blocks(g, '#8ca7b7', [[-5, -15, 5, .5], [2, -11, 4, .5], [-2, 7, 4, .5]]);
+    blocks(g, '#f3d9a8', [[-2, -17, 1, 6], [-4, -15, 5, 1], [11, -15.5, 2, .5]]);
+    line(g, 17.5, 12, 17.5, 37, .5, '#fbfff6');
   }
 
   function drawStormSkull(g, x, y, scale) {
