@@ -21,6 +21,7 @@
   const costs = { shield: 15, drone: 25, air: 40, blessing: 99 };
   const supportPrice = 15;
   const supportMax = 7;
+  const retryPrice = 35;
   const waveRecovery = 48;
   const blessingDuration = 2.45;
   const blessingHealAt = .82;
@@ -120,6 +121,12 @@
   function resumeCheckpoint() {
     const checkpoint = profile.checkpoints[s.mission];
     if (s.paused || !checkpoint || !['shop', 'defeat'].includes(s.phase)) return;
+    if (checkpoint.retryRequired) {
+      if (profile.bank < retryPrice) return;
+      profile.bank -= retryPrice;
+      delete checkpoint.retryRequired;
+      cash();
+    }
     reset(s.mission);
     const { phase, ...data } = checkpoint;
     Object.assign(s, data, {
@@ -269,6 +276,7 @@
   }
 
   function damage(amount, source, burn = false) {
+    if (s.phase === 'defeat') return;
     if ((!burn && s.invulnerable > 0) || s.shield > 0 || (s.blessing && !s.blessing.healed)) return;
     s.hp = Math.max(0, s.hp - Math.ceil(amount));
     if (!burn) s.invulnerable = .72;
@@ -277,6 +285,12 @@
     if (!s.hp) {
       s.phase = 'defeat';
       s.intervention = null;
+      const checkpoint = profile.checkpoints[s.mission];
+      if (checkpoint) {
+        if (profile.bank >= retryPrice) checkpoint.retryRequired = true;
+        else delete profile.checkpoints[s.mission];
+        cash();
+      }
       clearInputs();
       audio.setAmbience(false);
       audio.play('defeat');
@@ -895,7 +909,10 @@
     } else if (s.phase === 'deploy') startWave();
     else if (s.phase === 'victory' && s.mission === store.total) reset(s.mission);
     else if (s.phase === 'victory') reset(Math.min(s.mission + 1, profile.unlocked));
-    else if (s.phase === 'defeat') reset(s.mission);
+    else if (s.phase === 'defeat') {
+      discardCheckpoint();
+      reset(s.mission);
+    }
     ui();
   }
 
@@ -929,7 +946,9 @@
       case 'deploy': return 'Puesto ' + wave + ' alcanzado. Prepara la defensa.';
       case 'combat': return s.clear ? 'Horda superada. Recoge las monedas.' : 'Horda ' + wave + ' en curso. Defiende la posición.';
       case 'victory': return 'Misión cumplida · ' + s.payout + ' monedas ingresadas';
-      case 'defeat': return 'Escuadrón derrotado';
+      case 'defeat': return profile.checkpoints[s.mission]?.retryRequired
+        ? 'Escuadrón derrotado · Tesoro ' + profile.bank
+        : 'Escuadrón derrotado · Reinicia la misión desde el comienzo';
       default: return 'Prepara el escuadrón';
     }
   }
@@ -949,6 +968,7 @@
     const inDeploy = s.phase === 'deploy';
     const checkpoint = profile.checkpoints[s.mission];
     const record = profile.records[s.mission];
+    const paidRetry = checkpoint?.retryRequired === true;
     const concluded = ['victory', 'defeat'].includes(s.phase);
     $('summary').hidden = !concluded;
     if (concluded) {
@@ -1002,13 +1022,15 @@
     $('start').hidden = active.includes(s.phase);
     $('start').disabled = s.paused;
     $('continueCheckpoint').hidden = !checkpoint || (!inShop && s.phase !== 'defeat');
-    $('continueCheckpoint').disabled = s.paused;
-    $('continueCheckpoint').textContent = checkpoint ? 'Retomar horda ' + checkpoint.wave : 'Retomar misión';
+    $('continueCheckpoint').disabled = s.paused || (paidRetry && profile.bank < retryPrice);
+    $('continueCheckpoint').textContent = checkpoint
+      ? 'Retomar horda ' + checkpoint.wave + (paidRetry ? ' · ' + retryPrice + ' monedas' : '')
+      : 'Retomar misión';
     $('checkpointNote').hidden = !checkpoint;
     $('checkpointNote').textContent = checkpoint ? 'Punto guardado · horda ' + checkpoint.wave + ' · ' +
       (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') : '';
     $('start').textContent = {
-      shop: checkpoint ? 'Empezar de cero' : 'Iniciar misión', deploy: 'Comenzar horda ' + s.wave, defeat: 'Reintentar misión',
+      shop: checkpoint ? 'Empezar de cero' : 'Iniciar misión', deploy: 'Comenzar horda ' + s.wave, defeat: 'Empezar de cero',
       victory: s.mission === store.total ? 'Volver a campaña' : 'Siguiente misión'
     }[s.phase] || 'Iniciar misión';
     Object.keys(costs).forEach((type, i) => { $(type).disabled = !powerState[i]; });
@@ -1454,8 +1476,9 @@
     const edge = index => padButtons[index] && !previous[index];
     if (edge(9)) setPause(!s.paused);
     if (edge(0) && (!active.includes(s.phase) || s.paused)) {
+      const checkpoint = profile.checkpoints[s.mission];
       if (s.paused) setPause(false);
-      else if (['shop', 'defeat'].includes(s.phase) && profile.checkpoints[s.mission]) resumeCheckpoint();
+      else if (['shop', 'defeat'].includes(s.phase) && checkpoint && (!checkpoint.retryRequired || profile.bank >= retryPrice)) resumeCheckpoint();
       else deploy();
       return;
     }

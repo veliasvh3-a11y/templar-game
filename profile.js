@@ -88,6 +88,7 @@ const TemplarProfile = (() => {
       coins: Math.min(money(value.coins), earned), supportHealth, runSeed: number(value.runSeed, 1, 1000000, 1),
       runTime: Number.isFinite(value.runTime) ? Math.min(86400, Math.max(0, value.runTime)) : 0,
       defeated: number(value.defeated, 0, 2000),
+      ...(value.retryRequired === true ? { retryRequired: true } : {}),
       ...(loadout ? { loadout } : {})
     };
   }
