@@ -15,7 +15,7 @@
   const floor = 280;
   const width = 640;
   const height = 360;
-  const travelEnd = 2450;
+  const travelEnd = world.travelEnd;
   const approachDistance = 350;
   const active = ['travel', 'combat'];
   const costs = { shield: 15, drone: 25, air: 40, blessing: 99 };
@@ -1172,7 +1172,7 @@
     if (s.phase === 'travel') {
       label('RECORRIDO ' + wave, 320, 22, 12, '#ffe8d0', 'center');
       label(travelEnd - s.world <= approachDistance ? 'PUESTO A LA VISTA' :
-        Math.min(20, s.obstacles.filter(o => s.world > o.x).length) + '/20 OBSTÁCULOS', 320, 34, 8, '#e1c0ae', 'center');
+        s.obstacles.filter(o => s.world > o.x).length + '/' + s.obstacles.length + ' OBSTÁCULOS', 320, 34, 8, '#e1c0ae', 'center');
       rect(242, 40, 156, 2, '#59434b');
       rect(242, 40, 156 * (s.world / travelEnd), 2, '#e3b279');
     } else if (s.phase === 'deploy') {

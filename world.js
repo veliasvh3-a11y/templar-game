@@ -2,6 +2,8 @@
 
 window.TemplarWorld = (() => {
   const wavesPerMission = 5;
+  const travelEnd = 3000;
+  const obstaclesPerRoute = 24;
   const cities = [
     { name: 'Nueva York', district: 'Manhattan', sky: ['#121b2c', '#374454', '#b26b58'], far: '#454a5d', middle: '#323c51', near: '#222d3b', trim: '#536070', light: '#d99c67', moon: '#f5bc83', motif: 'tower' },
     { name: 'Ceuta', district: 'Murallas Reales', sky: ['#17232d', '#3b686b', '#c28a66'], far: '#547071', middle: '#3e5b61', near: '#283e45', trim: '#65736e', light: '#e5ad68', moon: '#f7d8a2', motif: 'fort' },
@@ -1755,12 +1757,12 @@ window.TemplarWorld = (() => {
     const { modules, spacing, rise, trim, deck } = routes[routeId];
     const route = [];
     let lastModule = -1;
-    for (let section = 0; section < 4; section++) {
+    while (route.length < obstaclesPerRoute) {
       let moduleIndex = Math.floor(rng() * modules.length);
       if (moduleIndex === lastModule) moduleIndex = (moduleIndex + 1) % modules.length;
       lastModule = moduleIndex;
       const module = modules[moduleIndex];
-      for (let j = 0; j < module.length; j++) {
+      for (let j = 0; j < module.length && route.length < obstaclesPerRoute; j++) {
         const index = route.length;
         let type = module[j];
         const firstStep = index === 0 && wave === 1;
@@ -1867,5 +1869,5 @@ window.TemplarWorld = (() => {
     }
   }
 
-  return { cities, wavesPerMission, briefing, background, obstacles, mines, drawMine, drawObstacle };
+  return { cities, wavesPerMission, travelEnd, briefing, background, obstacles, mines, drawMine, drawObstacle };
 })();
