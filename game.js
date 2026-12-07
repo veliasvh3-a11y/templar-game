@@ -23,7 +23,7 @@
   const supportMax = 7;
   const retryPrice = 35;
   const retriesBeforeReset = 3;
-  const waveRecovery = 48;
+  const waveRecovery = 60;
   const blessingDuration = 2.45;
   const blessingHealAt = .82;
   const interventionDuration = 2.4;
