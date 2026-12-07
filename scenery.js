@@ -3,54 +3,54 @@
 window.TemplarScenery = (() => {
   const scenes = [
     [
-      ["Puente de Brooklyn y horizonte de Manhattan", "nueva-york-brooklyn", "East River"],
-      ["Times Square", "nueva-york-times-square", "Midtown Manhattan"],
-      ["Terminal Grand Central", "nueva-york-grand-central", "Midtown Manhattan"],
+      ["Puente de Brooklyn y horizonte de Manhattan", "nueva-york-brooklyn", "East River", "electric", "Cajas apiladas y taxi amarillo", "Rejilla eléctrica"],
+      ["Terminal Grand Central", "nueva-york-grand-central", "Midtown Manhattan", "steam", "Baúles y carro de equipajes", "Salida de vapor"],
+      ["Times Square", "nueva-york-times-square", "Midtown Manhattan", "electric", "Quiosco de neón caído y coches apilados", "Placa electrificada"],
     ],
     [
-      ["Murallas Reales y Foso Real", "ceuta-murallas-reales", "Foso Real"],
-      ["Casa de los Dragones de Ceuta", "ceuta-casa-dragones", "Centro de Ceuta"],
-      ["Monte Hacho y su fortaleza", "ceuta-monte-hacho", "Monte Hacho"],
+      ["Murallas Reales y Foso Real", "ceuta-murallas-reales", "Foso Real", "folding", "Sacos y almenas derrumbadas", "Púas abatibles"],
+      ["Casa de los Dragones de Ceuta", "ceuta-casa-dragones", "Centro de Ceuta", "steam", "Cajas de fruta y puesto volcado", "Rejilla de vapor"],
+      ["Monte Hacho y su fortaleza", "ceuta-monte-hacho", "Monte Hacho", "pressure", "Sacos verdes y desprendimiento de roca", "Losa de presión"],
     ],
     [
-      ["Park Güell", "barcelona-park-guell", "Gràcia"],
-      ["Pont del Bisbe, Barrio Gótico", "barcelona-barrio-gotico", "Barrio Gótico"],
-      ["Sagrada Família", "barcelona-sagrada-familia", "Eixample"],
+      ["Sagrada Família", "barcelona-sagrada-familia", "Eixample", "spikes", "Cajas y bloques góticos", "Púas retráctiles"],
+      ["Park Güell", "barcelona-park-guell", "Gràcia", "collapse", "Banco roto y bloques de mosaico", "Baldosa que cede"],
+      ["Pont del Bisbe, Barrio Gótico", "barcelona-barrio-gotico", "Barrio Gótico", "steam", "Barriles y restos de un arco", "Rejilla de vapor"],
     ],
     [
-      ["Tower Bridge", "londres-tower-bridge", "Ribera del Támesis"],
-      ["Piccadilly Circus", "londres-piccadilly-circus", "West End"],
-      ["Palacio de Westminster y Big Ben", "londres-westminster", "Westminster"],
+      ["Palacio de Westminster y Big Ben", "londres-westminster", "Westminster", "steam", "Barreras de piedra y taxi negro", "Salida de vapor"],
+      ["Tower Bridge", "londres-tower-bridge", "Ribera del Támesis", "hatch", "Carga portuaria y paneles azules", "Escotilla que se abre"],
+      ["Piccadilly Circus", "londres-piccadilly-circus", "West End", "electric", "Pantalla caída y autobús rojo", "Placa electrificada"],
     ],
     [
-      ["Canales de Birmingham", "birmingham-canales", "Gas Street Basin"],
-      ["Biblioteca de Birmingham", "birmingham-biblioteca", "Centenary Square"],
-      ["Victoria Square", "birmingham-victoria-square", "Centro de Birmingham"],
+      ["Victoria Square", "birmingham-victoria-square", "Centro de Birmingham", "spikes", "Jardineras y columna caída", "Púas retráctiles"],
+      ["Biblioteca de Birmingham", "birmingham-biblioteca", "Centenary Square", "electric", "Carros de biblioteca y celosía derrumbada", "Registro eléctrico"],
+      ["Canales de Birmingham", "birmingham-canales", "Gas Street Basin", "collapse", "Barriles y cajones de canal", "Pavimento que cede"],
     ],
     [
-      ["Torre Eiffel", "paris-torre-eiffel", "Ribera del Sena"],
-      ["Arco de Triunfo", "paris-arco-triunfo", "Place Charles de Gaulle"],
-      ["Catedral de Notre-Dame", "paris-notre-dame", "Île de la Cité"],
+      ["Torre Eiffel", "paris-torre-eiffel", "Ribera del Sena", "steam", "Cajas del muelle y furgoneta", "Salida de vapor"],
+      ["Catedral de Notre-Dame", "paris-notre-dame", "Île de la Cité", "spikes", "Piedra tallada y gárgola caída", "Rejilla de púas"],
+      ["Arco de Triunfo", "paris-arco-triunfo", "Place Charles de Gaulle", "electric", "Bloques viales y coche atrincherado", "Placa eléctrica"],
     ],
     [
-      ["Vieux-Port y Notre-Dame de la Garde", "marsella-puerto-viejo", "Vieux-Port"],
-      ["Fort Saint-Jean y Mucem", "marsella-fort-saint-jean", "Entrada del Vieux-Port"],
-      ["Catedral de La Major", "marsella-la-major", "La Joliette"],
+      ["Vieux-Port y Notre-Dame de la Garde", "marsella-puerto-viejo", "Vieux-Port", "steam", "Cajas de pesca y barca varada", "Rejilla de vapor"],
+      ["Fort Saint-Jean y Mucem", "marsella-fort-saint-jean", "Entrada del Vieux-Port", "electric", "Bloques de caliza y celosía del MuCEM", "Placa electrificada"],
+      ["Catedral de La Major", "marsella-la-major", "La Joliette", "jaws", "Cajas y mampostería a franjas", "Trampa de mandíbula"],
     ],
     [
-      ["East Side Gallery y Oberbaumbrücke", "berlin-east-side-gallery", "Ribera del Spree"],
-      ["Puerta de Brandeburgo", "berlin-brandeburgo", "Pariser Platz"],
-      ["Reichstag", "berlin-reichstag", "Barrio gubernamental"],
+      ["Puerta de Brandeburgo", "berlin-brandeburgo", "Pariser Platz", "electric", "Bloques de arenisca y coche entre escombros", "Placa eléctrica"],
+      ["Reichstag", "berlin-reichstag", "Barrio gubernamental", "steam", "Barreras y restos de cristal y acero", "Escotilla de vapor"],
+      ["East Side Gallery y Oberbaumbrücke", "berlin-east-side-gallery", "Ribera del Spree", "spikes", "Fragmentos del muro y escalones de ladrillo", "Púas retráctiles"],
     ],
     [
-      ["Galería Vittorio Emanuele II", "milan-galleria", "Centro histórico"],
-      ["Duomo de Milán", "milan-duomo", "Piazza del Duomo"],
-      ["Castello Sforzesco", "milan-castello", "Piazza Castello"],
+      ["Duomo de Milán", "milan-duomo", "Piazza del Duomo", "steam", "Losas y pináculos caídos", "Salida de vapor"],
+      ["Galería Vittorio Emanuele II", "milan-galleria", "Centro histórico", "electric", "Cajas y escaparate volcado", "Mosaico electrificado"],
+      ["Castello Sforzesco", "milan-castello", "Piazza Castello", "spikes", "Almenas y barriles apilados", "Rejilla de púas"],
     ],
     [
-      ["Murallas de Teodosio", "constantinopla-murallas", "Murallas de Teodosio"],
-      ["Hipódromo de Constantinopla", "constantinopla-hipodromo", "Hipódromo de Constantinopla"],
-      ["Santa Sofía", "constantinopla-santa-sofia", "Recinto de Santa Sofía"],
+      ["Santa Sofía", "constantinopla-santa-sofia", "Recinto de Santa Sofía", "electric", "Arcones y columna de pórfido", "Mosaico que emite chispas"],
+      ["Murallas de Teodosio", "constantinopla-murallas", "Murallas de Teodosio", "spikes", "Barricada de ladrillo y almenas caídas", "Placa de púas"],
+      ["Hipódromo de Constantinopla", "constantinopla-hipodromo", "Hipódromo de Constantinopla", "folding", "Gradas rotas y carro volcado", "Rejilla de púas curvas"],
     ],
   ];
   // The cut follows the start of the illustrated pavement. Waterfront views also specify
@@ -97,10 +97,11 @@ window.TemplarScenery = (() => {
   let streetShade;
 
   function scene(city, mission) {
-    const entry = scenes[city]?.[routes.indexOf(mission)];
+    const slot = routes.indexOf(mission);
+    const entry = scenes[city]?.[slot];
     if (!entry) return null;
-    const [name, id, district] = entry;
-    return { name, district, file: 'assets/scenery40/' + id + '.webp', pavement: pavement[id] };
+    const [name, id, district, trap, props, routeHazard] = entry;
+    return { name, district, slot, trap, props, routeHazard, file: 'assets/scenery40/' + id + '.webp', pavement: pavement[id] };
   }
 
   function imageFor(city, mission) {

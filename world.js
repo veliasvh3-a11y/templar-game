@@ -333,7 +333,8 @@ window.TemplarWorld = (() => {
     const route = routes[routeId];
     const scene = window.TemplarScenery?.scene(cityIndex, missionNumber);
     const landmark = scene?.name ?? missionLandmark(cityIndex, missionNumber)[0];
-    return { title, district: scene?.district ?? district, landmark, objective, route: route.name, approach: route.tip };
+    const approach = scene ? scene.props + ' · ' + scene.routeHazard + '. ' + route.tip : route.tip;
+    return { title, district: scene?.district ?? district, landmark, objective, route: route.name, approach };
   }
 
   const WIDTH = 640;
@@ -1974,6 +1975,7 @@ window.TemplarWorld = (() => {
     const severity = Math.min(7, Math.floor(city / 2) + Math.floor(mission / 3) + Math.floor(wave / 3));
     const routeId = operation(city, mission)[2];
     const { modules, spacing, rise, trim, deck } = routes[routeId];
+    const scene = window.TemplarScenery?.scene(city, mission);
     const route = [];
     let lastModule = -1;
     while (route.length < obstaclesPerRoute) {
@@ -2003,7 +2005,17 @@ window.TemplarWorld = (() => {
             width = 37 + Math.floor(rng() * 14);
             height = 19 + Math.floor(rng() * 13) + severity;
         }
-        route.push({ x, type, width, height, trim, deck });
+        const prop = { x, type, width, height, trim, deck };
+        if (scene) {
+          prop.city = city;
+          prop.missionSlot = scene.slot;
+          if (type === 'spike') prop.trap = scene.trap;
+          else {
+            const ratio = window.TemplarObstacleArt?.ratio(city, scene.slot, type);
+            if (ratio > 0) prop.height = Math.min(height, Math.max(19, Math.round(width / ratio)));
+          }
+        }
+        route.push(prop);
       }
     }
     return route;
@@ -2020,8 +2032,10 @@ window.TemplarWorld = (() => {
       if (right - left >= 52) candidates.push({ x: Math.round((left + right) / 2), order: rng() });
     }
     const count = 4 + Math.floor((wave - 1) / 2);
+    const scene = window.TemplarScenery?.scene(city, mission);
     return candidates.sort((a, b) => a.order - b.order).slice(0, count)
-      .sort((a, b) => a.x - b.x).map(({ x }) => ({ x, phase: 'idle', timer: 0 }));
+      .sort((a, b) => a.x - b.x).map(({ x }) => ({ x, phase: 'idle', timer: 0,
+        ...(scene ? { city, missionSlot: scene.slot } : {}) }));
   }
 
   function drawMine(g, mine, x, clock, reduced) {
@@ -2039,10 +2053,12 @@ window.TemplarWorld = (() => {
       return;
     }
     const warning = mine.phase === 'warning';
-    box(g, '#171820', x - 11, STREET - 4, 22, 5);
-    box(g, '#523548', x - 8, STREET - 8, 16, 5);
-    box(g, '#a66c6f', x - 5, STREET - 10, 10, 2);
-    box(g, warning ? '#fff1aa' : '#f07176', x - 2, STREET - 8, 4, 4);
+    if (!window.TemplarObstacleArt?.draw(g, mine.city, mine.missionSlot, 'mine', x, STREET, 18, 19, mine.phase)) {
+      box(g, '#171820', x - 11, STREET - 4, 22, 5);
+      box(g, '#523548', x - 8, STREET - 8, 16, 5);
+      box(g, '#a66c6f', x - 5, STREET - 10, 10, 2);
+      box(g, warning ? '#fff1aa' : '#f07176', x - 2, STREET - 8, 4, 4);
+    }
     if (!warning) return;
     const glow = reduced || Math.sin(clock * 39) > 0;
     box(g, glow ? '#ff8b67' : '#a65351', x - 51, STREET + 3, 102, 2);
@@ -2051,11 +2067,34 @@ window.TemplarWorld = (() => {
     box(g, '#fcb974', x - 10, STREET - 27, Math.max(1, Math.round(20 * (1 - mine.timer / .48))), 3);
   }
 
-  function drawObstacle(g, o, x, clock = 0) {
+  function drawObstacle(g, o, x, clock = 0, reduced = false) {
     if (x + o.width / 2 < 0 || x - o.width / 2 > WIDTH) return;
     const left = Math.round(x - o.width / 2);
     const width = o.width;
     const y = STREET - o.height;
+    const phase = o.trapPhase ?? 'idle';
+    const profile = window.TemplarTraps?.describe(o);
+    const drawn = window.TemplarObstacleArt?.draw(g, o.city, o.missionSlot, o.type, x, STREET, width, o.height, phase);
+    if (profile) {
+      if (!drawn) {
+        const raised = phase === 'active' ? o.height : phase === 'warning' ? 8 : 4;
+        box(g, '#25222a', left, STREET - raised, width, raised);
+        box(g, profile.color, left + 1, STREET - raised, width - 2, 1);
+      }
+      if (phase === 'warning' || phase === 'active') {
+        box(g, phase === 'active' ? profile.color : '#f0a75c', left, STREET + 2, width, 2);
+        if (phase === 'warning') {
+          const progress = 1 - Math.max(0, Math.min(1, (o.trapUntil - clock) / profile.warning));
+          box(g, '#1d1923', x - 11, y - 11, 22, 5);
+          box(g, '#f2bb79', x - 10, y - 10, Math.max(1, Math.round(20 * progress)), 3);
+        } else if (!reduced && o.trap === 'electric') {
+          const spark = left + (Math.floor(clock * 41) * 7) % Math.max(1, width - 8);
+          polygon(g, '#d4f7ff', [[spark, y + 6], [spark + 6, y], [spark + 3, y + 5], [spark + 7, y + 4], [spark + 1, y + 11]]);
+        }
+      }
+      return;
+    }
+    if (drawn) return;
     if (o.type === 'spike') {
       box(g, '#161b25', left - 3, STREET - 3, width + 6, 7);
       box(g, '#6d5458', left, STREET - 2, width, 2);
@@ -2068,24 +2107,18 @@ window.TemplarWorld = (() => {
       box(g, '#ad574b', left + width, STREET - 6, 2, 3);
       return;
     }
-    const floating = o.type === 'platform';
-    const depth = floating ? 10 : o.height;
+    const depth = o.height;
     box(g, '#1b242e', left - 2, y + 2, width + 4, depth - 1);
     box(g, o.deck ?? '#58616c', left, y, width, depth);
     box(g, o.trim ?? '#939a91', left, y, width, 2);
     box(g, '#272f3a', left, y + depth - 3, width, 3);
     for (let j = 6; j < width - 3; j += 12) {
       box(g, '#3c4753', left + j, y + 4, 2, depth - 6);
-      if (floating) box(g, '#c89953', left + j + 3, y + 4, 5, 2);
+      if (o.type === 'platform') box(g, '#c89953', left + j + 3, y + 4, 5, 2);
     }
-    if (floating) {
-      box(g, '#303943', left + 6, y + depth, 3, 9);
-      box(g, '#303943', left + width - 9, y + depth, 3, 9);
-    } else {
-      box(g, '#39434b', left + 3, y + 8, width - 6, 2);
-      box(g, '#c29c61', left + 2, y + 3, 4, 2);
-      box(g, '#c29c61', left + width - 6, y + 3, 4, 2);
-    }
+    box(g, '#39434b', left + 3, y + 8, width - 6, 2);
+    box(g, '#c29c61', left + 2, y + 3, 4, 2);
+    box(g, '#c29c61', left + width - 6, y + 3, 4, 2);
   }
 
   return { cities, wavesPerMission, travelEnd, briefing, background, obstacles, mines, drawMine, drawObstacle };

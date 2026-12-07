@@ -7,6 +7,7 @@
   const art = TemplarArt;
   const combat = TemplarCombat;
   const world = TemplarWorld;
+  const traps = TemplarTraps;
   const audio = TemplarAudio;
   const store = TemplarProfile;
   const profile = store.load();
@@ -109,6 +110,7 @@
       attempt: '', runTime: 0, defeated: 0, medal: null,
       loadout: profile.preparedWeapons[mission] || store.freshLoadout()
     });
+    window.TemplarObstacleArt?.preload(city());
     weaponSelect = s.loadout.equipped[unitSelect];
     audio.setPaused(false);
     showDragonPrompt();
@@ -423,7 +425,8 @@
     if (s.phase === 'travel' && entity.v >= 0) {
       for (const o of s.obstacles) {
         if (o.type === 'spike' || Math.abs(o.x - x) > o.width / 2 + 5) continue;
-        const top = floor - o.height;
+        const artSurface = window.TemplarObstacleArt?.surface(o.city, o.missionSlot, o.type, .5 + (x - o.x) / o.width) ?? 1;
+        const top = floor - o.height * Math.max(.85, artSurface);
         if (previousY <= top + 2 && nextY >= top) ground = Math.min(ground, top);
       }
     }
@@ -435,13 +438,24 @@
     return entity.y === ground;
   }
 
+  function roadAdvance(x, next, y) {
+    for (const obstacle of s.obstacles) {
+      if (obstacle.missionSlot === undefined || obstacle.type === 'spike' || y <= floor - obstacle.height + 2) continue;
+      const left = obstacle.x - obstacle.width / 2;
+      const right = obstacle.x + obstacle.width / 2;
+      if (next > x && x <= left && next > left) next = left;
+      else if (next < x && x >= right && next < right) next = right;
+    }
+    return next;
+  }
+
   function movePlayer(dt) {
     const p = s.player;
     const move = Number(down('right')) - Number(down('left'));
     const previousWorld = s.world;
     if (move) p.dir = move;
     if (s.phase === 'travel') {
-      s.world = clamp(s.world + move * combat.playerSpeed * dt, 0, travelEnd);
+      s.world = roadAdvance(s.world, clamp(s.world + move * combat.playerSpeed * dt, 0, travelEnd), p.y);
       p.x = 100;
     } else p.x = clamp(p.x + move * combat.playerSpeed * dt, 15, width - 18);
     const offset = s.world - previousWorld;
@@ -451,8 +465,9 @@
     }
     s.grounded = terrain(p, dt, p.y, s.world);
     if (s.phase === 'travel') {
+      const player = { x: s.world, y: p.y, floor, clock: s.clock };
       for (const o of s.obstacles) {
-        if (o.type === 'spike' && Math.abs(o.x - s.world) < o.width / 2 - 3 && p.y > floor - o.height + 5) damage(11, 'Trampa de pinchos');
+        if (o.type === 'spike') traps.step(o, player, travelTrapEffects);
       }
     }
     for (const ally of s.allies) {
@@ -467,6 +482,14 @@
     }
     return offset;
   }
+
+  const travelTrapEffects = {
+    warn(label) {
+      say('Trampa: ' + label);
+      s.noticeTime = .75;
+    },
+    damage
+  };
 
   function createEnemy(kind, x, strength, variant, context) {
     const rear = kind === 'goblin' && s.goblinCount++ % 2 === 1;
@@ -1324,7 +1347,7 @@
     if (defense) formation(stage);
     if (s.phase === 'travel') {
       approachMarker();
-      for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
+      for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock, profile.settings.reduced);
       for (const mine of s.mines) world.drawMine(g, mine, mine.x - s.world + s.player.x, s.clock, profile.settings.reduced);
     }
     const p = s.player;

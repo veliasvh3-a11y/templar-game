@@ -297,9 +297,10 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
     const qa = window.templarQA;
     qa.advance(seconds, {render});
     const s = qa.stateView();
-    const trapNear = s.obstacles.some(({type, x, width}) => {
+    const trapNear = s.obstacles.some(({type, x, width, height}) => {
       const distance = x - width / 2 - s.world;
-      return type === 'spike' && distance > -8 && distance < 39;
+      return type === 'spike' ? distance > -8 && distance < 39
+        : distance >= -1 && distance < (height + 8) * .76 && s.player.y > 280 - height + 4;
     });
     const incoming = s.hostile.some(bullet => {
       const arrival = (s.player.x - bullet.x) / bullet.vx;
@@ -364,7 +365,7 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('f');
     let travel = await step(0);
-    for (let i = 0; i < 180 && travel.phase === 'travel'; i++) {
+    for (let i = 0; i < 320 && travel.phase === 'travel'; i++) {
       const leap = travel.trapNear || travel.mineNear || travel.incoming || travel.goblinImpact < .68;
       if (travel.hp < 40 && travel.canShield && leap && !travel.grounded) await tap(page, 'shield');
       travel = await (travel.grounded && leap ? jump() : step(.1));
