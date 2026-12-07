@@ -22,6 +22,7 @@
   const supportPrice = 15;
   const supportMax = 7;
   const retryPrice = 35;
+  const retriesBeforeReset = 3;
   const waveRecovery = 48;
   const blessingDuration = 2.45;
   const blessingHealAt = .82;
@@ -57,7 +58,19 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const clone = object => JSON.parse(JSON.stringify(object));
   const firstInCity = index => index * missionsPerCity + 1;
-  const city = () => Math.floor((s.mission - 1) / missionsPerCity);
+  const missionCity = mission => Math.floor((mission - 1) / missionsPerCity);
+  const city = () => missionCity(s.mission);
+  const cityMissionLimit = index => {
+    const first = firstInCity(index);
+    return profile.cityResets[first] || Math.min(first + missionsPerCity - 1, profile.unlocked);
+  };
+  const missionIsAvailable = mission => mission >= 1 && mission <= cityMissionLimit(missionCity(mission));
+  const campaignFocus = () => profile.retryFocus || profile.unlocked;
+  const completedMissions = () => {
+    const total = profile.complete ? store.total : profile.unlocked - 1;
+    return total - Object.entries(profile.cityResets)
+      .reduce((lost, [first, next]) => lost + Number(first) + missionsPerCity - next, 0);
+  };
   const localMission = () => (s.mission - 1) % missionsPerCity + 1;
   const route = () => store.routeNumber(s.mission);
   const difficulty = () => Math.min(6, 1 + (store.legacyMissionId(s.mission) - 1) * .044 + (s.wave - 1) * .18);
@@ -80,7 +93,7 @@
     fireUntil = s.clock + .13;
   }
 
-  function reset(mission = s.mission ?? profile.unlocked) {
+  function reset(mission = s.mission ?? campaignFocus()) {
     clearInputs();
     particles.length = 0;
     selectedCell = null;
@@ -124,6 +137,12 @@
     if (checkpoint.retryRequired) {
       if (profile.bank < retryPrice) return;
       profile.bank -= retryPrice;
+      const retries = (profile.retries[s.mission] || 0) + 1;
+      if (retries === retriesBeforeReset) {
+        restartCurrentCity();
+        return;
+      }
+      profile.retries[s.mission] = retries;
       delete checkpoint.retryRequired;
       cash();
     }
@@ -138,6 +157,29 @@
       s.world = travelEnd;
       prepareDefense();
     }
+    ui();
+  }
+
+  function restartCurrentCity() {
+    const first = firstInCity(city());
+    const end = first + missionsPerCity;
+    for (let mission = first; mission < end; mission++) {
+      delete profile.checkpoints[mission];
+      delete profile.records[mission];
+      delete profile.retries[mission];
+      delete profile.usedInterventions[mission];
+    }
+    if (profile.unlocked < end) {
+      profile.unlocked = first;
+      profile.complete = false;
+      profile.retryFocus = 0;
+    } else {
+      profile.cityResets[first] = first;
+      profile.retryFocus = first;
+    }
+    cash();
+    reset(first);
+    say('Ciudad reiniciada · Tercer reintento · −' + retryPrice + ' monedas');
     ui();
   }
 
@@ -257,10 +299,18 @@
     profile.bank = Math.min(Number.MAX_SAFE_INTEGER, profile.bank + s.payout);
     if (profile.checkpoints[s.mission]?.attempt === s.attempt) delete profile.checkpoints[s.mission];
     delete profile.usedInterventions[s.mission];
+    delete profile.retries[s.mission];
     s.coins = 0;
     if (s.mission === profile.unlocked) {
       if (s.mission === store.total) profile.complete = true;
       else profile.unlocked++;
+    }
+    const first = firstInCity(city());
+    if (profile.cityResets[first] === s.mission) {
+      const lastInCity = localMission() === missionsPerCity;
+      if (lastInCity) delete profile.cityResets[first];
+      else profile.cityResets[first]++;
+      if (missionCity(profile.retryFocus) === city()) profile.retryFocus = lastInCity ? 0 : s.mission + 1;
     }
     cash();
     clearInputs();
@@ -946,15 +996,18 @@
       case 'deploy': return 'Puesto ' + wave + ' alcanzado. Prepara la defensa.';
       case 'combat': return s.clear ? 'Horda superada. Recoge las monedas.' : 'Horda ' + wave + ' en curso. Defiende la posición.';
       case 'victory': return 'Misión cumplida · ' + s.payout + ' monedas ingresadas';
-      case 'defeat': return profile.checkpoints[s.mission]?.retryRequired
-        ? 'Escuadrón derrotado · Tesoro ' + profile.bank
-        : 'Escuadrón derrotado · Reinicia la misión desde el comienzo';
+      case 'defeat': {
+        const checkpoint = profile.checkpoints[s.mission];
+        const nextRetry = (profile.retries[s.mission] || 0) + 1;
+        if (checkpoint?.retryRequired) return 'Escuadrón derrotado · Tesoro ' + profile.bank + ' · Reintento ' + nextRetry + '/' + retriesBeforeReset;
+        return 'Escuadrón derrotado · Reinicia la misión desde el comienzo';
+      }
       default: return 'Prepara el escuadrón';
     }
   }
 
   function ui() {
-    const status = s.noticeTime > 0 && (active.includes(s.phase) || s.phase === 'deploy') ? s.notice : orderText();
+    const status = s.noticeTime > 0 && s.phase !== 'victory' && s.phase !== 'defeat' ? s.notice : orderText();
     const powerState = Object.keys(costs).map(canUsePower);
     const interventionReady = canIntervene();
     const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de ' + wavesPerMission + '. ' + s.coins + ' monedas.';
@@ -967,8 +1020,9 @@
     const inShop = s.phase === 'shop';
     const inDeploy = s.phase === 'deploy';
     const checkpoint = profile.checkpoints[s.mission];
-    const record = profile.records[s.mission];
     const paidRetry = checkpoint?.retryRequired === true;
+    const nextRetry = (profile.retries[s.mission] || 0) + 1;
+    const record = profile.records[s.mission];
     const concluded = ['victory', 'defeat'].includes(s.phase);
     $('summary').hidden = !concluded;
     if (concluded) {
@@ -1023,12 +1077,17 @@
     $('start').disabled = s.paused;
     $('continueCheckpoint').hidden = !checkpoint || (!inShop && s.phase !== 'defeat');
     $('continueCheckpoint').disabled = s.paused || (paidRetry && profile.bank < retryPrice);
-    $('continueCheckpoint').textContent = checkpoint
-      ? 'Retomar horda ' + checkpoint.wave + (paidRetry ? ' · ' + retryPrice + ' monedas' : '')
-      : 'Retomar misión';
+    $('continueCheckpoint').textContent = paidRetry && nextRetry === retriesBeforeReset
+      ? 'Reiniciar ciudad · ' + retryPrice + ' monedas'
+      : checkpoint
+        ? 'Retomar horda ' + checkpoint.wave + (paidRetry ? ' · ' + retryPrice + ' monedas' : '')
+        : 'Retomar misión';
+    const retryNotice = paidRetry
+      ? ' · Reintento ' + nextRetry + '/' + retriesBeforeReset + (nextRetry === retriesBeforeReset ? ' reinicia la ciudad' : '')
+      : '';
     $('checkpointNote').hidden = !checkpoint;
     $('checkpointNote').textContent = checkpoint ? 'Punto guardado · horda ' + checkpoint.wave + ' · ' +
-      (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') : '';
+      (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') + retryNotice : '';
     $('start').textContent = {
       shop: checkpoint ? 'Empezar de cero' : 'Iniciar misión', deploy: 'Comenzar horda ' + s.wave, defeat: 'Empezar de cero',
       victory: s.mission === store.total ? 'Volver a campaña' : 'Siguiente misión'
@@ -1044,12 +1103,13 @@
       }), city());
       options($('mission'), Array.from({ length: missionsPerCity }, (_, i) => {
         const id = firstInCity(city()) + i;
-        const done = id < profile.unlocked || profile.complete;
-        const locked = id > profile.unlocked;
+        const cityReset = profile.cityResets[firstInCity(city())];
+        const done = cityReset ? id < cityReset : id < profile.unlocked || profile.complete;
+        const locked = !missionIsAvailable(id);
         const title = 'Misión ' + (i + 1) + (i + 1 === missionsPerCity ? ' · Jefe' : '');
         return [id, title + (done ? ' · Completada' : locked ? ' · Bloqueada' : ''), locked];
       }), s.mission);
-      $('progress').textContent = (profile.complete ? store.total : profile.unlocked - 1) + '/' + store.total + ' misiones completadas';
+      $('progress').textContent = completedMissions() + '/' + store.total + ' misiones completadas';
       $('bank').textContent = profile.bank + ' monedas';
       $('recruit').disabled = profile.mobile === 2 || profile.bank < 30 || s.paused;
       $('support').disabled = profile.support === supportMax || profile.bank < supportPrice || s.paused;
@@ -1329,7 +1389,7 @@
       label('MISIÓN CUMPLIDA', 320, 98, 23, '#f6d5aa', 'center');
       label('+' + s.payout + ' MONEDAS AL TESORO', 320, 119, 11, '#f7c476', 'center');
       art.flag(g, 307, 271, s.banner);
-      if (bossMission()) label(s.mission === store.total ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
+      if (bossMission()) label(completedMissions() === store.total ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
     } else if (s.phase === 'defeat') {
       rect(145, 117, 350, 78, '#241822e8');
       label('ESCUADRÓN DERROTADO', 320, 154, 19, '#ffa18c', 'center');
@@ -1357,7 +1417,7 @@
   $('resume').onclick = () => setPause(false);
   $('restart').onclick = () => { discardCheckpoint(); reset(); };
   $('continueCheckpoint').onclick = resumeCheckpoint;
-  $('return').onclick = () => reset(profile.unlocked);
+  $('return').onclick = () => reset(campaignFocus());
   $('recruit').onclick = () => buy('mobile', 2, 30);
   $('support').onclick = () => buy('support', supportMax, supportPrice);
   $('deploySupport').onclick = () => buy('support', supportMax, supportPrice);
@@ -1367,12 +1427,12 @@
   $('mute').onclick = () => { audio.setMuted(!audio.muted); ui(); };
   $('testaudio').onclick = async () => { $('audioStatus').textContent = await audio.test(); };
   $('city').onchange = () => {
-    const first = firstInCity(Number($('city').value));
-    if (first <= profile.unlocked) reset(Math.min(first + missionsPerCity - 1, profile.unlocked));
+    const index = Number($('city').value);
+    if (firstInCity(index) <= profile.unlocked) reset(cityMissionLimit(index));
   };
   $('mission').onchange = () => {
     const requested = Number($('mission').value);
-    if (requested >= 1 && requested <= profile.unlocked) reset(requested);
+    if (missionIsAvailable(requested)) reset(requested);
   };
   $('unit').onchange = () => {
     unitSelect = Number($('unit').value);

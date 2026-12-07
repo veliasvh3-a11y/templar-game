@@ -17,7 +17,7 @@ const TemplarProfile = (() => {
 
   const fresh = () => ({
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
-    preparedWeapons: {},
+    preparedWeapons: {}, retries: {}, cityResets: {}, retryFocus: 0,
     slots: Array(cells).fill(null), checkpoints: {}, records: {}, usedInterventions: {},
     settings: { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false, captions: false }
   });
@@ -151,6 +151,17 @@ const TemplarProfile = (() => {
         if (record) profile.records[mission] = record;
         const checkpoint = validCheckpoint(old.checkpoints?.[previousId]);
         if (checkpoint) profile.checkpoints[mission] = checkpoint;
+        const retries = number(old.retries?.[previousId], 0, 2);
+        if (retries) profile.retries[mission] = retries;
+      }
+      if (compact) {
+        for (let first = 1; first + missionsPerCity <= profile.unlocked || (profile.complete && first <= profile.unlocked); first += missionsPerCity) {
+          const next = number(old.cityResets?.[first], first, first + missionsPerCity - 1, 0);
+          if (next) profile.cityResets[first] = next;
+        }
+        const focus = number(old.retryFocus, 0, total);
+        const first = Math.floor((focus - 1) / missionsPerCity) * missionsPerCity + 1;
+        profile.retryFocus = profile.cityResets[first] || 0;
       }
     } catch {
       return profile;
