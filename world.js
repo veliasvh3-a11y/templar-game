@@ -372,53 +372,103 @@ window.TemplarWorld = (() => {
     return { canvas, ctx, width, height };
   }
 
+  // Positions, glow and airborne color are authored per city even where
+  // buildings share a palette family. The atmosphere is baked at 2×.
+  const climates = [
+    { sun: [469, 63, 24], air: '#7fa7d2', fire: '#e5825c', cloud: 13, ridge: false },
+    { sun: [506, 83, 27], air: '#83c0c3', fire: '#fcb479', cloud: 9, ridge: true },
+    { sun: [178, 85, 25], air: '#a796d0', fire: '#f99578', cloud: 11, ridge: false },
+    { sun: [523, 67, 21], air: '#91bbc3', fire: '#e5c494', cloud: 24, ridge: false },
+    { sun: [165, 91, 24], air: '#a79cb5', fire: '#f4996d', cloud: 22, ridge: false },
+    { sun: [476, 69, 25], air: '#91a5e1', fire: '#f1a189', cloud: 14, ridge: false },
+    { sun: [529, 93, 26], air: '#85c5c8', fire: '#ffac72', cloud: 10, ridge: true },
+    { sun: [144, 71, 22], air: '#77b9b7', fire: '#c4bb85', cloud: 23, ridge: false },
+    { sun: [467, 82, 24], air: '#ba9bce', fire: '#ffab92', cloud: 13, ridge: false },
+    { sun: [479, 74, 27], air: '#a0a9d2', fire: '#ffab69', cloud: 15, ridge: true },
+  ];
+
+  function skyGlow(g, x, y, rx, ry, color, strength) {
+    g.save();
+    g.translate(x, y);
+    g.scale(rx, ry);
+    const bloom = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    bloom.addColorStop(0, color + strength);
+    bloom.addColorStop(.38, color + '28');
+    bloom.addColorStop(1, color + '00');
+    box(g, bloom, -1, -1, 2, 2);
+    g.restore();
+  }
+
   function fillSky(g, city, index) {
+    const { sun: [sunX, sunY, radius], air, fire } = climates[index];
     const gradient = g.createLinearGradient(0, 0, 0, STREET);
     gradient.addColorStop(0, city.sky[0]);
-    gradient.addColorStop(.35, city.sky[1]);
-    gradient.addColorStop(.79, city.sky[2]);
-    gradient.addColorStop(1, city.sky[1]);
+    gradient.addColorStop(.47, city.sky[1]);
+    gradient.addColorStop(.86, city.sky[2]);
+    gradient.addColorStop(1, city.far);
     box(g, gradient, 0, 0, WIDTH, STREET);
+    skyGlow(g, WIDTH - sunX, 40, 350, 178, air, '45');
+    skyGlow(g, sunX, 193, 330, 116, fire, 'bd');
+    skyGlow(g, sunX, sunY, 121, 105, city.moon, 'ca');
+
     const rng = random(1191 + index);
-    const sunX = [464, 480, 176, 525, 174, 469, 493, 137, 464, 471][index];
-    const sunY = 62 + index % 4 * 13;
-    for (let i = 0; i < 86; i++) {
+    for (let i = 0; i < 145; i++) {
       const x = rng() * WIDTH;
-      const y = 8 + rng() * 144;
-      box(g, i % 8 ? '#fff6db42' : '#ffe3b574', x, y, i % 8 ? .5 : 1, .5);
-      if (i % 14 === 0) box(g, '#ffecce32', x - 1, y + 1, 3, .5);
+      const y = 8 + rng() * 153;
+      const distance = Math.hypot((x - sunX) * .8, y - sunY);
+      if (distance < radius + 23) continue;
+      const bright = i % 17 === 0;
+      const tone = bright ? '#ffe4ba8a' : y < 72 ? '#ceebff46' : '#fff0d42c';
+      box(g, tone, x, y, bright ? 1 : .5, bright ? 1 : .5);
+      if (bright && y < 63) {
+        box(g, '#ecf1ff38', x - 1, y + .5, 3, .5);
+        box(g, '#ecf1ff38', x + .5, y - 1, .5, 3);
+      }
     }
-    const glow = g.createRadialGradient(sunX, sunY, 8, sunX, sunY, 116);
-    glow.addColorStop(0, city.moon + 'af');
-    glow.addColorStop(.32, city.moon + '50');
-    glow.addColorStop(1, city.moon + '00');
-    box(g, glow, sunX - 116, sunY - 116, 232, 232);
-    const disk = g.createLinearGradient(0, sunY - 30, 0, sunY + 31);
-    disk.addColorStop(0, '#fff0d6');
-    disk.addColorStop(.5, city.moon);
-    disk.addColorStop(1, city.light);
-    for (let y = -29; y <= 29; y += .5) {
-      const half = Math.floor(Math.sqrt(29 * 29 - y * y) * 2) / 2;
+
+    const disk = g.createLinearGradient(0, sunY - radius, 0, sunY + radius);
+    disk.addColorStop(0, '#fff3de');
+    disk.addColorStop(.53, city.moon);
+    disk.addColorStop(1, fire);
+    for (let y = -radius; y <= radius; y += .5) {
+      const half = Math.floor(Math.sqrt(radius * radius - y * y) * 2) / 2;
+      if (half <= 0) continue;
       box(g, disk, sunX - half, sunY + y, half * 2 + .5, .5);
+      if ((index === 3 || index === 7) && half > 4 && Math.round(y * 2) % 4 === 0) {
+        box(g, city.light + '39', sunX - half * .7 + rng() * 6, sunY + y, half * .76, .5);
+      } else if (y > radius * .4 && half > 6 && Math.round(y * 2) % 5 === 0) {
+        box(g, fire + '44', sunX - half + .5, sunY + y, half * 2 - .5, .5);
+      }
     }
-    for (let k = 0; k < 13; k++) {
-      const y = 166 + k * 3.5;
-      box(g, k % 3 === 0 ? city.moon + '11' : city.sky[0] + '0b', 0, y, WIDTH, 1 + k % 2);
+    for (let k = 0; k < 18; k++) {
+      const y = 145 + k * 5.2;
+      const w = 34 + rng() * 310;
+      const x = rng() * WIDTH - w * .5;
+      box(g, k % 3 === 0 ? city.moon + '1c' : city.sky[0] + '13', x, y, w, k % 4 ? .5 : 1);
     }
   }
 
-  function fillClouds(g, city, rng) {
-    for (let i = 0; i < 34; i++) {
+  function fillClouds(g, city, index, rng) {
+    const { air, fire, cloud } = climates[index];
+    for (let i = 0; i < 37; i++) {
       const x = rng() * TILE;
-      const y = 32 + rng() * 145;
-      const w = 35 + rng() * 154;
-      const h = 2 + rng() * 8;
-      // Build complete silhouettes on both sides of the wrap seam.
+      const y = 23 + rng() * 153;
+      const w = 34 + rng() * 180;
+      const h = 2 + rng() * cloud * (i % 3 === 0 ? 1 : .48);
+      const n = .16 + rng() * .15;
+      const dark = city.sky[0] + (i % 5 ? '82' : 'bd');
+      const underside = y > 114 ? fire + '46' : air + '26';
+      // Complete silhouettes straddling either edge keep the cloud tile seamless.
       for (const lap of [x, x - TILE]) {
-        polygon(g, city.sky[0] + '48', [[lap, y], [lap + w * .18, y - h * .58], [lap + w * .45, y - h],
-          [lap + w * .68, y - h * .28], [lap + w, y + h * .23], [lap + w * .73, y + h * .75], [lap + w * .23, y + h * .56]]);
-        box(g, city.moon + '24', lap + w * .13, y + h * .37, w * .59, .5);
-        box(g, city.sky[0] + '25', lap + w * .35, y + h * .68, w * .53, 1.5);
+        polygon(g, dark, [[lap, y], [lap + w * .11, y - h * .33],
+          [lap + w * n, y - h * .48], [lap + w * .42, y - h],
+          [lap + w * .63, y - h * .58], [lap + w * .81, y - h * .16], [lap + w, y + h * .22],
+          [lap + w * .76, y + h * .63], [lap + w * .3, y + h * .68]]);
+        polygon(g, underside, [[lap + w * .12, y + h * .23], [lap + w * .34, y + h * .43],
+          [lap + w * .64, y + h * .24], [lap + w * .94, y + h * .21],
+          [lap + w * .72, y + h * .54], [lap + w * .35, y + h * .72]]);
+        box(g, air + '26', lap + w * .36, y - h * .54, w * .29, .5);
+        box(g, city.moon + '1f', lap + w * .25, y + h * .69, w * .41, .5);
       }
     }
   }
@@ -1419,6 +1469,28 @@ window.TemplarWorld = (() => {
 
   const LANDMARK_SPACING = 568;
 
+  function lightLandmark(layer, city) {
+    const { canvas, ctx, width, height } = layer;
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    const light = ctx.createLinearGradient(width * .32, 0, width * .73, height);
+    light.addColorStop(0, city.moon + '4a');
+    light.addColorStop(.42, city.moon + '10');
+    light.addColorStop(.72, '#16213e15');
+    light.addColorStop(1, '#161b2a46');
+    box(ctx, light, 0, 0, width, height);
+    ctx.restore();
+
+    const rim = surface(width, height);
+    rim.ctx.drawImage(canvas, 0, 0, width, height);
+    rim.ctx.globalCompositeOperation = 'source-in';
+    box(rim.ctx, city.moon + '53', 0, 0, width, height);
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.drawImage(rim.canvas, -.5, -1, width, height);
+    ctx.restore();
+  }
+
   function landmarkLayer(index, mission) {
     const spec = missionLandmark(index, mission);
     let layer = landmarkFrames.get(spec);
@@ -1428,9 +1500,12 @@ window.TemplarWorld = (() => {
       layer = surface(304, 212);
       const city = cities[index];
       const { ctx } = layer;
+      ctx.save();
       ctx.translate(layer.width / 2, layer.height);
       if (spec[1] === 'signature') signatureLandmark(ctx, index, city, 0, 0);
       else drawingLandmark(ctx, city, spec);
+      ctx.restore();
+      lightLandmark(layer, city);
     }
     landmarkFrames.set(spec, layer);
     return layer;
@@ -1440,9 +1515,11 @@ window.TemplarWorld = (() => {
     const layer = landmarkLayer(index, mission);
     const shift = Math.round((scroll * .38 + (wave - 1) * 21) * RASTER_SCALE) / RASTER_SCALE;
     const phase = ((shift % LANDMARK_SPACING) + LANDMARK_SPACING) % LANDMARK_SPACING;
-    const left = WIDTH / 2 - layer.width / 2 - phase;
+    const width = Math.round(layer.width * 1.12);
+    const height = Math.round(layer.height * 1.12);
+    const left = WIDTH / 2 - width / 2 - phase;
     for (let x = left; x < WIDTH; x += LANDMARK_SPACING) {
-      if (x + layer.width > 0) g.drawImage(layer.canvas, x, 249 - layer.height, layer.width, layer.height);
+      if (x + width > 0) g.drawImage(layer.canvas, x, 249 - height, width, height);
     }
   }
 
@@ -1658,20 +1735,22 @@ window.TemplarWorld = (() => {
     const rng = random(19183 + index * 9353);
 
     fillSky(sky.ctx, city, index);
-    fillClouds(clouds.ctx, city, rng);
+    fillClouds(clouds.ctx, city, index, rng);
     for (let i = 0; i < 42; i++) {
       const x = i * 31;
       const h = 25 + rng() * 55;
-      if (index === 1 || index === 6 || index === 9) {
+      if (climates[index].ridge) {
         const points = [[x, 249], [x + 30, 240 - h], [x + 77, 247 - h * .71], [x + 141, 249]];
         polygon(farG, city.far, points);
-        polygon(farG, city.moon + '29', [points[0], points[1], [x + 45, 247 - h * .72], [x + 42, 249]]);
+        polygon(farG, city.moon + '36', [points[0], points[1], [x + 45, 247 - h * .72], [x + 42, 249]]);
+        polygon(farG, city.middle + '72', [[x + 30, 240 - h], [x + 43, 251 - h * .61],
+          [x + 68, 249 - h * .52], [x + 97, 249], [x + 64, 249]]);
       } else {
         building(farG, city, x, 256, 21 + rng() * 20, h, city.far, rng, false);
       }
     }
-    box(farG, city.far, 0, 241, TILE, 39);
-    horizonHaze(farG, city, 196, STREET, '64');
+    box(farG, city.far, 0, 247, TILE, 33);
+    horizonHaze(farG, city, 169, STREET, '79');
 
     for (let i = 0; i < 23; i++) {
       const x = 5 + i * 56;
@@ -1679,7 +1758,7 @@ window.TemplarWorld = (() => {
       building(midG, city, x, 260, 31 + rng() * 28, h, city.middle, rng, false);
     }
     box(midG, city.middle, 0, 248, TILE, 32);
-    horizonHaze(midG, city, 217, STREET, '31');
+    horizonHaze(midG, city, 199, STREET, '41');
 
     for (let i = 0; i < 18; i++) {
       const x = 4 + i * 72;
