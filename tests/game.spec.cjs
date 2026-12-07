@@ -343,7 +343,8 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
       canBless: s.coins >= 99 && !s.powerCooldown && !s.blessing,
       canAir: s.coins >= 40 && !s.powerCooldown && targets.length > 1,
       dragonPhase: s.dragon?.phase, dragonCombo: s.dragon?.combo.slice(s.dragon.index),
-      canIntervene: !s.interventionUsed && !s.dragon && targets.length > 2 && s.left > 15,
+      hasTargets: targets.length > 0, shield: s.shield,
+      canIntervene: !s.interventionUsed && !s.dragon && targets.length > 0 && s.left > 15,
     };
   }, seconds);
   const jump = async () => {
@@ -372,13 +373,24 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
     await page.keyboard.up('f');
     expect(travel.phase, JSON.stringify(results)).toBe('deploy');
     expect(travel.wave).toBe(wave);
-    if (wave > 1 && supports < 7 && travel.coins >= 27) {
+    if (wave > 1 && wave <= 3 && travel.coins >= 27) {
       await tap(page, 'deploySupport');
       supports++;
     }
     expect((await readState(page)).slots.filter(Boolean)).toHaveLength(supports);
+    const deployment = await readState(page);
+    // Spread out rifle support so the same firebomb cannot hit the whole line.
+    const positions = [0, 9, 3];
+    const ids = deployment.slots.filter(Boolean).sort((a, b) => a - b);
+    for (const [index, id] of ids.entries()) {
+      const slots = (await readState(page)).slots;
+      const current = slots.indexOf(id);
+      if (current === positions[index]) continue;
+      await page.locator(`[data-cell="${current}"]`).tap();
+      await page.locator(`[data-cell="${positions[index]}"]`).tap();
+    }
     const replacement = page.locator('#replaceSupport');
-    if (travel.coins >= 30 && await replacement.isVisible() && await replacement.isEnabled()) {
+    for (let i = 0; i < supports && (await readState(page)).coins >= 35 && await replacement.isEnabled(); i++) {
       await replacement.tap();
     }
     await tap(page, 'start');
@@ -404,7 +416,7 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
         }
         continue;
       }
-      if (defense.canIntervene && (wave === 5 || defense.hp < 28) && await page.locator('#intervention').isEnabled()) {
+      if (defense.canIntervene && wave === 5 && await page.locator('#intervention').isEnabled()) {
         await tap(page, 'intervention');
       }
       if (defense.clearing) await moveWith('ArrowRight');
@@ -412,9 +424,10 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
         const { x, dangers, direction } = defense;
         const threatened = dangers.some(zone => Math.abs(x - zone.x) < zone.radius);
         if (defense.hp < 75 && defense.canBless) await tap(page, 'blessing');
-        else if (defense.hp < 66 && defense.canShield && (threatened || (defense.incoming && !defense.grounded) || defense.goblinImpact < .16)) {
+        else if (defense.canShield && ((defense.hp < 52 && defense.hasTargets) || (defense.hp < 73 &&
+          (threatened || defense.incoming || defense.goblinImpact < .26)))) {
           await tap(page, 'shield');
-        } else if (defense.hp < 33 && defense.canAir) await tap(page, 'air');
+        } else if (defense.hp < 28 && defense.canAir) await tap(page, 'air');
 
         if (x > 310) await moveWith('ArrowLeft');
         else if (threatened) {
@@ -432,7 +445,12 @@ playthroughTest('Nueva York 1 se puede ganar con entradas del navegador en sus c
           } else await moveWith(null);
         }
       }
-      defense = await (defense.grounded && (defense.incoming || defense.goblinImpact < .69) ? jump() : step(.14));
+      if (defense.shield > 0 && defense.shield < .15) {
+        defense = await step(defense.shield + .001);
+      } else {
+        const leap = defense.grounded && (defense.incoming || defense.goblinImpact < .69);
+        defense = await (leap ? jump() : step(.14));
+      }
     }
     await moveWith(null);
     await page.keyboard.up('f');
