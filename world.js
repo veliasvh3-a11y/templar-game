@@ -1773,16 +1773,16 @@ window.TemplarWorld = (() => {
         let height;
         switch (type) {
           case 'spike':
-            width = 23 + Math.floor(rng() * 10);
-            height = 13 + Math.floor(rng() * 6) + severity;
+            width = 30 + Math.floor(rng() * 11);
+            height = 17 + Math.floor(rng() * 6) + severity;
             break;
           case 'platform':
-            width = 38 + (routeId === 'docks' ? 8 : 0) + Math.floor(rng() * 13);
-            height = 38 + rise[j] + Math.floor(rng() * 9) + severity;
+            width = 43 + (routeId === 'docks' ? 7 : 0) + Math.floor(rng() * 13);
+            height = Math.min(64, 42 + rise[j] + Math.floor(rng() * 11) + severity);
             break;
           default:
-            width = 33 + Math.floor(rng() * 14);
-            height = 16 + Math.floor(rng() * 12) + severity;
+            width = 37 + Math.floor(rng() * 14);
+            height = 19 + Math.floor(rng() * 13) + severity;
         }
         route.push({ x, type, width, height, trim, deck });
       }
@@ -1800,7 +1800,7 @@ window.TemplarWorld = (() => {
       const right = next.x - next.width / 2;
       if (right - left >= 52) candidates.push({ x: Math.round((left + right) / 2), order: rng() });
     }
-    const count = 3 + Math.floor((wave - 1) / 2);
+    const count = 4 + Math.floor((wave - 1) / 2);
     return candidates.sort((a, b) => a.order - b.order).slice(0, count)
       .sort((a, b) => a.x - b.x).map(({ x }) => ({ x, phase: 'idle', timer: 0 }));
   }
