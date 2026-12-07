@@ -499,6 +499,45 @@ window.TemplarWorld = (() => {
     polygon(g, color, [[x - width / 2, y], [x - width * .45, y - height * .36], [x - width * .25, y - height * .73], [x, y - height], [x + width * .25, y - height * .73], [x + width * .45, y - height * .36], [x + width / 2, y]]);
   }
 
+  function facadeDetails(g, city, x, y, width, base, masonry) {
+    const rng = random(Math.floor(x * 47 + y * 81 + width * 103));
+    const wallHeight = base - y;
+    const floor = Math.min(20, wallHeight * .31);
+    const sill = base - floor;
+    const shade = '#111a2b';
+    box(g, shade + '7b', x + 2, sill, width - 7, .5);
+    box(g, city.moon + '44', x + 2, sill + 1, width - 7, .5);
+    box(g, city.moon + '5c', x + 3, y + 3, width - 8, .5);
+    if (masonry) {
+      for (let yy = y + 6; yy < base - 5; yy += 7) {
+        const seam = x + 8 + rng() * (width - 16);
+        box(g, city.trim + '66', seam, yy, 5 + rng() * 8, .5);
+        box(g, shade + '62', seam + 3, yy + .5, 6, .5);
+      }
+    } else {
+      for (let xx = x + 3; xx < x + width - 5; xx += 12) {
+        box(g, shade + '65', xx, y + 4, .5, wallHeight - 6);
+        box(g, city.trim + '59', xx + .5, y + 4, .5, wallHeight - 6);
+      }
+    }
+    const ventX = x + Math.floor(width * .18);
+    box(g, shade, ventX, base - 8, 8, 5);
+    box(g, city.trim + '8a', ventX, base - 8, 8, .5);
+    for (let yy = 1; yy < 5; yy += 1.5) box(g, city.trim + '80', ventX + 1, base - 8 + yy, 6, .5);
+    if (width > 45 && rng() > .33) {
+      const door = x + width * .4;
+      polygon(g, '#19202cd4', [[door - 3, base - 17], [door + 11, base - 17],
+        [door + 16, base - 12], [door - 8, base - 12]]);
+      box(g, city.light + '79', door - 7, base - 12, 21, .5);
+      box(g, city.trim, door - 5, base - 11.5, 17, .5);
+    }
+    for (let index = 0; index < 19; index++) {
+      const xx = x + 2 + rng() * (width - 8);
+      const yy = y + 3 + rng() * (wallHeight - 5);
+      box(g, index % 4 ? city.trim + '45' : shade + '9c', xx, yy, .5 + rng() * 2, .5);
+    }
+  }
+
   function building(g, city, x, base, width, height, color, rng, detail) {
     const y = base - height;
     const motif = city.motif;
@@ -576,7 +615,7 @@ window.TemplarWorld = (() => {
       box(g, '#75889462', door + 1.5, base - 11, 2, 9);
       box(g, city.light + '91', door + 8, base - 7, 1, .5);
     }
-
+    facadeDetails(g, city, x, y, width, base, masonry);
   }
 
   function signatureLandmark(g, index, city, x, y) {
@@ -1468,6 +1507,7 @@ window.TemplarWorld = (() => {
   }
 
   const LANDMARK_SPACING = 568;
+  let landmarkRim;
 
   function lightLandmark(layer, city) {
     const { canvas, ctx, width, height } = layer;
@@ -1481,7 +1521,9 @@ window.TemplarWorld = (() => {
     box(ctx, light, 0, 0, width, height);
     ctx.restore();
 
-    const rim = surface(width, height);
+    const rim = landmarkRim ??= surface(width, height);
+    rim.ctx.globalCompositeOperation = 'source-over';
+    rim.ctx.clearRect(0, 0, width, height);
     rim.ctx.drawImage(canvas, 0, 0, width, height);
     rim.ctx.globalCompositeOperation = 'source-in';
     box(rim.ctx, city.moon + '53', 0, 0, width, height);
@@ -1520,6 +1562,63 @@ window.TemplarWorld = (() => {
     const left = WIDTH / 2 - width / 2 - phase;
     for (let x = left; x < WIDTH; x += LANDMARK_SPACING) {
       if (x + width > 0) g.drawImage(layer.canvas, x, 249 - height, width, height);
+    }
+  }
+
+  function streetCrate(g, city, x, base, size) {
+    const w = size * 1.28;
+    const edge = city.trim;
+    box(g, '#111927a0', x - 2, base - 1, w + 11, 2);
+    polygon(g, city.middle, [[x, base - size], [x + w, base - size],
+      [x + w + 5, base - size - 4], [x + 5, base - size - 4]]);
+    polygon(g, '#141d2a', [[x + w, base - size], [x + w + 5, base - size - 4],
+      [x + w + 5, base - 4], [x + w, base]]);
+    box(g, city.near, x, base - size, w, size);
+    box(g, edge + 'a7', x + .5, base - size + .5, w - 1, 1);
+    box(g, edge + '93', x + 1, base - size + 1, 1, size - 2);
+    box(g, '#1019259d', x + 3, base - size + 3, w - 6, size - 7);
+    box(g, city.moon + '45', x + 3, base - 3, w - 6, .5);
+    polygon(g, edge + '81', [[x + 2, base - 3], [x + 4, base - 3],
+      [x + w - 2, base - size + 3], [x + w - 4, base - size + 3]]);
+  }
+
+  function streetFurniture(g, city, index) {
+    const rng = random(993 + 101 * index);
+    for (let x = 33; x < TILE - 40; x += 64 + Math.floor(rng() * 39)) {
+      const tall = index === 0 || index === 3 || index === 5 || index === 7;
+      const style = Math.floor(rng() * 4);
+      if (style === 0) {
+        streetCrate(g, city, x, STREET, 11);
+        streetCrate(g, city, x + 10, STREET, 8);
+        if (index === 6 || index === 1) streetCrate(g, city, x + 4, STREET - 10, 7);
+      } else if (style === 1 && tall) {
+        const pole = 33 + Math.floor(rng() * 9);
+        box(g, '#161e2c', x, STREET - pole, 2, pole);
+        box(g, city.trim, x, STREET - pole, .5, pole - 1);
+        box(g, city.middle, x - 6, STREET - pole + 2, 14, 8);
+        box(g, '#121d29', x - 5, STREET - pole + 3, 12, 6);
+        box(g, city.light + '92', x - 3, STREET - pole + 5, 5, 1);
+        box(g, city.moon + '75', x + 3, STREET - pole + 5, 2, 1);
+        box(g, '#151e29', x - 3, STREET - 2, 7, 2);
+      } else if (style === 2) {
+        const plant = index % 3 !== 2;
+        box(g, '#131c2a', x, STREET - 9, 15, 9);
+        box(g, city.trim + 'bd', x - .5, STREET - 9, 16, 1.5);
+        box(g, city.middle, x + 2, STREET - 7, 11, 1);
+        if (plant) for (let n = 0; n < 18; n++) {
+          const y = STREET - 8 - rng() * 12;
+          box(g, n % 6 ? '#47695d' : '#829475', x + 2 + rng() * 11, y, 1 + rng() * 2, .5 + rng() * 2);
+        }
+      } else {
+        for (let n = 0; n < 3; n++) {
+          const post = x + n * 9;
+          box(g, '#0f1825', post, STREET - 12, 2, 12);
+          box(g, city.trim, post + .5, STREET - 11, .5, 9);
+          box(g, city.light + '81', post - .5, STREET - 12, 3, .5);
+        }
+        polygon(g, city.near, [[x, STREET - 8], [x + 9, STREET - 5], [x + 18, STREET - 8],
+          [x + 9, STREET - 6]]);
+      }
     }
   }
 
@@ -1669,6 +1768,34 @@ window.TemplarWorld = (() => {
     }
   }
 
+  function groundDetail(g, city, index, rng) {
+    const wet = [0, 1, 3, 5, 6, 9].includes(index);
+    for (let i = 0; i < 106; i++) {
+      const x = rng() * TILE;
+      const y = 10 + rng() * 63;
+      const w = 3 + rng() * (y * .54);
+      const colors = [city.trim + '7e', city.near + 'bd', '#1119259a', city.moon + '3f'];
+      const color = colors[i % colors.length];
+      if (i % 5 === 0 && wet) {
+        polygon(g, '#162c467d', [[x, y], [x + w * .24, y - 2], [x + w * .74, y - 2],
+          [x + w, y + 1], [x + w * .75, y + 2], [x + w * .16, y + 2]]);
+        box(g, city.moon + '6f', x + w * .14, y, w * .58, .5);
+        box(g, city.trim + 'af', x + w * .44, y + 1, w * .36, .5);
+      } else {
+        box(g, color, x, y, w, i % 4 ? .5 : 1);
+        box(g, colors[(i + 1) % colors.length], x + w * .35, y + .5, w * .58, .5);
+      }
+    }
+    for (let x = 40; x < TILE - 22; x += 132 + Math.round(rng() * 29)) {
+      const y = 6 + Math.round(rng() * 22);
+      box(g, '#0f182596', x + 1, y + 1, 17, 4);
+      box(g, city.trim + '8f', x, y, 16, 4);
+      box(g, '#111a28', x + .5, y + .5, 15, 3);
+      for (let dx = 1; dx < 15; dx += 2) box(g, city.trim, x + dx, y + 1, .5, 2);
+      box(g, city.moon + '56', x, y, 16, .5);
+    }
+  }
+
   function streetSurface(g, city, index, rng) {
     const street = g.createLinearGradient(0, 0, 0, 80);
     street.addColorStop(0, city.near);
@@ -1687,7 +1814,8 @@ window.TemplarWorld = (() => {
       case 'planks': planks(g, city); break;
       default: asphalt(g, city);
     }
-    for (let i = 0; i < 520; i++) {
+    groundDetail(g, city, index, rng);
+    for (let i = 0; i < 410; i++) {
       const y = 8 + rng() * 65;
       box(g, i % 4 ? city.moon + '23' : '#0a121e8a', rng() * (TILE - 12), y,
         1 + rng() * (1 + y * .065), i % 7 ? .5 : 1);
@@ -1720,13 +1848,21 @@ window.TemplarWorld = (() => {
     polygon(g, city.light + '1b', [[x - 3, y], [x + 4, y], [x + 18, STREET], [x - 19, STREET]]);
   }
 
+  function skylineBand(top) {
+    const layer = surface(TILE, STREET - top);
+    layer.top = top;
+    layer.ctx.translate(0, -top);
+    return layer;
+  }
+
   function buildLayers(index) {
     const city = cities[index];
     const sky = surface(WIDTH, STREET);
     const clouds = surface(TILE, 184);
-    const back = surface(TILE, STREET);
-    const middle = surface(TILE, STREET);
-    const near = surface(TILE, STREET);
+    // Trim fully transparent rows before storing the broad skyline tiles.
+    const back = skylineBand(136);
+    const middle = skylineBand(132);
+    const near = skylineBand(149);
     const front = surface(TILE, 80);
     const low = surface(TILE, 24);
     const farG = back.ctx;
@@ -1781,6 +1917,7 @@ window.TemplarWorld = (() => {
       }
     }
 
+    streetFurniture(nearG, city, index);
     streetSurface(front.ctx, city, index, rng);
     lowerForeground(low.ctx, city, index, rng, TILE);
     return { sky, clouds, back, middle, near, front, low };
@@ -1815,10 +1952,10 @@ window.TemplarWorld = (() => {
     const atmosphere = reduced ? 0 : clock;
     g.drawImage(sky.canvas, 0, 0, sky.width, sky.height);
     tiled(g, clouds, offset * .06 + atmosphere * 1.5, 0);
-    tiled(g, back, offset * .16, 0);
-    tiled(g, middle, offset * .37, 0);
+    tiled(g, back, offset * .16, back.top);
+    tiled(g, middle, offset * .37, middle.top);
     drawMissionLandmark(g, index, mission, scroll, wave);
-    tiled(g, near, offset * .71, 0);
+    tiled(g, near, offset * .71, near.top);
     tiled(g, front, offset, STREET);
     tiled(g, low, offset * 1.22, 336);
     const fleck = cities[index].light;
