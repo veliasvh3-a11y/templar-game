@@ -53,20 +53,54 @@ window.TemplarScenery = (() => {
       ["Santa Sofía", "constantinopla-santa-sofia", "Recinto de Santa Sofía"],
     ],
   ];
+  // The cut follows the start of the illustrated pavement. Waterfront views also specify
+  // the source rectangle of the existing walkway for its continuation across the level.
+  const pavement = {
+    'nueva-york-brooklyn': [.937, .22, .92, .912, .943],
+    'nueva-york-times-square': [.815],
+    'nueva-york-grand-central': [.948],
+    'ceuta-murallas-reales': [.945, .20, .87, .956, .980],
+    'ceuta-casa-dragones': [.929],
+    'ceuta-monte-hacho': [.964, .27, .56, .965, .997],
+    'barcelona-park-guell': [.900],
+    'barcelona-barrio-gotico': [.916],
+    'barcelona-sagrada-familia': [.917],
+    'londres-tower-bridge': [.948, .135, .89, .953, .997],
+    'londres-piccadilly-circus': [.877],
+    'londres-westminster': [.974, .22, .61, .963, .999],
+    'birmingham-canales': [.882],
+    'birmingham-biblioteca': [.853],
+    'birmingham-victoria-square': [.932],
+    'paris-torre-eiffel': [.961, .03, .99, .974, .997],
+    'paris-arco-triunfo': [.832],
+    'paris-notre-dame': [.966, .025, .36, .978, .998],
+    'marsella-puerto-viejo': [.960, .19, .37, .866, .895],
+    'marsella-fort-saint-jean': [.953, .19, .88, .963, .998],
+    'marsella-la-major': [.960],
+    'berlin-east-side-gallery': [.951, .13, .66, .923, .996],
+    'berlin-brandeburgo': [.837],
+    'berlin-reichstag': [.882],
+    'milan-galleria': [.872],
+    'milan-duomo': [.889],
+    'milan-castello': [.861],
+    'constantinopla-murallas': [.862],
+    'constantinopla-hipodromo': [.838],
+    'constantinopla-santa-sofia': [.887],
+  };
   const routes = [1, 4, 10];
   const cache = new Map();
   const failures = new Set();
   const maxCached = 3;
   const width = 640;
   const height = 360;
-  const floor = 280;
+  const stage = Object.freeze({ groundY: 306, yScale: 1.32, travelLaneY: 279, defenseLaneY: 249 });
   let streetShade;
 
   function scene(city, mission) {
     const entry = scenes[city]?.[routes.indexOf(mission)];
     if (!entry) return null;
     const [name, id, district] = entry;
-    return { name, district, file: 'assets/scenery40/' + id + '.webp' };
+    return { name, district, file: 'assets/scenery40/' + id + '.webp', pavement: pavement[id] };
   }
 
   function imageFor(city, mission) {
@@ -86,7 +120,7 @@ window.TemplarScenery = (() => {
         };
       });
       image.src = file;
-      cached = { image, ready };
+      cached = { image, ready, pavement: entry.pavement };
     }
     cache.set(file, cached);
     if (cache.size > maxCached) cache.delete(cache.keys().next().value);
@@ -97,18 +131,50 @@ window.TemplarScenery = (() => {
     return imageFor(city, mission)?.ready ?? Promise.resolve(null);
   }
 
-  function draw(g, { city, mission, wave, scroll, defense, reduced }) {
-    const image = imageFor(city, mission)?.image;
-    if (!image?.naturalWidth) return false;
+  function extendWalkway(image, left, right, top, bottom) {
+    const surface = document.createElement('canvas');
+    surface.width = image.naturalWidth;
+    surface.height = 160;
+    const ctx = surface.getContext('2d');
+    const x = Math.round(left * image.naturalWidth);
+    const y = Math.round(top * image.naturalHeight);
+    const w = Math.round(right * image.naturalWidth) - x;
+    const h = Math.round(bottom * image.naturalHeight) - y;
+    const depth = Math.max(34, h * 1.45);
+    for (let row = 0; row * depth < surface.height; row++) {
+      for (let column = 0; column * w < surface.width; column++) {
+        ctx.save();
+        ctx.translate((column + column % 2) * w, (row + row % 2) * depth);
+        ctx.scale(column % 2 ? -1 : 1, row % 2 ? -1 : 1);
+        ctx.drawImage(image, x, y, w, h, 0, 0, w, depth);
+        ctx.restore();
+      }
+    }
+    return surface;
+  }
 
-    const wide = 712;
-    const pan = defense ? 14 + (wave - 1) * 11 : 9 + Math.max(0, Math.min(1, scroll / 3000)) * 55;
+  function draw(g, { city, mission, wave, scroll, defense, reduced }) {
+    const frame = imageFor(city, mission);
+    if (!frame?.image.naturalWidth) return false;
+    const { image } = frame;
+    const [groundEdge, ...walkway] = frame.pavement;
+
+    const wide = 674;
+    const pan = defense ? 3 + (wave - 1) * 7 : 3 + Math.max(0, Math.min(1, scroll / 3000)) * 28;
     const span = image.naturalWidth * width / wide;
     const left = image.naturalWidth * pan / wide;
-    const horizon = Math.round(image.naturalHeight * .907);
-    const pavement = image.naturalHeight - horizon;
-    g.drawImage(image, left, 0, span, horizon, 0, 0, width, floor);
-    g.drawImage(image, left, horizon, span, pavement, 0, floor, width, height - floor);
+    const cut = Math.round(image.naturalHeight * groundEdge);
+    const lane = defense ? stage.defenseLaneY : stage.travelLaneY;
+    g.drawImage(image, left, 0, span, cut, 0, 0, width, lane);
+    if (walkway.length) {
+      frame.walkway ??= extendWalkway(image, ...walkway);
+      g.drawImage(frame.walkway, left, 0, span, frame.walkway.height, 0, lane, width, height - lane);
+      // Shade the join where the waterfront view meets its extended paved foreground.
+      g.fillStyle = '#13172149';
+      g.fillRect(0, lane, width, 2);
+    } else {
+      g.drawImage(image, left, cut, span, image.naturalHeight - cut, 0, lane, width, height - lane);
+    }
 
     if (!streetShade) {
       const surface = document.createElement('canvas');
@@ -119,8 +185,8 @@ window.TemplarScenery = (() => {
       light.addColorStop(0, '#131b3040');
       light.addColorStop(.24, '#131b3010');
       light.addColorStop(.62, '#10172512');
-      light.addColorStop(.77, '#10131b65');
-      light.addColorStop(1, '#080d18eb');
+      light.addColorStop(.77, '#10131b24');
+      light.addColorStop(1, '#080d18af');
       ctx.fillStyle = light;
       ctx.fillRect(0, 0, 1, height);
       streetShade = surface;
@@ -132,11 +198,11 @@ window.TemplarScenery = (() => {
       g.fillStyle = '#ffcb8f62';
       for (let i = 0; i < 10; i++) {
         const x = ((41 + i * 139 - scroll * .6) % width + width) % width;
-        g.fillRect(x, 256 + (i * 19) % 46, i % 3 ? 1 : 2, 1);
+        g.fillRect(x, lane + (i * 19) % 46, i % 3 ? 1 : 2, 1);
       }
     }
     return true;
   }
 
-  return { scene, load, draw };
+  return { scene, load, draw, stage };
 })();

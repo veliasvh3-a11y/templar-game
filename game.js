@@ -1203,13 +1203,24 @@
     g.restore();
   }
 
-  function formation() {
-    polygon([[22, 234], [466, 234], [638, 289], [625, 294], [0, 294], [-4, 289]], '#191921', '#706074');
-    polygon([[22, 234], [466, 234], [638, 289], [-4, 289]], '#2b2b35df', '#ac947f');
-    const light = g.createLinearGradient(0, 233, 0, 291);
-    light.addColorStop(0, '#a08d7e36');
-    light.addColorStop(1, '#16172480');
-    polygon([[23, 235], [466, 235], [634, 288], [0, 288]], light);
+  function drawActor(x, stage, draw) {
+    if (!stage) return draw();
+    const widthScale = 1.22;
+    g.save();
+    g.translate(x, 0);
+    g.scale(widthScale, 1);
+    g.translate(-x, 0);
+    draw();
+    g.restore();
+  }
+
+  function formation(stage) {
+    if (stage) {
+      polygon([[22, 234], [466, 234], [638, 289], [-4, 289]], '#25223327', '#dfc49797');
+    } else {
+      polygon([[22, 234], [466, 234], [638, 289], [625, 294], [0, 294], [-4, 289]], '#191921', '#706074');
+      polygon([[22, 234], [466, 234], [638, 289], [-4, 289]], '#2b2b35df', '#ac947f');
+    }
     for (let i = 0; i < 10; i++) {
       const near = 8 + i * 60;
       const far = 27 + i * 42;
@@ -1223,7 +1234,7 @@
       const middle = i < 5 ? 13 : 16;
       const full = i < 5 ? 16 : 19;
       polygon([[x - middle, y - 5], [x + middle, y - 5], [x + full, y + 7], [x - full, y + 7]],
-        selectedCell === i ? '#b58248' : '#373139', s.slots[i] === null ? '#77635a' : '#cda571');
+        selectedCell === i ? '#b58248b3' : '#37313967', s.slots[i] === null ? '#ac9978' : '#e9b875');
     }
     if (s.phase !== 'deploy') return;
     s.slots.forEach((id, i) => {
@@ -1231,9 +1242,9 @@
       const { x, y } = cellPos(i);
       if (s.supportHealth[id] > 0) {
         shadow(x, y, 11);
-        art.knight(g, x, y, {
+        drawActor(x, stage, () => art.knight(g, x, y, {
           clock: s.clock, weapon: s.loadout.equipped[id], variant: id, reducedMotion: profile.settings.reduced
-        });
+        }));
         supportBar(x, y, id);
       }
       label('A' + (id - 2) + (s.supportHealth[id] === 0 ? ' ×' : ''), x, y + 13, 9, '#facc8e', 'center');
@@ -1285,12 +1296,19 @@
     g.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     g.imageSmoothingEnabled = false;
     const defense = ['deploy', 'combat', 'victory'].includes(s.phase);
-    world.background(g, {
+    const illustrated = world.background(g, {
       city: city(), mission: route(), wave: s.wave,
       scroll: s.phase === 'travel' ? s.world : 0, clock: s.clock, defense, illustrated: true,
       reduced: profile.settings.reduced
     });
-    if (defense) formation();
+    const stage = illustrated ? window.TemplarScenery.stage : null;
+    g.save();
+    if (stage) {
+      // Project the whole playfield together so feet, terrain and shots stay in register.
+      g.translate(0, stage.groundY - floor * stage.yScale);
+      g.scale(1, stage.yScale);
+    }
+    if (defense) formation(stage);
     if (s.phase === 'travel') {
       approachMarker();
       for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock);
@@ -1312,18 +1330,20 @@
       if (hazard.kind === 'spark-burst') art.raiderBurst(g, hazard);
     }
     for (const drop of s.drops) art.collectible(g, drop.x, drop.y, profile.settings.reduced ? 0 : s.clock);
-    for (const goblin of s.fleeingGoblins) art.goblinEscape(g, goblin, s.clock - goblin.collectedAt);
+    for (const goblin of s.fleeingGoblins) {
+      drawActor(goblin.x, stage, () => art.goblinEscape(g, goblin, s.clock - goblin.collectedAt));
+    }
     const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
     for (const ally of s.allies) {
       if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
       g.save();
       if (!profile.settings.reduced && ally.hitUntil > s.clock) g.globalAlpha = .68;
-      art.knight(g, ally.x, ally.y, {
+      drawActor(ally.x, stage, () => art.knight(g, ally.x, ally.y, {
         dir: ally.dir || p.dir, clock: s.clock + ally.id * .11, moving: ally.id < 3 && walking,
         airborne: ally.id < 3 && !ally.grounded, weapon: s.loadout.equipped[ally.id], variant: ally.id,
         firing: ally.firingUntil > s.clock, reloading: ally.firingUntil > s.clock - .22,
         reducedMotion: profile.settings.reduced
-      });
+      }));
       g.restore();
       if (ally.id >= 3) {
         supportBar(ally.x, ally.y, ally.id);
@@ -1335,7 +1355,7 @@
     }
     for (const e of s.enemies) combat.drawIntent(g, e);
     for (const e of s.enemies) {
-      art.enemy(g, e, profile.settings.reduced ? 0 : s.clock);
+      drawActor(e.x, stage, () => art.enemy(g, e, profile.settings.reduced ? 0 : s.clock));
       if (e.kind === 'boss') {
         const nameX = clamp(e.x, 100, width - 100);
         label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), nameX, e.y - 94, 10, '#ffd89f', 'center');
@@ -1348,10 +1368,10 @@
       }
     }
     if (profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
-      art.knight(g, p.x, p.y, {
+      drawActor(p.x, stage, () => art.knight(g, p.x, p.y, {
         dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: s.loadout.equipped[0],
         firing: p.firingUntil > s.clock, reloading: p.firingUntil > s.clock - .22, reducedMotion: profile.settings.reduced
-      });
+      }));
     }
     if (s.blessing) {
       const left = p.x > 86;
@@ -1394,6 +1414,7 @@
       const { age, struck, targets } = s.intervention;
       art.intervention(g, age, age / interventionDuration, struck, profile.settings.reduced, targets);
     }
+    g.restore();
 
     if (s.enemies.some(e => e.kind === 'goblin' && e.fromRear && e.x < 0)) {
       rect(8, 217, 92, 23, '#201021e8');
@@ -1414,7 +1435,7 @@
       rect(125, 68, 390, 137, '#18131ce8');
       label('MISIÓN CUMPLIDA', 320, 98, 23, '#f6d5aa', 'center');
       label('+' + s.payout + ' MONEDAS AL TESORO', 320, 119, 11, '#f7c476', 'center');
-      art.flag(g, 307, 271, s.banner, s.clock, profile.settings.reduced);
+      art.flag(g, 307, stage?.groundY ?? 271, s.banner, s.clock, profile.settings.reduced);
       if (bossMission()) label(completedMissions() === store.total ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
     } else if (s.phase === 'defeat') {
       rect(145, 117, 350, 78, '#241822e8');

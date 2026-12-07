@@ -1,6 +1,6 @@
 {
   "name": "templar-the-last-crusade",
-  "version": "0.40.0-alpha",
+  "version": "0.41.0-alpha",
   "private": true,
   "scripts": {
     "test": "playwright test --config tests/playwright.config.cjs",

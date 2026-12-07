@@ -1939,7 +1939,7 @@ window.TemplarWorld = (() => {
   }
 
   function background(g, { city = 0, mission = 1, wave = 1, scroll = 0, clock = 0, defense = false, reduced = false, illustrated = false } = {}) {
-    if (illustrated && window.TemplarScenery?.draw(g, { city, mission, wave, scroll, defense, reduced })) return;
+    if (illustrated && window.TemplarScenery?.draw(g, { city, mission, wave, scroll, defense, reduced })) return true;
     const index = cities[city] ? city : 0;
     let layers = frames.get(index);
     // Keep the active city and the most recently viewed neighbor only.
