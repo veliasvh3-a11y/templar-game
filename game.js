@@ -28,7 +28,7 @@
   const interventionStrikeAt = 1.15;
   const interventionSpeed = .30;
   const dragonKeys = ['j', 'k', 'l', 'u', 'i', 'o'];
-  const dragonWindow = 1.5;
+  const dragonWindow = 2;
   const dragonImpactAt = .6;
   const dragonDuration = { success: 2.2, failure: 1.4 };
   const weaponSounds = ['rifle', 'machinegun', 'rocket', 'flame'];
@@ -179,7 +179,7 @@
     clearField();
     s.phase = 'travel';
     s.world = 0;
-    s.spawn = 2.8;
+    s.spawn = 2.3;
     s.encounter = 0;
     s.goblinCount = 0;
     s.obstacles = world.obstacles(city(), route(), s.wave, s.runSeed);
@@ -419,10 +419,10 @@
     if (s.spawn > 0) return;
     if (s.phase === 'travel') {
       if (s.enemies.length > 4) return;
-      const kind = s.encounter % 3 === 1 ? 'goblin' : 'demon';
+      const kind = s.encounter % 4 === 1 ? 'goblin' : 'demon';
       s.enemies.push(createEnemy(kind, 612, difficulty() * .85, s.encounter));
       s.encounter++;
-      s.spawn = 3.2 + (s.encounter % 3) * .45;
+      s.spawn = 2.4 + (s.encounter % 3) * .3;
       return;
     }
     if (!s.left) return;
