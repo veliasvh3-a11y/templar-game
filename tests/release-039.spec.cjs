@@ -152,7 +152,8 @@ test('el tramo largo despliega cuatro amenazas aéreas entre sus seis primeras a
       const count = s.obstacles.length;
       const worldGoal = TemplarWorld.travelEnd;
       s.shield = 60;
-      // Let the real clock, movement and spawner run. Clear each contact to isolate spawn rhythm.
+      // Isolate spawn timing and horizontal pacing from contacts with the solid scenery.
+      s.obstacles.length = 0;
       for (let frame = 0; frame < 190 && s.phase === 'travel' && threat.length < 6; frame++) {
         const encounter = s.encounter;
         qa.advance(.1);

@@ -190,14 +190,14 @@ test('las 19 hojas tienen fotogramas distintos con márgenes transparentes', asy
 
 test('un fallo de carga de las ilustraciones permite jugar con los gráficos de reserva', async ({page}) => {
   const blocked = new Set();
-  for (const [asset, root] of Object.entries(roots)) {
+  for (const [asset, root] of Object.entries({...roots, obstacles: '/assets/obstacles43/'})) {
     await page.route('**' + root + '**', async route => {
       blocked.add(asset);
       await route.abort();
     });
   }
   const errors = await openGame(page);
-  await expect.poll(() => [...blocked].sort()).toEqual(['scenery', 'sprites']);
+  await expect.poll(() => [...blocked].sort()).toEqual(['obstacles', 'scenery', 'sprites']);
   await page.locator('#start').tap();
   await page.keyboard.down('ArrowRight');
   const report = await page.evaluate(() => {
