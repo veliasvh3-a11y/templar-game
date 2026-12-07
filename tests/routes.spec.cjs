@@ -19,7 +19,7 @@ test('las cien misiones tienen un briefing propio y objetivos de jefe en el cier
     titles: 100,
     labeled: true,
     bosses: 20,
-    finale: {title: 'La última cruzada', district: 'Murallas de Teodosio'},
+    finale: {title: 'La última cruzada', district: 'Recinto de Santa Sofía'},
   });
   expect(report.finale.objective).toContain('cerrar la campaña');
 });

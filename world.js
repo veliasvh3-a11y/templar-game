@@ -331,7 +331,9 @@ window.TemplarWorld = (() => {
         : 'Derrota al jefe en la quinta defensa y abre la ruta a la siguiente ciudad.';
     }
     const route = routes[routeId];
-    return { title, district, landmark: missionLandmark(cityIndex, missionNumber)[0], objective, route: route.name, approach: route.tip };
+    const scene = window.TemplarScenery?.scene(cityIndex, missionNumber);
+    const landmark = scene?.name ?? missionLandmark(cityIndex, missionNumber)[0];
+    return { title, district: scene?.district ?? district, landmark, objective, route: route.name, approach: route.tip };
   }
 
   const WIDTH = 640;
@@ -1936,7 +1938,8 @@ window.TemplarWorld = (() => {
     }
   }
 
-  function background(g, { city = 0, mission = 1, wave = 1, scroll = 0, clock = 0, defense = false, reduced = false } = {}) {
+  function background(g, { city = 0, mission = 1, wave = 1, scroll = 0, clock = 0, defense = false, reduced = false, illustrated = false } = {}) {
+    if (illustrated && window.TemplarScenery?.draw(g, { city, mission, wave, scroll, defense, reduced })) return;
     const index = cities[city] ? city : 0;
     let layers = frames.get(index);
     // Keep the active city and the most recently viewed neighbor only.

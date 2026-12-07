@@ -103,7 +103,7 @@
       coins: 0, earned: 0, payout: 0, shield: 0, powerCooldown: 0,
       spawn: 0, fired: 0, encounter: 0, goblinCount: 0, invulnerable: 0, grounded: true,
       player: { x: 100, y: floor, v: 0, dir: 1 }, enemies: [], obstacles: [], mines: [],
-      projectiles: [], hostile: [], hazards: [], drops: [], allies: [], banner: 0,
+      projectiles: [], hostile: [], hazards: [], drops: [], fleeingGoblins: [], allies: [], banner: 0,
       blessing: null, dragon: null, dragonSeen: false, supportSilencedUntil: 0, intervention: null, interventionUsed: profile.usedInterventions[mission] === true, fireTick: {},
       notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {},
       attempt: '', runTime: 0, defeated: 0, medal: null,
@@ -219,6 +219,7 @@
     s.supportSilencedUntil = 0;
     s.fireTick = {};
     s.drops.length = 0;
+    s.fleeingGoblins.length = 0;
     s.noticeTime = 0;
     s.clear = 0;
     s.fired = 0;
@@ -609,6 +610,9 @@
         e.h = 0;
         e.stolen = true;
         if (lost) {
+          if (!profile.settings.reduced) {
+            s.fleeingGoblins.push({ x: e.x, y: e.y, dir: -e.dir, collectedAt: s.clock });
+          }
           say('El duende robó ' + lost + ' monedas');
           audio.play('steal');
         }
@@ -741,6 +745,11 @@
     s.invulnerable = Math.max(0, s.invulnerable - dt);
     s.powerCooldown = Math.max(0, s.powerCooldown - dt);
     const offset = movePlayer(dt);
+    for (const goblin of s.fleeingGoblins) {
+      goblin.x -= offset;
+      if (s.clock - goblin.collectedAt >= .16) goblin.x += goblin.dir * 260 * dt;
+    }
+    s.fleeingGoblins = s.fleeingGoblins.filter(goblin => s.clock - goblin.collectedAt < .55);
     if (s.phase === 'travel') stepMines(dt);
     if (s.phase === 'defeat') return;
     if (!s.clear) {
@@ -1222,7 +1231,9 @@
       const { x, y } = cellPos(i);
       if (s.supportHealth[id] > 0) {
         shadow(x, y, 11);
-        art.knight(g, x, y, { clock: s.clock, weapon: s.loadout.equipped[id], variant: id });
+        art.knight(g, x, y, {
+          clock: s.clock, weapon: s.loadout.equipped[id], variant: id, reducedMotion: profile.settings.reduced
+        });
         supportBar(x, y, id);
       }
       label('A' + (id - 2) + (s.supportHealth[id] === 0 ? ' ×' : ''), x, y + 13, 9, '#facc8e', 'center');
@@ -1276,7 +1287,7 @@
     const defense = ['deploy', 'combat', 'victory'].includes(s.phase);
     world.background(g, {
       city: city(), mission: route(), wave: s.wave,
-      scroll: s.phase === 'travel' ? s.world : 0, clock: s.clock, defense,
+      scroll: s.phase === 'travel' ? s.world : 0, clock: s.clock, defense, illustrated: true,
       reduced: profile.settings.reduced
     });
     if (defense) formation();
@@ -1297,7 +1308,11 @@
       shadow(e.x, e.kind === 'demon' ? floor : e.y, radius, e.kind === 'demon' ? floor - e.y : 0);
     }
     combat.drawHazards(g, s.hazards, s.clock, profile.settings.reduced);
+    for (const hazard of s.hazards) {
+      if (hazard.kind === 'spark-burst') art.raiderBurst(g, hazard);
+    }
     for (const drop of s.drops) art.collectible(g, drop.x, drop.y, profile.settings.reduced ? 0 : s.clock);
+    for (const goblin of s.fleeingGoblins) art.goblinEscape(g, goblin, s.clock - goblin.collectedAt);
     const walking = active.includes(s.phase) && !s.paused && (down('left') || down('right'));
     for (const ally of s.allies) {
       if (ally.id >= 3 && s.supportHealth[ally.id] <= 0) continue;
@@ -1305,7 +1320,9 @@
       if (!profile.settings.reduced && ally.hitUntil > s.clock) g.globalAlpha = .68;
       art.knight(g, ally.x, ally.y, {
         dir: ally.dir || p.dir, clock: s.clock + ally.id * .11, moving: ally.id < 3 && walking,
-        airborne: ally.id < 3 && !ally.grounded, weapon: s.loadout.equipped[ally.id], variant: ally.id, firing: ally.firingUntil > s.clock
+        airborne: ally.id < 3 && !ally.grounded, weapon: s.loadout.equipped[ally.id], variant: ally.id,
+        firing: ally.firingUntil > s.clock, reloading: ally.firingUntil > s.clock - .22,
+        reducedMotion: profile.settings.reduced
       });
       g.restore();
       if (ally.id >= 3) {
@@ -1318,7 +1335,7 @@
     }
     for (const e of s.enemies) combat.drawIntent(g, e);
     for (const e of s.enemies) {
-      art.enemy(g, e, s.clock);
+      art.enemy(g, e, profile.settings.reduced ? 0 : s.clock);
       if (e.kind === 'boss') {
         const nameX = clamp(e.x, 100, width - 100);
         label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), nameX, e.y - 94, 10, '#ffd89f', 'center');
@@ -1331,7 +1348,10 @@
       }
     }
     if (profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
-      art.knight(g, p.x, p.y, { dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: s.loadout.equipped[0], firing: p.firingUntil > s.clock });
+      art.knight(g, p.x, p.y, {
+        dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: s.loadout.equipped[0],
+        firing: p.firingUntil > s.clock, reloading: p.firingUntil > s.clock - .22, reducedMotion: profile.settings.reduced
+      });
     }
     if (s.blessing) {
       const left = p.x > 86;
@@ -1345,16 +1365,22 @@
     if (s.shield > 0) art.shield(g, p.x, p.y, s.shield, s.clock);
     if (s.powerCooldown > 1.18 && s.effect === 'air') {
       const x = (1.6 - s.powerCooldown) * 1600;
-      polygon([[x - 26, 78], [x + 29, 86], [x - 15, 91], [x - 36, 87]], '#292433', '#e6b781');
-      rect(x - 43, 85, 13, 2, '#eb9466');
+      const pose = x < 175 ? 0 : x < 420 ? 1 : 2;
+      if (!art.aircraft(g, 'plane', pose, x, 87 - (pose === 2 ? (x - 420) * .14 : 0))) {
+        polygon([[x - 26, 78], [x + 29, 86], [x - 15, 91], [x - 36, 87]], '#292433', '#e6b781');
+        rect(x - 43, 85, 13, 2, '#eb9466');
+      }
     } else if (s.powerCooldown > .7 && s.effect === 'drone') {
       const x = 145 + (1.6 - s.powerCooldown) * 260;
-      const y = 110 + Math.sin(s.clock * 11) * 3;
-      rect(x - 16, y, 32, 3, '#202732');
-      rect(x - 6, y - 3, 12, 9, '#657d85');
-      rect(x - 19, y - 4, 10, 2, '#b8d5d3');
-      rect(x + 9, y - 4, 10, 2, '#b8d5d3');
-      rect(x - 2, y + 3, 4, 2, '#aaffef');
+      const y = 110 + (profile.settings.reduced ? 0 : Math.sin(s.clock * 11) * 3);
+      const pose = s.powerCooldown > 1.4 ? 0 : s.powerCooldown > 1 ? 2 : 1;
+      if (!art.aircraft(g, 'drone', pose, x, y)) {
+        rect(x - 16, y, 32, 3, '#202732');
+        rect(x - 6, y - 3, 12, 9, '#657d85');
+        rect(x - 19, y - 4, 10, 2, '#b8d5d3');
+        rect(x + 9, y - 4, 10, 2, '#b8d5d3');
+        rect(x - 2, y + 3, 4, 2, '#aaffef');
+      }
     }
     combat.draw(g, s.projectiles, s.clock, profile.settings.reduced);
     combat.drawHostile(g, s.hostile);
@@ -1388,7 +1414,7 @@
       rect(125, 68, 390, 137, '#18131ce8');
       label('MISIÓN CUMPLIDA', 320, 98, 23, '#f6d5aa', 'center');
       label('+' + s.payout + ' MONEDAS AL TESORO', 320, 119, 11, '#f7c476', 'center');
-      art.flag(g, 307, 271, s.banner);
+      art.flag(g, 307, 271, s.banner, s.clock, profile.settings.reduced);
       if (bossMission()) label(completedMissions() === store.total ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
     } else if (s.phase === 'defeat') {
       rect(145, 117, 350, 78, '#241822e8');
