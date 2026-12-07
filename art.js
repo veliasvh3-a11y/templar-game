@@ -344,6 +344,11 @@ window.TemplarArt = (() => {
   function drawGoblin(g, frame, variant) {
     const step = [-2, 0, 2, 0][frame];
     const eyeShift = frame === 2 ? 1 : 0;
+    solidShape(g, '#242030', [[-8, -20], [-15, -17], [-16, -12], [-13, -9], [-14, -5],
+      [-9, -6], [-7, -3], [-5, -9], [-5, -16]]);
+    solidShape(g, '#543542', [[-9, -19], [-13, -17], [-14, -13], [-11, -9],
+      [-12, -6], [-8, -8], [-7, -12]]);
+    line(g, -13, -16, -11, -11, 1, '#83564a');
     blocks(g, ink, [[-10, -19, 17, 15], [-3, -23, 13, 9], [-1, -25, 8, 3], [8, -21, 5, 4]]);
     blocks(g, '#523448', [[-9, -18, 9, 13], [-10, -16, 7, 7], [-8, -7, 6, 2]]);
     blocks(g, '#a15854', [[-9, -16, 2, 6], [-8, -17, 6, 2], [-6, -15, 2, 6]]);
@@ -372,6 +377,16 @@ window.TemplarArt = (() => {
     blocks(g, '#683b4e', [[-7, -16.5, 2.5, .5], [-7.5, -13.5, 3, .5], [2, -17.5, 2, .5]]);
     line(g, -9.5, -16.5, -7, -11.5, .5, '#ecc081');
     pixel(g, -6.5, -11.5, .5, .5, '#fff1b7');
+    solidShape(g, '#282737', [[-4, -21], [-10, -26], [-6, -26], [0, -23], [-1, -20]]);
+    solidShape(g, '#9d9b61', [[-8, -25], [-3, -23], [-3, -21], [-5, -22]]);
+    line(g, -8, -25, -5, -23.5, .5, '#e2c58f');
+    solidShape(g, '#343b32', [[8, -20], [14, -18], [13, -16], [9, -15], [6, -17]]);
+    line(g, 9, -19, 13, -17.5, .5, '#bdab76');
+    blocks(g, '#93865e', [[1, -19, 2, .5], [1.5, -18, 1, .5], [2.5, -16, 1.5, .5]]);
+    line(g, -8, -14, -3, -10.5, 1, '#332839');
+    line(g, -7.5, -14, -2.5, -10.5, .5, '#d4a675');
+    pixel(g, 0, -20 + eyeShift, 1, 1, '#f76c6e');
+    pixel(g, 6, -20 + eyeShift, 1, 1, '#ffe4a0');
   }
 
   function drawPig(g, frame, variant, charge) {
@@ -414,6 +429,12 @@ window.TemplarArt = (() => {
       line(g, ridge, -31, ridge + 3, -36 - i % 2, 2, '#4d3448');
       if (i % 2 === 0) pixel(g, ridge + 2, -36, 2, 1, '#c9869c');
     }
+    // Broad shoulder plates and a broken tusk stay readable at native size.
+    for (const [x, y, tip] of [[-21, -28, -35], [-14, -30, -40], [-6, -32, -40], [2, -30, -37]]) {
+      solidShape(g, '#3a2639', [[x - 3, y], [x, tip], [x + 2, tip - 1], [x + 6, y + 2], [x + 2, y + 3]]);
+      solidShape(g, '#9d6173', [[x, y - 1], [x + 1, tip + 1], [x + 3, tip + 3], [x + 4, y + 1]]);
+      line(g, x + 1, tip + 2, x + 3, y - 1, .5, '#e9a29c');
+    }
     blocks(g, '#57283c', [[22, -26, 10, 2], [27, -15, 6, 2], [34, -13, 4, 1]]);
     pixel(g, 28, -24, 3, 2, charge ? '#fff29f' : '#ff996e');
     blocks(g, '#391d32', [[25, -24, 9, 2], [24, -23, 3, 2], [29, -15, 12, 2], [31, -13, 8, 2]]);
@@ -432,13 +453,21 @@ window.TemplarArt = (() => {
       [28.5, -23, 2, .5], [36.5, -9, 1.5, .5]]);
     blocks(g, '#cee0a6', [[10, -29, .5, 5], [11, -24, 2, .5], [5, -21.5, 4, .5]]);
     line(g, 32, -19, 39, -17.5, .5, '#d991aa');
+    for (let ring = 0; ring < 3; ring++) {
+      const x = -24 + ring * 7;
+      const y = -16 + ring % 2 * 2;
+      line(g, x, y - 1, x + 4, y + 2, .5, '#694459');
+      line(g, x + 1, y + .5, x + 3, y + 3, .5, '#eb8d9f');
+    }
+    line(g, 33, -24, 31, -18, 1, '#623b55');
+    line(g, 33.5, -23.5, 31.5, -18, .5, '#f6acac');
     g.restore();
   }
 
   function drawDemon(g, frame, variant, charge, flame) {
     const wing = [-9, -4, 4, 12, 4, -4][frame];
     const middle = Math.floor(wing / 2);
-    const membrane = variant === 1 ? '#884664' : '#65435e';
+    const membrane = variant === 1 ? '#864557' : '#724266';
     for (const d of [-1, 1]) {
       g.fillStyle = '#292339';
       g.beginPath();
@@ -453,6 +482,9 @@ window.TemplarArt = (() => {
       line(g, d * 6, -18, d * 16, -28 + middle, 5, ink);
       line(g, d * 16, -28 + middle, d * 31, -29 + wing, 5, ink);
       line(g, d * 6, -17, d * 31, -29 + wing, 4, membrane);
+      solidShape(g, '#3a263e', [[d * 11, -17], [d * 19, -25 + middle],
+        [d * 32, -29 + wing], [d * 29, -17 + middle], [d * 24, -20 + middle],
+        [d * 19, -12 + middle], [d * 16, -17 + middle]]);
       for (let index = 0; index < 3; index++) {
         const spread = 12 + index * 6;
         const tip = -8 - index * 4 + middle;
@@ -470,6 +502,12 @@ window.TemplarArt = (() => {
       line(g, d * 11, -44, d * 7, -47, 2, '#91758b');
       line(g, d * 25, -26 + wing, d * 34, -30 + wing, 1, '#da8d9f');
       pixel(g, d * 31, -30 + wing, 2, 2, '#e7a987');
+      solidShape(g, '#352332', [[d * 29, -29 + wing], [d * 37, -33 + wing], [d * 35, -27 + wing],
+        [d * 31, -26 + wing], [d * 33, -24 + wing], [d * 29, -25 + wing]]);
+      line(g, d * 32, -29 + wing, d * 37, -32 + wing, .5, '#dfafa5');
+      line(g, d * 13, -22 + middle, d * 19, -17 + middle, .5, '#985171');
+      line(g, d * 19, -17 + middle, d * 23, -18 + middle, .5, '#985171');
+      line(g, d * 22, -24 + middle, d * 27, -20 + middle, .5, '#b67a79');
       line(g, d * 5, -13, d * 7, -4, 4, ink);
       pixel(g, d * 7 - 1, -4, 3, 2, bronze);
     }
@@ -491,6 +529,10 @@ window.TemplarArt = (() => {
       [1, -14.5, 3.5, .5]]);
     pixel(g, -1.5, -24.5, 1.5, .5, '#fff1b2');
     pixel(g, 5, -24.5, 1.5, .5, '#fff1b2');
+    blocks(g, '#6d2945', [[-6, -31, 3, 1], [-5, -33, 2, 2], [2, -31, 4, 1], [4, -32, 2, 1]]);
+    line(g, -6, -25, -4, -18, .5, '#d9949c');
+    line(g, 7, -25, 8, -20, .5, '#d9949c');
+    pixel(g, 1.5, -31, 1, 2, '#ed986e');
     if (flame) {
       const heat = flame === 2 ? '#ffae57' : '#e27c55';
       blocks(g, '#8e3a58', [[0, -20, 8, 1], [7, -19, 4, 4], [2, -16, 7, 2]]);
@@ -559,13 +601,23 @@ window.TemplarArt = (() => {
     pixel(g, 7, -30, 1, 1, '#ffd6a2');
     if (tracksuit) {
       blocks(g, '#e3b989', [[-4.5, -38, 7.5, .5], [-5, -35.5, 9.5, .5], [6, -34, 9, .5]]);
+      solidShape(g, '#573747', [[-4, -38], [2, -38], [5, -36], [0, -36], [-3, -35.5]]);
+      blocks(g, '#ae7853', [[-3.5, -38, 4.5, .5], [3, -37, 1, .5], [8, -33.5, 6, .5]]);
       line(g, -7, -22.5, -7, -16.5, .5, '#b9c9b9');
       blocks(g, '#879aac', [[-.5, -22.5, .5, 5.5], [1, -23, 3, .5], [-6, -14.5, 5, .5]]);
+      blocks(g, '#162c42', [[-5.5, -21, 4, .5], [-5, -19, 3.5, .5], [-5, -17.5, 2.5, .5]]);
+      blocks(g, '#718aa4', [[-5, -20.5, 2.5, .5], [-4.5, -18.5, 2, .5], [4, -21.5, 2, .5]]);
+      line(g, -1.5, -27, 4, -25.5, .5, '#9d7174');
+      blocks(g, '#bd8b7b', [[-.5, -26, .5, 1], [1, -25.5, .5, 1], [2.5, -25, .5, 1]]);
     } else {
       blocks(g, '#eee0ca', [[-4.5, -39, 7, .5], [-7, -37, 8.5, .5], [-8, -35, 7, .5],
         [-6, -33, 5.5, .5], [-8.5, -29, .5, 6]]);
       line(g, -8.5, -27.5, -.5, -25.5, .5, '#a78e9a');
       pixel(g, 1.5, -25.5, 4.5, .5, '#94797c');
+      line(g, -6.5, -37.5, 2.5, -34, 1, '#4b354c');
+      line(g, -4.5, -32, 4.5, -33.5, .5, '#ceaa9c');
+      blocks(g, '#866678', [[-7.5, -20.5, 6, .5], [-6, -18.5, 6, .5], [-6.5, -17, 7.5, .5]]);
+      blocks(g, '#bc8483', [[-4, -20, 1, .5], [-3, -18, 1, .5], [-2, -16.5, 1, .5]]);
     }
     blocks(g, light, [[2, -28.5, 2, .5], [7, -28, 1, .5]]);
     const weaponY = toss ? 7 : 0;
@@ -577,6 +629,7 @@ window.TemplarArt = (() => {
     blocks(g, light, [[11, -17, 3, 2], [1, -18, 3, 1]]);
     blocks(g, '#b1c7ce', [[3, -20, 10.5, .5], [18, -18.5, 6, .5]]);
     pixel(g, 6, -18.5, 6.5, .5, '#334252');
+    blocks(g, '#c6a887', [[4, -19, 1, .5], [14, -19.5, 2, .5], [20, -18, .5, 1]]);
     g.restore();
     if (role === 'guard') {
       blocks(g, '#202d3a', [[-9, -23, 8, 11], [-8, -12, 8, 2]]);
@@ -645,6 +698,8 @@ window.TemplarArt = (() => {
         line(g, direction * (reach + 2), wrist + 1, direction * (reach + 6), wrist + 4, 1, '#b4acbb');
         line(g, direction * 13, height + 1.5, direction * (elbow - 2), joint - 2.5, .5, sheen);
         line(g, direction * (elbow + 3), joint - 2.5, direction * (reach - 4), wrist - 2.5, .5, crest);
+        line(g, direction * (elbow - 3), joint - 2, direction * (elbow + 1), joint + 1.5, 1, lowBlue);
+        line(g, direction * (reach - 7), wrist - 2, direction * (reach - 5), wrist + 1, .5, sheen);
         pixel(g, direction * elbow - 1, joint - 1, 2, .5, crest);
         pixel(g, direction * (reach + 3), wrist + .5, 1, .5, ivory);
       }
@@ -681,6 +736,10 @@ window.TemplarArt = (() => {
       line(g, side * 12, -54, side * 19, -62, 3, ink);
       line(g, side * 12, -55, side * 18, -62, 1, sheen);
       line(g, side * 5, -58, side * 9, -53, 1, crest);
+      solidShape(g, lowBlue, [[side * 9, -56], [side * 16, -58], [side * 15, -52], [side * 11, -50]]);
+      line(g, side * 10, -55, side * 15, -57, .5, crest);
+      line(g, side * 8, -67, side * 5, -69.5, .5, crest);
+      line(g, side * 6, -61.5, side * 9, -60.5, .5, sheen);
       pixel(g, side * 5 - 1, -63, 2, 1, '#ffe6ad');
     }
     blocks(g, '#151e38', [[-9, -65, 7, 1], [3, -65, 7, 1], [-4, -56, 9, 2]]);
@@ -720,6 +779,9 @@ window.TemplarArt = (() => {
       }
       pixel(g, -2, -77, 4, 3, cores[variant]);
       blocks(g, '#fff0a7', [[-13, -74.5, 25.5, .5], [-4, -84, 7.5, .5], [-2, -77, 3.5, .5]]);
+      blocks(g, '#5c343b', [[-10, -73.5, 3, 1], [-5, -72.5, 2, 1], [4, -73.5, 2, 1], [9, -73.5, 2, 1]]);
+      line(g, -13, -80, -13, -75, .5, crest);
+      line(g, 12, -80, 12, -75, .5, crest);
       line(g, -17, -52, -7, -48, 2, crest);
       line(g, 17, -52, 7, -48, 2, crest);
       blocks(g, cores[variant], [[-17, -55, 3, 3], [15, -55, 3, 3]]);
@@ -1126,6 +1188,11 @@ window.TemplarArt = (() => {
     line(g, -10, -7, -14, -3, 1, trim);
     line(g, -1, -2, 6, -3, 1, trim);
     line(g, 9, -11, 12, -5, .5, '#d7a29b');
+    line(g, -7.5, -25, -5, -18, .5, '#c192a1');
+    line(g, -5, -18, -10.5, -6, .5, '#855f94');
+    line(g, 4, -20, 6, -10, .5, '#c192a1');
+    blocks(g, '#d8a19f', [[-10, -7, 1.5, .5], [-9, -9, 1, .5], [8.5, -8, .5, 1.5],
+      [-5, -3.5, 1.5, .5], [6, -3.5, 1, .5]]);
     blocks(g, '#d3a784', [[-9, -24, 18, 2], [-7, -22, 14, .5]]);
     blocks(g, ink, [[-4, -23, 8, 4], [-12 - step, -3, 6, 4], [5 + step, -4, 7, 5]]);
     blocks(g, '#6d5167', [[-11 - step, -1, 5, 1], [5 + step, -2, 6, 1]]);
@@ -1145,6 +1212,9 @@ window.TemplarArt = (() => {
     solidShape(g, '#754883', [[14, -59], [21, -55], [22, -50], [18, -45], [15, -44], [11, -48], [11, -54]]);
     solidShape(g, casting ? '#80d9bf' : '#9a79ae', [[15, -56], [20, -52], [18, -47], [15, -46], [12, -51]]);
     line(g, 14, -53, 17, -49, .5, glow);
+    line(g, 11, -55, 13, -58, 1, '#dbc0a9');
+    line(g, 20, -55, 22, -51, .5, '#cf9cb5');
+    line(g, 19, -46, 16, -44, .5, '#d3a784');
     pixel(g, 15, -55, 1, 2, '#eafbee');
 
     solidShape(g, ink, [[-11, -34], [-13, -42], [-10, -50], [-2, -56],
@@ -1154,6 +1224,10 @@ window.TemplarArt = (() => {
     solidShape(g, '#947598', [[-9, -43], [-6, -49], [-2, -52], [3, -51],
       [-4, -46], [-6, -40], [-8, -38]]);
     solidShape(g, '#211826', [[-5, -42], [-1, -46], [5, -45], [9, -42], [6, -36], [0, -35], [-4, -38]]);
+    line(g, -7.5, -45, -2.5, -51, .5, '#d5aebd');
+    line(g, 2.5, -52, 7.5, -48, .5, '#c390ae');
+    line(g, 0, -45, 5, -44, .5, '#c5a197');
+    blocks(g, '#805b69', [[-3.5, -40, 1, 2.5], [-2.5, -38, 2, .5], [6, -41, 1, 1.5]]);
     blocks(g, glow, [[2, -42, 3, 1], [7, -43, 2, 1]]);
     blocks(g, '#aa8d8a', [[2, -38, 5, 1], [3, -37, 3, 1]]);
     if (struck) {
