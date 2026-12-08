@@ -210,3 +210,51 @@ footer { margin-top: 8px; }
 #frontMissionSelect{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(pointer:coarse){.front-menu button,.controls button,.abilities button{min-height:48px;touch-action:manipulation}.controls button{touch-action:none}}
 @media(max-height:650px) and (orientation:landscape){.front-menu{padding:42px 12px 30px}.front-content h1{font-size:clamp(35px,8vh,64px)}.front-cross{font-size:32px}.front-sub{margin:5px 0 12px}.front-menu .city-card{min-height:75px}.front-menu nav{gap:2px}.front-menu button{min-height:44px}}
+
+/* Alpha 0.57.2 - Iron reliquary: original pixel-inspired interface */
+:root{--ink:#f3e5ce;--dim:#c4b8a6;--amber:#e6bc76;--edge:#655747;--panel:#20252a}
+body{background:radial-gradient(ellipse at 50% 0,#34363a,#111216 75%)}
+button,select{border-radius:0;border:2px solid #6f6659;background:linear-gradient(180deg,#45484a 0 8%,#303438 8% 49%,#25292e 50% 91%,#15191e 92%);box-shadow:inset 2px 2px #ffffff12,inset -2px -2px #08090c88,0 3px #0b0d10;color:var(--ink);font-weight:800;text-shadow:1px 2px #111}
+button:not(:disabled):hover,button:focus-visible{border-color:#d6ad70;color:#ffe5b1;background:linear-gradient(#52473c,#302b2a);box-shadow:inset 2px 2px #e6bc7633,0 3px #0b0d10}
+button:not(:disabled):active{transform:translateY(2px);box-shadow:inset 2px 2px #0008}
+button.primary{background:linear-gradient(#e7bd7e,#a77a42);color:#241914;text-shadow:none;border-color:#f1d29a}
+button.accent{background:linear-gradient(#9b4445,#52272d);border-color:#b97165}
+.front-menu{border:10px solid #252a30;box-shadow:inset 0 0 0 2px #85735a,inset 0 0 0 6px #101318,inset 0 0 100px #000b;background:repeating-linear-gradient(90deg,transparent 0 119px,#080b1044 120px 122px),repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 4px),linear-gradient(110deg,#151b22,#3b4248 48%,#171c23)}
+.front-content{position:relative;padding:22px clamp(14px,4vw,48px) 28px;background:linear-gradient(135deg,#171b21e8,#303238d9 48%,#17191ee8);border:3px solid #80705b;outline:2px solid #101217;box-shadow:inset 0 0 0 4px #17191d,inset 0 0 0 5px #5b5146,0 12px 0 #090b0d88,0 20px 45px #0008}
+.front-content::before,.front-content::after{content:"";position:absolute;pointer-events:none;inset:8px;background:linear-gradient(#c4a16d,#c4a16d) left top/20px 3px no-repeat,linear-gradient(#c4a16d,#c4a16d) left top/3px 20px no-repeat,linear-gradient(#c4a16d,#c4a16d) right bottom/20px 3px no-repeat,linear-gradient(#c4a16d,#c4a16d) right bottom/3px 20px no-repeat}
+.front-content::after{transform:scaleX(-1)}
+.front-cross{width:76px;height:76px;margin:0 auto 10px;display:grid;place-items:center;font-size:52px;line-height:1;background:linear-gradient(#43474a,#20242a);border:3px double #b99a69;box-shadow:0 4px #0d1014,inset 0 0 0 3px #17191d;color:#c74b47;text-shadow:2px 3px #3a1518}
+.front-content h1{font-family:Georgia,serif;font-weight:900;letter-spacing:.045em;color:#e3ddd1;text-shadow:0 2px #f7e9d1,0 4px #81796b,0 6px #3a3937,3px 9px #0c0e12}
+.front-sub{border-block:1px solid #8e7555;padding:9px 0;margin:15px auto 22px;max-width:440px;font:700 clamp(10px,2vw,15px) ui-monospace,monospace;letter-spacing:.22em}
+.front-menu nav{gap:9px}
+.front-menu button:not(.city-card){background:linear-gradient(#44474b 0 9%,#30353a 9% 50%,#23282e 50% 92%,#13171c 92%);border:2px solid #746657;box-shadow:inset 2px 2px #ffffff12,0 3px #090b0e;font:900 clamp(14px,2.4vw,21px) ui-monospace,monospace;letter-spacing:.035em;text-shadow:2px 2px #101216}
+.front-menu button:not(.city-card):not(:disabled):hover,.front-menu button:not(.city-card):focus-visible{background:linear-gradient(#6b4c3b,#352a28);border-color:#e4b979;color:#ffe2a4}
+#frontEnter:not([hidden]){animation:none;border-color:#c49b65}
+.front-bank{border:3px double #a88b5d;background:#171b20;box-shadow:0 3px #080a0d;font-size:19px}
+.front-menu small{font:700 11px ui-monospace,monospace;letter-spacing:.18em}
+.front-menu .city-card{border:3px double #82725e;box-shadow:0 3px #090b0e;text-shadow:2px 2px #000;min-height:110px}
+.front-menu .city-card[aria-pressed=true]{border:3px double #f0c47e}
+.front-menu #frontMissionSelect button{font-family:ui-monospace,monospace}
+#frontStore p{padding:24px;border:2px dashed #7b6852;background:#181b20}
+#frontLanguageSelect{border:3px double #9b835f;font-weight:700}
+.masthead,.command,.panel{background:repeating-linear-gradient(0deg,#ffffff03 0 1px,transparent 1px 4px),linear-gradient(135deg,#303438,#1b1e24);border:2px solid #675c4d;box-shadow:inset 0 0 0 2px #11151a,0 3px #0b0d10;padding:12px}
+.masthead{border-bottom:3px solid #a48a61}
+.frame{border:4px double #968164;box-shadow:0 5px #0a0c10}
+.panel{margin-top:10px}
+.panel h2,.overlay h2,.settings summary{color:#e6bc76;font-family:Georgia,serif;font-weight:900;letter-spacing:.06em;text-transform:uppercase;text-shadow:2px 2px #111}
+.panel h2{border-bottom:1px solid #79664c;padding-bottom:8px;margin-bottom:12px}
+.arsenal{border-left:2px solid #675c4d;padding-left:14px}
+.arsenal output,#deployFunds{font-family:ui-monospace,monospace;color:#f0c77e}
+.overlay{background:#0b0d12d9}
+.overlay div{border:4px double #ad9066;background:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px),linear-gradient(145deg,#383c41,#1a1e24);box-shadow:inset 0 0 0 4px #14171c,0 8px #080a0d;padding:18px;gap:9px}
+.overlay h2{font-size:clamp(18px,4vw,28px);border-bottom:1px solid #8b7557;padding-bottom:9px}
+.overlay button{font:800 clamp(12px,2vw,17px) ui-monospace,monospace;letter-spacing:.025em}
+#return{border-color:#9c6359}
+.grid button{background:linear-gradient(#3d4246,#20262c);border:2px solid #6d685d;font-family:ui-monospace,monospace}
+.grid button[aria-pressed=true]{background:#5b4934;border-color:#e6bc76}
+#summary dl div{background:#15191e;border:2px solid #665b4b;padding:10px;flex:1 1 125px}
+#summary dd{font:900 1.25rem ui-monospace,monospace}
+.briefing dl div{border-bottom:1px solid #514b43;padding-bottom:6px}
+.dragon-prompt{border:3px double #bd9664;background:#211e24}
+@media(max-width:650px){.arsenal{border-left:0;border-top:2px solid #675c4d;padding:12px 0 0}.front-content{padding:15px 12px 20px}.front-bank{top:12px;right:12px}.front-menu .city-card{min-height:85px}}
+@media(max-height:650px) and (orientation:landscape){.front-cross{width:44px;height:44px;font-size:30px;margin-bottom:3px}.front-content{padding:12px 20px}.front-sub{margin:6px auto 10px;padding:4px}.front-menu nav{gap:5px}.overlay div{padding:8px;gap:5px}.overlay h2{padding-bottom:3px;margin:0}}
