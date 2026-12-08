@@ -2024,6 +2024,10 @@ window.TemplarWorld = (() => {
           const gap = previous.type === 'spike' || type === 'spike' ? 28 : -2;
           prop.x = Math.max(prop.x, previous.x + (previous.width + prop.width) / 2 + gap);
         }
+        if (previous && previous.type !== 'spike' && type !== 'spike' && index % 5 === 3 && prop.x - previous.x <= (prop.width + previous.width) / 2 + 2) {
+          prop.stack = Math.min(20, Math.max(12, 72 - prop.height));
+          prop.height = Math.min(72, prop.height + prop.stack);
+        }
         route.push(prop);
       }
     }
@@ -2083,7 +2087,13 @@ window.TemplarWorld = (() => {
     const y = STREET - o.height;
     const phase = o.trapPhase ?? 'idle';
     const profile = window.TemplarTraps?.describe(o);
-    const drawn = window.TemplarObstacleArt?.draw(g, o.city, o.missionSlot, o.type, x, STREET, width, o.height, phase);
+    if (o.stack) {
+      box(g, '#252d36', left, STREET - o.stack, width, o.stack);
+      box(g, o.deck ?? '#58616c', left + 2, STREET - o.stack + 2, width - 4, o.stack - 4);
+      for (let k = 6; k < width - 4; k += 13) box(g, '#303943', left + k, STREET - o.stack + 3, 2, o.stack - 6);
+      box(g, o.trim ?? '#939a91', left, STREET - o.stack, width, 2);
+    }
+    const drawn = window.TemplarObstacleArt?.draw(g, o.city, o.missionSlot, o.type, x, STREET - (o.stack || 0), width, o.height - (o.stack || 0), phase);
     if (profile) {
       if (!drawn) {
         const raised = phase === 'active' ? o.height : phase === 'warning' ? 8 : 4;
