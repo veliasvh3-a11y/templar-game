@@ -817,7 +817,7 @@
         const hazardCount = s.hazards.length;
         combat.updateEnemy(e, dt, { clock: s.clock, wave: s.wave, travel: s.phase === 'travel',
           player: s.player, hostile: s.hostile, hazards: s.hazards, castCurse, advance: offset / dt });
-        if (e.attackPhase === 'warning' && attackBefore !== 'warning' && (e.kind === 'boss' || e.tactic || e.flameAim)) audio.play('warning');
+        if (e.attackPhase === 'warning' && attackBefore !== 'warning' && !e.flameAim && (e.kind === 'boss' || e.tactic)) audio.play('warning');
         if (s.hazards.length > hazardCount) {
           const kind = s.hazards[hazardCount].kind;
           const cue = kind === 'spark-burst' ? 'selfburst' : kind === 'demon-flame' ? 'demon-flame' : 'firebomb';
