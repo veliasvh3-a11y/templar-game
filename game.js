@@ -916,7 +916,7 @@
   function power(type) {
     if (!canUsePower(type)) return;
     s.coins -= costs[type];
-    s.powerCooldown = 1.6;
+    s.powerCooldown = type === 'air' ? 1.62 : 1.6;
     if (type === 'shield') {
       s.shield = 6;
       s.effect = null;
@@ -1447,8 +1447,8 @@
       });
     }
     if (s.shield > 0) art.shield(g, p.x, p.y, s.shield, s.clock);
-    if (s.powerCooldown > .76 && s.effect === 'air') {
-      const x = (1.6 - s.powerCooldown) * 800;
+    if (s.powerCooldown > 0 && s.effect === 'air') {
+      const x = (1.62 - s.powerCooldown) * (672 / 1.62);
       const pose = x < 175 ? 0 : x < 420 ? 1 : 2;
       if (!art.aircraft(g, 'plane', pose, x, 87 - (pose === 2 ? (x - 420) * .14 : 0))) {
         polygon([[x - 26, 78], [x + 29, 86], [x - 15, 91], [x - 36, 87]], '#292433', '#e6b781');
