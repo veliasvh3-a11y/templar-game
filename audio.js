@@ -31,6 +31,9 @@
   const sceneTones = [55, 62, 49, 52, 58, 65, 46, 61, 43, 41];
   const chant = { path: 'assets/ecce-lignum-crucis.mp3', gain: .50, offset: 0 };
   const warDrums = { path: 'assets/war-drums.mp3', gain: .20, offset: 0 };
+  const soundtrack = ['A','B','C','D','E','F'].map(id=>({path:'assets/soundtrack/'+id+'.mp3',gain:.65,offset:0}));
+  const missionMusic='DFABCEFAB CDE AFC BED FBA ECD BDF ACE'.replace(/ /g,'');
+  let missionTrack=null;
   let context;
   let master;
   let effects;
@@ -313,11 +316,11 @@
     track.loading = true;
     try {
       const response = await fetch(track.path);
-      if (!response.ok) return;
+      if (!response.ok) {track.failed=true;syncMusic();return;}
       track.buffer = await context.decodeAudioData(await response.arrayBuffer());
       syncMusic();
     } catch {
-      // The next scene or user gesture can retry a failed download or decode.
+      track.failed=true;syncMusic();
     } finally {
       track.loading = false;
     }
@@ -358,8 +361,10 @@
     const now = context.currentTime;
     musicBus.gain.setTargetAtTime(musicVolume, now, .05);
     const shouldPlay = context.state === 'running' && ambience && musicEnabled && !paused && !muted && volume > 0 && musicVolume > 0;
-    syncTrack(chant, shouldPlay, now);
-    syncTrack(warDrums, shouldPlay && battleMusicEnabled && scene === 'combat', now);
+    const selected=missionTrack&&!missionTrack.failed?missionTrack:null;
+    for(const track of soundtrack)syncTrack(track,shouldPlay&&track===selected,now);
+    syncTrack(chant,shouldPlay&&!selected,now);
+    syncTrack(warDrums,shouldPlay&&!selected&&battleMusicEnabled&&scene==='combat',now);
   }
 
   function syncAmbience() {
@@ -545,6 +550,13 @@
       if (paused === Boolean(value)) return;
       paused = Boolean(value);
       syncLevels();
+    },
+    setMission(id) {
+      if(context&&missionTrack)syncTrack(missionTrack,false,context.currentTime);
+      missionTrack=soundtrack['ABCDEF'.indexOf(missionMusic[id-1])]||null;
+      if(missionTrack){missionTrack.offset=0;missionTrack.failed=false;}
+      for(const track of soundtrack)if(track!==missionTrack&&!track.playback)track.buffer=null;
+      syncMusic();
     },
     setAmbience(value) {
       if (ambience === Boolean(value)) return;
