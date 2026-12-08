@@ -201,3 +201,12 @@ footer { margin-top: 8px; }
 #frontMissionSelect{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .front-menu #frontMissionSelect button{border:1px solid #79736a;background:#202831;padding:5px;font-size:15px}
 .front-menu .city-card:hover:before,.front-menu #frontMissionSelect button:hover:before{content:none}
+
+/* Alpha 0.57 tablet layout */
+.front-menu{box-sizing:border-box;min-height:100vh;min-height:100dvh;padding-top:max(65px,env(safe-area-inset-top));padding-bottom:max(45px,env(safe-area-inset-bottom))}
+.front-menu button:focus-visible{outline:2px solid #f1c681;outline-offset:2px}
+.front-menu button:disabled{cursor:default}
+#frontCitySelect{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+#frontMissionSelect{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(pointer:coarse){.front-menu button,.controls button,.abilities button{min-height:48px;touch-action:manipulation}.controls button{touch-action:none}}
+@media(max-height:650px) and (orientation:landscape){.front-menu{padding:42px 12px 30px}.front-content h1{font-size:clamp(35px,8vh,64px)}.front-cross{font-size:32px}.front-sub{margin:5px 0 12px}.front-menu .city-card{min-height:75px}.front-menu nav{gap:2px}.front-menu button{min-height:44px}}
