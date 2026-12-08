@@ -1530,7 +1530,19 @@
   $('resume').onclick = () => setPause(false);
   $('restart').onclick = () => { discardCheckpoint(); reset(); deploy(); };
   $('continueCheckpoint').onclick = resumeCheckpoint;
-  $('return').onclick = () => reset(campaignFocus());
+  $('return').onclick = () => {
+    lastMission=s.mission;
+    try{localStorage.setItem('templar.lastMission',String(lastMission))}catch{}
+    if(['travel','deploy'].includes(s.phase))saveCheckpoint(false);
+    clearInputs();
+    audio.setAmbience(false);
+    audio.setPaused(false);
+    reset(s.mission);
+    $('gameMain').hidden=true;
+    $('frontMenu').hidden=false;
+    frontPage('frontOptions');
+    $('frontContinue').focus({preventScroll:true});
+  };
   $('recruit').onclick = () => buy('mobile', 2, 30);
   $('support').onclick = () => buy('support', supportMax, supportPrice);
   $('deploySupport').onclick = () => buy('support', supportMax, supportPrice);
@@ -1737,7 +1749,7 @@ const localeIndex=()=>['es','en','fr','pt','it','ro','de','ja','zh'].indexOf(lan
 function loc(value){const row=localeRows.find(r=>r[0]===value);return row?row[localeIndex()]:value;}
 function localizeStatic(){const root=$('gameMain');const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const original=node._templarOriginal??node.nodeValue;const trimmed=original.trim();if(localeRows.some(r=>r[0]===trimmed)){node._templarOriginal=original;node.nodeValue=original.replace(trimmed,loc(trimmed));}}}
 
-function translateMenu(){localizeStatic();document.documentElement.lang=language;for(const el of document.querySelectorAll('[data-menu]'))el.textContent=tr(Number(el.dataset.menu));$('resume').textContent=tr(9);$('restart').textContent=tr(2);$('pause').textContent=tr(10);$('mute').textContent=tr(audio.muted?12:11);$('pauseTitle').textContent=tr(10);$('frontLanguageSelect').value=language}
+function translateMenu(){ $('return').textContent=({es:'Salir al menú principal',en:'Exit to main menu',fr:'Quitter vers le menu principal',pt:'Sair para o menu principal',it:'Torna al menu principale',ro:'Ieșire la meniul principal',de:'Zum Hauptmenü',ja:'メインメニューへ戻る',zh:'返回主菜单'})[language]||'Exit to main menu';localizeStatic();document.documentElement.lang=language;for(const el of document.querySelectorAll('[data-menu]'))el.textContent=tr(Number(el.dataset.menu));$('resume').textContent=tr(9);$('restart').textContent=tr(2);$('pause').textContent=tr(10);$('mute').textContent=tr(audio.muted?12:11);$('pauseTitle').textContent=tr(10);$('frontLanguageSelect').value=language}
 function frontPage(id){for(const k of ['frontEnter','frontOptions','frontCities','frontLanguages','frontStore'])$(k).hidden=k!==id;$('frontBank').textContent=profile.bank;translateMenu()}
 function launchFront(mission,mode){if(!missionIsAvailable(mission))return;lastView='';$('frontMenu').hidden=true;$('gameMain').hidden=false;reset(mission);if(mode==='continue'&&profile.checkpoints[mission])resumeCheckpoint();else if(mode==='continue')deploy();else if(mode==='restart'){discardCheckpoint();deploy()}translateMenu()}
 const recentMission=()=>{const saved=Object.keys(profile.checkpoints).map(Number).filter(missionIsAvailable);return saved.includes(lastMission)?lastMission:saved.length?Math.max(...saved):missionIsAvailable(lastMission)?lastMission:campaignFocus()};
@@ -1770,7 +1782,7 @@ $('frontShop').onclick=()=>frontPage('frontStore');
 for(const el of document.querySelectorAll('.frontBack'))el.onclick=()=>frontPage('frontOptions');
 $('frontLanguageSelect').onchange=()=>{language=$('frontLanguageSelect').value;try{localStorage.setItem('templar.language',language)}catch{}translateMenu()};
 window.addEventListener('keydown',event=>{if(!$('frontMenu').hidden&&event.code==='Space'){event.preventDefault();if(!$('frontEnter').hidden)frontPage('frontOptions')}});
-  document.addEventListener('click',event=>{const b=event.target.closest('button');if(b&&!b.disabled&&(b.closest('#frontMenu')||['pause','resume','restart'].includes(b.id)))void audio.menu?.(b.id==='frontEnter'?'enter':b.classList.contains('frontBack')||b.id==='resume'?'back':'select')},true);
+  document.addEventListener('click',event=>{const b=event.target.closest('button');if(b&&!b.disabled&&(b.closest('#frontMenu')||['pause','resume','restart','return'].includes(b.id)))void audio.menu?.(b.id==='frontEnter'?'enter':b.classList.contains('frontBack')||b.id==='resume'?'back':'select')},true);
   $('frontLanguageSelect').addEventListener('change',()=>{void audio.menu?.()});
   window.addEventListener('keydown',event=>{if(event.code==='Space'&&!event.repeat&&!$('frontMenu').hidden&&!$('frontEnter').hidden)void audio.menu?.('enter')},true);
   window.addEventListener('keydown',event=>{
