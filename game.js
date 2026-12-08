@@ -1447,8 +1447,8 @@
       });
     }
     if (s.shield > 0) art.shield(g, p.x, p.y, s.shield, s.clock);
-    if (s.powerCooldown > 1.18 && s.effect === 'air') {
-      const x = (1.6 - s.powerCooldown) * 1600;
+    if (s.powerCooldown > .76 && s.effect === 'air') {
+      const x = (1.6 - s.powerCooldown) * 800;
       const pose = x < 175 ? 0 : x < 420 ? 1 : 2;
       if (!art.aircraft(g, 'plane', pose, x, 87 - (pose === 2 ? (x - 420) * .14 : 0))) {
         polygon([[x - 26, 78], [x + 29, 86], [x - 15, 91], [x - 36, 87]], '#292433', '#e6b781');
