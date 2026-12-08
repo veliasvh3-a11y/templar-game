@@ -614,7 +614,7 @@
         mine.timer -= dt;
         if (mine.timer > 0) continue;
         mine.phase = 'spent';
-        mine.timer = .3;
+        mine.timer = .85;
         const x = mine.x - s.world + s.player.x;
         burst(x, floor - 5, '#ffc477', 18);
         audio.play('mine');
