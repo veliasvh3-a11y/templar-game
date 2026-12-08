@@ -8,6 +8,9 @@ on:
 jobs:
   browser:
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -19,7 +22,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.project }}
+      - run: npx playwright --version
       - run: npm test -- --project ${{ matrix.project }}
         env:
           TEMPLAR_TEST_OUTPUT: ${{ runner.temp }}/templar-playwright
