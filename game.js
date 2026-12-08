@@ -181,7 +181,7 @@
     }
     cash();
     reset(first);
-    say('Ciudad reiniciada · Tercer reintento · −' + retryPrice + ' monedas');
+    say('Ciudad reiniciada · Tercer reintento · −' + retryPrice + (' '+loc('monedas')));
     ui();
   }
 
@@ -665,7 +665,7 @@
           if (!profile.settings.reduced) {
             s.fleeingGoblins.push({ x: e.x, y: e.y, dir: -e.dir, collectedAt: s.clock });
           }
-          say('El duende robó ' + lost + ' monedas');
+          say('El duende robó ' + lost + (' '+loc('monedas')));
           audio.play('steal');
         }
       } else damage(e.touchDamage || 9);
@@ -958,7 +958,7 @@
     s.supportHealth[id] = store.supportMaxHealth;
     selectedCell = cell;
     saveCheckpoint(false);
-    say(unitName(id) + ' repuesto · −' + supportPrice + ' monedas');
+    say(unitName(id) + ' repuesto · −' + supportPrice + (' '+loc('monedas')));
     ui();
   }
 
@@ -1099,8 +1099,8 @@
     }
     $('record').hidden = !record;
     $('record').textContent = record ? 'Récord · ' + record.medal + ' · ' + record.health + '% de salud · ' +
-      formatTime(record.time) + ' · ' + record.coins + ' monedas' : '';
-    $('sector').textContent = world.cities[city()].name + ' · MISIÓN ' + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
+      formatTime(record.time) + ' · ' + record.coins + (' '+loc('monedas')) : '';
+    $('sector').textContent = world.cities[city()].name + (' · '+loc('MISIÓN')+' ') + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
     $('status').textContent = status || '';
     $('error').textContent = balanceWarning;
     $('shop').hidden = !inShop;
@@ -1143,9 +1143,9 @@
     $('continueCheckpoint').hidden = !checkpoint || (!inShop && s.phase !== 'defeat');
     $('continueCheckpoint').disabled = s.paused || (paidRetry && profile.bank < retryPrice);
     $('continueCheckpoint').textContent = paidRetry && nextRetry === retriesBeforeReset
-      ? 'Reiniciar ciudad · ' + retryPrice + ' monedas'
+      ? 'Reiniciar ciudad · ' + retryPrice + (' '+loc('monedas'))
       : checkpoint
-        ? 'Retomar horda ' + checkpoint.wave + (paidRetry ? ' · ' + retryPrice + ' monedas' : '')
+        ? 'Retomar horda ' + checkpoint.wave + (paidRetry ? ' · ' + retryPrice + (' '+loc('monedas')) : '')
         : 'Retomar misión';
     const retryNotice = paidRetry
       ? ' · Reintento ' + nextRetry + '/' + retriesBeforeReset + (nextRetry === retriesBeforeReset ? ' reinicia la ciudad' : '')
@@ -1154,12 +1154,12 @@
     $('checkpointNote').textContent = checkpoint ? 'Punto guardado · horda ' + checkpoint.wave + ' · ' +
       (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') + retryNotice : '';
     $('start').textContent = {
-      shop: checkpoint ? 'Empezar de cero' : 'Iniciar misión', deploy: 'Comenzar horda ' + s.wave, defeat: 'Empezar de cero',
-      victory: s.mission === store.total ? 'Volver a campaña' : 'Siguiente misión'
-    }[s.phase] || 'Iniciar misión';
+      shop: checkpoint ? loc('Empezar de cero') : loc('Iniciar misión'), deploy: (loc('Comenzar horda')+' ') + s.wave, defeat: loc('Empezar de cero'),
+      victory: s.mission === store.total ? loc('Volver a campaña') : loc('Siguiente misión')
+    }[s.phase] || loc('Iniciar misión');
     Object.keys(costs).forEach((type, i) => { $(type).disabled = !powerState[i]; });
     $('intervention').disabled = !interventionReady;
-    $('interventionStatus').textContent = s.interventionUsed ? 'Usada' : 'Gratis';
+    $('interventionStatus').textContent = s.interventionUsed ? loc('Usada') : loc('Gratis');
 
     if (inShop) {
       options($('city'), world.cities.map((entry, i) => {
@@ -1174,8 +1174,8 @@
         const title = 'Misión ' + (i + 1) + (i + 1 === missionsPerCity ? ' · Jefe' : '');
         return [id, title + (done ? ' · Completada' : locked ? ' · Bloqueada' : ''), locked];
       }), s.mission);
-      $('progress').textContent = completedMissions() + '/' + store.total + ' misiones completadas';
-      $('bank').textContent = profile.bank + ' monedas';
+      $('progress').textContent = completedMissions() + '/' + store.total + (' '+loc('misiones completadas'));
+      $('bank').textContent = profile.bank + (' '+loc('monedas'));
       $('recruit').disabled = profile.mobile === 2 || profile.bank < 30 || s.paused;
       $('support').disabled = profile.support === supportMax || profile.bank < supportPrice || s.paused;
       $('shopNote').textContent = profile.mobile + '/2 móviles · ' + profile.support + '/7 apoyos';
@@ -1189,7 +1189,7 @@
         ? 'Las compras preparan un intento nuevo. Al retomar, conservas las armas guardadas con la misión.'
         : 'Cada intento incluye el fusil. Compra aquí las armas que quieras usar en esta misión.';
       const owns = s.loadout.weapons[unitSelect].includes(weaponSelect);
-      $('equip').textContent = owns ? 'Equipar' : 'Comprar y equipar';
+      $('equip').textContent = owns ? loc('Equipar') : loc('Comprar y equipar');
       $('equip').disabled = s.paused || s.loadout.equipped[unitSelect] === weaponSelect || (!owns && profile.bank < combat.weapons[weaponSelect].price);
     }
 
@@ -1347,12 +1347,12 @@
       label('PUESTO ' + wave, 320, 22, 12, '#f7c476', 'center');
       label('PREPARA LA DEFENSA', 320, 34, 8, '#ffe8d0', 'center');
     } else if (s.phase === 'combat') {
-      label('HORDA ' + wave, 320, 22, 12, '#ffe8d0', 'center');
+      label((loc('HORDA')+' ') + wave, 320, 22, 12, '#ffe8d0', 'center');
       const subtitle = s.clear ? 'RECOGE LAS MONEDAS' : s.encounter === 0 ? 'ENEMIGOS EN APROXIMACIÓN' :
         (s.left + s.enemies.length) + ' ENEMIGOS';
       label(subtitle, 320, 34, 8, '#e1c0ae', 'center');
     } else {
-      label('HORDA ' + wave, 320, 22, 12, '#ffe8d0', 'center');
+      label((loc('HORDA')+' ') + wave, 320, 22, 12, '#ffe8d0', 'center');
     }
   }
 
@@ -1494,7 +1494,7 @@
       rect(18, 28, Math.round(.98 * s.hp), 5, '#d25559');
       stageHud();
       rect(495, 10, 135, 29, '#14131adc');
-      label(s.coins + ' MONEDAS', 621, 22, 12, '#f7c476', 'right');
+      label(s.coins + (' '+loc('MONEDAS')), 621, 22, 12, '#f7c476', 'right');
       label('CAPTADAS ' + s.earned, 621, 34, 8, '#e1c0ae', 'right');
     }
     if (s.phase === 'victory') {
@@ -1732,7 +1732,12 @@ let language='es',lastMission=0;
 try{language=localStorage.getItem('templar.language')||'es';lastMission=Number(localStorage.getItem('templar.lastMission'))||0}catch{}
 if(!langs[language])language='es';
 const tr=i=>langs[language].split('|')[i];
-function translateMenu(){document.documentElement.lang=language;for(const el of document.querySelectorAll('[data-menu]'))el.textContent=tr(Number(el.dataset.menu));$('resume').textContent=tr(9);$('restart').textContent=tr(2);$('pause').textContent=tr(10);$('mute').textContent=tr(audio.muted?12:11);$('pauseTitle').textContent=tr(10);$('frontLanguageSelect').value=language}
+const localeRows=[["Saltar","Jump","Sauter","Saltar","Salta","Sari","Springen","ジャンプ","跳跃"],["Fuego","Fire","Tirer","Disparar","Spara","Trage","Feuer","射撃","射击"],["Escudo","Shield","Bouclier","Escudo","Scudo","Scut","Schild","シールド","护盾"],["Dron","Drone","Drone","Drone","Drone","Dronă","Drohne","ドローン","无人机"],["Aéreo","Air strike","Frappe aérienne","Ataque aéreo","Attacco aereo","Atac aerian","Luftangriff","空爆","空袭"],["Bendición","Blessing","Bénédiction","Bênção","Benedizione","Binecuvântare","Segen","祝福","祝福"],["Intervención celestial","Divine intervention","Intervention divine","Intervenção divina","Intervento divino","Intervenție divină","Göttlicher Eingriff","神の介入","神圣干预"],["Gratis","Free","Gratuit","Grátis","Gratis","Gratuit","Kostenlos","無料","免费"],["Usada","Used","Utilisée","Usada","Usata","Folosită","Verbraucht","使用済み","已使用"],["Campaña","Campaign","Campagne","Campanha","Campagna","Campanie","Kampagne","キャンペーン","战役"],["Ciudad","City","Ville","Cidade","Città","Oraș","Stadt","都市","城市"],["Misión","Mission","Mission","Missão","Missione","Misiune","Mission","ミッション","任务"],["Tienda militar","Armory","Armurerie","Arsenal","Armeria","Arsenal","Waffenkammer","武器庫","军械库"],["Soldado","Soldier","Soldat","Soldado","Soldato","Soldat","Soldat","兵士","士兵"],["Arma","Weapon","Arme","Arma","Arma","Armă","Waffe","武器","武器"],["Apoyo","Support","Soutien","Apoio","Supporto","Sprijin","Unterstützung","支援","支援"],["Acompañante","Companion","Compagnon","Companheiro","Compagno","Însoțitor","Begleiter","仲間","队友"],["Iniciar misión","Start mission","Lancer la mission","Iniciar missão","Avvia missione","Începe misiunea","Mission starten","任務開始","开始任务"],["Empezar de cero","Start over","Recommencer","Recomeçar","Ricomincia","Reîncepe","Neu beginnen","最初から","重新开始"],["Comenzar horda","Start wave","Lancer la vague","Iniciar horda","Avvia ondata","Începe valul","Welle starten","ウェーブ開始","开始敌潮"],["Siguiente misión","Next mission","Mission suivante","Próxima missão","Missione successiva","Misiunea următoare","Nächste Mission","次の任務","下一任务"],["Volver a campaña","Return to campaign","Retour à la campagne","Voltar à campanha","Torna alla campagna","Înapoi la campanie","Zurück zur Kampagne","戦役に戻る","返回战役"],["Equipar","Equip","Équiper","Equipar","Equipaggia","Echipează","Ausrüsten","装備","装备"],["Comprar y equipar","Buy and equip","Acheter et équiper","Comprar e equipar","Compra ed equipaggia","Cumpără și echipează","Kaufen und ausrüsten","購入して装備","购买并装备"],["Despliegue terrestre","Ground deployment","Déploiement terrestre","Mobilização terrestre","Schieramento terrestre","Desfășurare terestră","Bodeneinsatz","地上配置","地面部署"],["Comprar apoyo","Buy support","Acheter du soutien","Comprar apoio","Compra supporto","Cumpără sprijin","Unterstützung kaufen","支援購入","购买支援"],["Restaurar formación","Reset formation","Rétablir la formation","Restaurar formação","Ripristina formazione","Refă formația","Formation zurücksetzen","陣形リセット","重置阵型"],["Balance de misión","Mission results","Bilan de mission","Resultados da missão","Risultati missione","Rezultate misiune","Missionsergebnis","任務結果","任务结果"],["Enemigos eliminados","Enemies defeated","Ennemis vaincus","Inimigos derrotados","Nemici sconfitti","Inamici învinși","Besiegte Gegner","撃破数","击败敌人"],["Salud final","Final health","Santé finale","Saúde final","Salute finale","Sănătate finală","Restgesundheit","残り体力","剩余生命"],["Monedas ingresadas","Coins banked","Pièces déposées","Moedas guardadas","Monete depositate","Monede economisite","Gesparte Münzen","貯蓄コイン","存入金币"],["Objetivo","Objective","Objectif","Objetivo","Obiettivo","Obiectiv","Ziel","目標","目标"],["Recorrido","Route","Parcours","Percurso","Percorso","Traseu","Route","経路","路线"],["Consejo táctico","Tactical advice","Conseil tactique","Conselho tático","Consiglio tattico","Sfat tactic","Taktischer Hinweis","戦術助言","战术建议"],["Ajustes de juego","Game settings","Paramètres du jeu","Configurações","Impostazioni","Setări joc","Spieleinstellungen","ゲーム設定","游戏设置"],["Volumen","Volume","Volume","Volume","Volume","Volum","Lautstärke","音量","音量"],["HORDA","WAVE","VAGUE","HORDA","ONDATA","VAL","WELLE","ウェーブ","敌潮"],["MONEDAS","COINS","PIÈCES","MOEDAS","MONETE","MONEDE","MÜNZEN","コイン","金币"],["MISIÓN","MISSION","MISSION","MISSÃO","MISSIONE","MISIUNE","MISSION","任務","任务"],["monedas","coins","pièces","moedas","monete","monede","Münzen","コイン","金币"],["misiones completadas","missions completed","missions terminées","missões concluídas","missioni completate","misiuni finalizate","Missionen abgeschlossen","任務完了","已完成任务"]];
+const localeIndex=()=>['es','en','fr','pt','it','ro','de','ja','zh'].indexOf(language);
+function loc(value){const row=localeRows.find(r=>r[0]===value);return row?row[localeIndex()]:value;}
+function localizeStatic(){const root=$('gameMain');const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const original=node._templarOriginal??node.nodeValue;const trimmed=original.trim();if(localeRows.some(r=>r[0]===trimmed)){node._templarOriginal=original;node.nodeValue=original.replace(trimmed,loc(trimmed));}}}
+
+function translateMenu(){localizeStatic();document.documentElement.lang=language;for(const el of document.querySelectorAll('[data-menu]'))el.textContent=tr(Number(el.dataset.menu));$('resume').textContent=tr(9);$('restart').textContent=tr(2);$('pause').textContent=tr(10);$('mute').textContent=tr(audio.muted?12:11);$('pauseTitle').textContent=tr(10);$('frontLanguageSelect').value=language}
 function frontPage(id){for(const k of ['frontEnter','frontOptions','frontCities','frontLanguages','frontStore'])$(k).hidden=k!==id;$('frontBank').textContent=profile.bank;translateMenu()}
 function launchFront(mission,mode){$('frontMenu').hidden=true;$('gameMain').hidden=false;reset(mission);if(mode==='continue'&&profile.checkpoints[mission])resumeCheckpoint();else if(mode==='restart'){discardCheckpoint();deploy()}translateMenu()}
 const recentMission=()=>missionIsAvailable(lastMission)?lastMission:campaignFocus();
