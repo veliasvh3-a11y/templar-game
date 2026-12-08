@@ -41,7 +41,7 @@
   const padActions = new Set();
   let padButtons = [];
   let padName = '';
-  const particles = [];
+  const particles = [], blasts = [];
   const s = {};
   let balanceWarning = '';
   let lastView = '';
@@ -96,7 +96,7 @@
 
   function reset(mission = s.mission ?? campaignFocus()) {
     clearInputs();
-    particles.length = 0;
+    particles.length = 0; blasts.length = 0;
     selectedCell = null;
     Object.assign(s, {
       mission, phase: 'shop', paused: false, hp: 100, wave: 1, left: 0,
@@ -401,7 +401,27 @@
     }
   }
 
+  function blast(x,y,radius,duration) {
+    if(blasts.length >= 24) blasts.shift();
+    blasts.push({x,y,radius,duration,age:0});
+  }
+  function drawBlast(b) {
+    const t=b.age/b.duration, r=b.radius*(.22+.78*Math.sin(Math.min(1,t*3)*Math.PI/2));
+    const pixel=profile.settings.reduced?4:3;
+    const colors=['#261b24','#79272a','#c74425','#f77923','#ffbd32','#ffe967','#fff8d2'];
+    g.save();
+    g.globalAlpha=Math.min(1,(1-t)*3);
+    for(let iy=-Math.ceil(r/pixel);iy<=Math.ceil(r/pixel);iy++)for(let ix=-Math.ceil(r/pixel);ix<=Math.ceil(r/pixel);ix++){
+      const x=ix*pixel,y=iy*pixel,a=Math.atan2(y,x);
+      const d=Math.hypot(x,y)/(r*(1+.12*Math.cos(a*5+t*4)+.07*Math.sin(a*9)));
+      if(d>1)continue;
+      const c=Math.max(0,Math.min(6,Math.floor((1-d)*7)-Math.floor(Math.max(0,t-.4)*8)));
+      rect(Math.round(b.x+x),Math.round(b.y+y-t*8),pixel,pixel,colors[c]);
+    }
+    g.restore();
+  }
   function burst(x, y, color, count = 6) {
+    if(count===24 && color==='#ffab53') blast(x,y,30,.65);
     const available = Math.min(profile.settings.reduced ? Math.ceil(count * .25) : count, 160 - particles.length);
     for (let i = 0; i < available; i++) particles.push({
       x, y, vx: (Math.random() - .5) * 125, vy: -Math.random() * 95,
@@ -802,6 +822,8 @@
           const kind = s.hazards[hazardCount].kind;
           const cue = kind === 'spark-burst' ? 'selfburst' : kind === 'demon-flame' ? 'demon-flame' : 'firebomb';
           audio.play(cue);
+          const hazard=s.hazards[hazardCount];
+          if(kind==='spark-burst' && Number.isFinite(hazard.x)) blast(hazard.x, Number.isFinite(hazard.y)?hazard.y:floor-18,24,.55);
         }
       }
       combat.hit(s.projectiles, s.enemies.filter(e => e.x >= 0 && e.x < width), burst);
@@ -906,6 +928,7 @@
       for (const e of s.enemies) {
         e.h -= type === 'drone' ? 4 : 10;
         burst(e.x, e.y - 18, type === 'drone' ? '#85d4d7' : '#ffc87f', 14);
+        blast(e.x,e.y-18,type==='drone'?23:43,type==='drone'?.55:.85);
       }
     }
     say({ shield: 'Escudo activo', drone: 'Ataque de dron ejecutado', air: 'Bombardeo ejecutado', blessing: 'Bendición invocada' }[type]);
@@ -1445,6 +1468,7 @@
     }
     combat.draw(g, s.projectiles, s.clock, profile.settings.reduced);
     combat.drawHostile(g, s.hostile);
+    for (const b of blasts) drawBlast(b);
     for (const f of particles) rect(f.x, f.y, 2, 2, f.color);
     if (s.dragon) {
       const { phase, age } = s.dragon;
@@ -1658,6 +1682,8 @@
       else dt *= interventionSpeed;
     }
     tick(dt, realDt);
+    for(const b of blasts) b.age+=dt;
+    for(let i=blasts.length-1;i>=0;i--)if(blasts[i].age>=blasts[i].duration)blasts.splice(i,1);
     for (const f of particles) {
       f.x += f.vx * dt;
       f.y += f.vy * dt;
