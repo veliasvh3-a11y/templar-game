@@ -1015,6 +1015,7 @@
   function deploy() {
     if (s.paused) return;
     if (s.phase === 'shop') {
+      lastMission=s.mission;try{localStorage.setItem('templar.lastMission',String(s.mission))}catch{}
       delete profile.preparedWeapons[s.mission];
       s.attempt = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
       s.runSeed = seed || 1 + Math.floor(Math.random() * 1000000);
@@ -1110,7 +1111,7 @@
         $('briefing' + id).textContent = brief[field] || '';
       }
     }
-    $('settings').hidden = !inShop && !s.paused;
+    $('settings').hidden = !inShop;
     $('battleReadout').textContent = readout;
     $('captions').checked = profile.settings.captions;
     const volumePercent = Math.round(audio.volume * 100);
@@ -1136,7 +1137,7 @@
     if (s.paused) $('soundCaption').hidden = true;
     $('pause').setAttribute('aria-pressed', String(s.paused));
     $('mute').setAttribute('aria-pressed', String(audio.muted));
-    $('mute').textContent = audio.muted ? 'Activar sonido' : 'Silenciar';
+    $('mute').textContent = tr(audio.muted ? 12 : 11);
     $('start').hidden = active.includes(s.phase);
     $('start').disabled = s.paused;
     $('continueCheckpoint').hidden = !checkpoint || (!inShop && s.phase !== 'defeat');
@@ -1527,7 +1528,7 @@
   $('start').onclick = deploy;
   $('pause').onclick = () => setPause(!s.paused);
   $('resume').onclick = () => setPause(false);
-  $('restart').onclick = () => { discardCheckpoint(); reset(); };
+  $('restart').onclick = () => { discardCheckpoint(); reset(); deploy(); };
   $('continueCheckpoint').onclick = resumeCheckpoint;
   $('return').onclick = () => reset(campaignFocus());
   $('recruit').onclick = () => buy('mobile', 2, 30);
@@ -1569,6 +1570,7 @@
   const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', f: 'fire', a: 'left', d: 'right', w: 'jump' };
   const gameKey = key => key.length === 1 ? key.toLowerCase() : key;
   window.addEventListener('keydown', event => {
+    if (!$('frontMenu').hidden) return;
     if (event.key === 'Escape' && !event.repeat) setPause(!s.paused);
     if (s.dragon) {
       const key = gameKey(event.key);
@@ -1634,6 +1636,7 @@
 
   function pollController() {
     padActions.clear();
+    if (!$('frontMenu').hidden) return;
     if (!profile.settings.gamepad || !navigator.getGamepads || !document.hasFocus()) return;
     let pad;
     try {
@@ -1668,6 +1671,7 @@
   }
 
   function advance(realDt) {
+    if (!$('frontMenu').hidden) return;
     if (s.paused) return;
     if (s.dragon) {
       stepDragon(realDt);
@@ -1714,8 +1718,37 @@
     clearTimeout(captionTimer);
     captionTimer = setTimeout(() => { $('soundCaption').hidden = true; }, 1800);
   });
+  const langs={
+es:'Presiona barra espaciadora / toca aquí|Continuar|Reiniciar misión|Seleccionar ciudad|Idiomas|Tienda|Jugar|Atrás|Atuendos · Próximamente|Volver al juego|Pausa|Silenciar|Activar sonido',
+en:'Press Space / tap here|Continue|Restart mission|Select city|Languages|Shop|Play|Back|Outfits · Coming soon|Resume game|Pause|Mute|Unmute',
+fr:'Appuyez sur Espace / touchez ici|Continuer|Recommencer la mission|Choisir une ville|Langues|Boutique|Jouer|Retour|Tenues · Bientôt|Reprendre|Pause|Couper le son|Activer le son',
+pt:'Pressione Espaço / toque aqui|Continuar|Reiniciar missão|Selecionar cidade|Idiomas|Loja|Jogar|Voltar|Trajes · Em breve|Retomar jogo|Pausa|Silenciar|Ativar som',
+it:'Premi Spazio / tocca qui|Continua|Riavvia missione|Seleziona città|Lingue|Negozio|Gioca|Indietro|Costumi · Prossimamente|Riprendi|Pausa|Silenzia|Attiva audio',
+ro:'Apasă Spațiu / atinge aici|Continuă|Repornește misiunea|Alege orașul|Limbi|Magazin|Joacă|Înapoi|Ținute · În curând|Reia jocul|Pauză|Oprește sunetul|Pornește sunetul',
+de:'Leertaste drücken / hier tippen|Fortsetzen|Mission neu starten|Stadt auswählen|Sprachen|Shop|Spielen|Zurück|Outfits · Demnächst|Spiel fortsetzen|Pause|Stumm|Ton an',
+ja:'スペースキー / タップ|続ける|ミッション再開|都市選択|言語|ショップ|プレイ|戻る|衣装・近日公開|ゲームに戻る|一時停止|消音|消音解除',
+zh:'按空格键 / 点击这里|继续|重新开始任务|选择城市|语言|商店|开始|返回|服装 · 即将推出|返回游戏|暂停|静音|取消静音'};
+let language='es',lastMission=0;
+try{language=localStorage.getItem('templar.language')||'es';lastMission=Number(localStorage.getItem('templar.lastMission'))||0}catch{}
+if(!langs[language])language='es';
+const tr=i=>langs[language].split('|')[i];
+function translateMenu(){document.documentElement.lang=language;for(const el of document.querySelectorAll('[data-menu]'))el.textContent=tr(Number(el.dataset.menu));$('resume').textContent=tr(9);$('restart').textContent=tr(2);$('pause').textContent=tr(10);$('mute').textContent=tr(audio.muted?12:11);$('pauseTitle').textContent=tr(10);$('frontLanguageSelect').value=language}
+function frontPage(id){for(const k of ['frontEnter','frontOptions','frontCities','frontLanguages','frontStore'])$(k).hidden=k!==id;$('frontBank').textContent=profile.bank;translateMenu()}
+function launchFront(mission,mode){$('frontMenu').hidden=true;$('gameMain').hidden=false;reset(mission);if(mode==='continue'&&profile.checkpoints[mission])resumeCheckpoint();else if(mode==='restart'){discardCheckpoint();deploy()}translateMenu()}
+const recentMission=()=>missionIsAvailable(lastMission)?lastMission:campaignFocus();
+$('frontEnter').onclick=()=>frontPage('frontOptions');
+$('frontContinue').onclick=()=>launchFront(recentMission(),'continue');
+$('frontRestart').onclick=()=>launchFront(recentMission(),'restart');
+$('frontCity').onclick=()=>{options($('frontCitySelect'),world.cities.map((c,i)=>[i,c.name]).filter(([i])=>firstInCity(i)<=profile.unlocked),city());frontPage('frontCities')};
+$('frontGo').onclick=()=>launchFront(cityMissionLimit(Number($('frontCitySelect').value)),'select');
+$('frontLanguage').onclick=()=>frontPage('frontLanguages');
+$('frontShop').onclick=()=>frontPage('frontStore');
+for(const el of document.querySelectorAll('.frontBack'))el.onclick=()=>frontPage('frontOptions');
+$('frontLanguageSelect').onchange=()=>{language=$('frontLanguageSelect').value;try{localStorage.setItem('templar.language',language)}catch{}translateMenu()};
+window.addEventListener('keydown',event=>{if(!$('frontMenu').hidden&&event.code==='Space'){event.preventDefault();if(!$('frontEnter').hidden)frontPage('frontOptions')}});
   applySettings();
   reset();
+  frontPage('frontEnter');
   document.documentElement.dataset.ready = 'true';
   $('bootMessage').hidden = true;
   let last = performance.now();
