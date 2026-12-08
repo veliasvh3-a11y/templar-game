@@ -44,7 +44,7 @@
       sound.onclick=()=>{video.muted=false;sound.hidden=true;attempt()};
       window.addEventListener('keydown',e=>{if(!active)return;e.stopImmediatePropagation();if(e.code==='Space'){e.preventDefault();if(!e.repeat&&video.currentTime>=10)finish();else if(!e.repeat&&!play.hidden)play.click()}},true);
       document.addEventListener('DOMContentLoaded',async()=>{
-        const src='assets/intro/TEMPLAR_The_Last_Crusade_Intro.mp4';
+        const src='assets/intro/TEMPLAR_The_Last_Crusade_Intro.mov';
         try{const response=await fetch(src,{method:'HEAD'});if(!response.ok||finished)return}catch(e){return}
         active=true;overlay.hidden=false;menu().inert=true;video.src=src;timer=setTimeout(()=>{if(video.readyState<2)finish()},20000);
         try{await video.play()}catch(e){if(finished)return;video.muted=true;sound.hidden=false;await attempt()}
