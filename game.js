@@ -427,7 +427,7 @@
         if (o.type === 'spike' || Math.abs(o.x - x) > o.width / 2 + 5) continue;
         const artSurface = window.TemplarObstacleArt?.surface(o.city, o.missionSlot, o.type, .5 + (x - o.x) / o.width) ?? 1;
         const top = floor - o.height * Math.max(.85, artSurface);
-        if (previousY <= top + 2 && nextY >= top) ground = Math.min(ground, top);
+        if (previousY <= top + (entity.v <= 880 * dt + .01 ? 6 : 2) && nextY >= top - .5) ground = Math.min(ground, top);
       }
     }
     entity.y = Math.min(nextY, ground);
@@ -440,7 +440,7 @@
 
   function roadAdvance(x, next, y) {
     for (const obstacle of s.obstacles) {
-      if (obstacle.missionSlot === undefined || obstacle.type === 'spike' || y <= floor - obstacle.height + 2) continue;
+      if (obstacle.type === 'spike' || y <= floor - obstacle.height + 6) continue;
       const left = obstacle.x - obstacle.width / 2;
       const right = obstacle.x + obstacle.width / 2;
       if (next > x && x <= left && next > left) next = left;
