@@ -115,6 +115,7 @@
     audio.setPaused(false);
     showDragonPrompt();
     audio.setAmbience(false);
+    audio.setMission?.(mission);
     ui();
   }
 
