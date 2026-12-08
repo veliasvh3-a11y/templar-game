@@ -519,10 +519,19 @@ window.TemplarCombat = (() => {
     const wantsBreath = Boolean(hazards && e.attackCount % 2 === (e.openingBreath ? 0 : 1));
     if (e.openingBreath && e.attackCount === 0 && wantsBreath && !canReach) return;
     const breath = wantsBreath && canReach;
-    e.flameAim = breath ? { angle: aim(e, player, y) } : null;
+    e.flameAim = null;
+    if (breath) {
+      const { duration, reach, spread } = demonBreath;
+      e.attackPhase = 'breath';
+      e.phaseTimer = duration;
+      e.charge = 0;
+      hazards.push({kind:'demon-flame', x, y, angle:aim(e,player,y), reach, spread, life:duration, duration,
+        damage:enemyDamage(6 + Math.round(e.aggression * 2))});
+      return;
+    }
     e.attackPhase = 'warning';
-    e.phaseTimer = breath ? demonBreath.warning : 0.45;
-    e.charge = 0.01;
+    e.phaseTimer = .45;
+    e.charge = .01;
   }
 
   function bossIntent(e, player, duration, distance) {
@@ -783,30 +792,25 @@ window.TemplarCombat = (() => {
     const reach=breathReach(hazard);
     if(reach<1)return;
     const time=reduced?0:clock, step=3;
-    const palette=['#9d2925','#e34419','#ff7720','#ffb52c','#ffe65b','#fff5ac','#fffde8'];
     g.save();
     g.translate(hazard.x,hazard.y);
     g.rotate(hazard.angle);
-    g.globalAlpha*=Math.min(1,hazard.life/.16);
+    g.globalAlpha*=Math.min(1,hazard.life/.12);
+    const colors=['#a72c1d','#ed4718','#ff8520','#ffc52d','#fff078','#fffde0'];
     for(let x=0;x<reach;x+=step){
-      const t=x/reach, width=5+x*hazard.spread;
-      const center=Math.sin(x*.075-time*20)*width*.12;
-      for(let y=-Math.ceil(width/step)*step;y<=width;y+=step){
-        const edge=.83+.11*Math.sin(x*.17+y*.09-time*17)+.09*Math.sin(x*.32-y*.19-time*24);
-        const d=Math.abs(y-center)/width;
-        const tip=t>.82?1-(t-.82)*1.8:1;
-        if(d>edge*tip)continue;
-        const turbulence=.12*Math.sin(x*.23+y*.31-time*27)+.08*Math.sin(x*.09-y*.2-time*13);
-        const heat=1-d+turbulence-t*.15;
-        const c=Math.max(0,Math.min(6,Math.floor(heat*7)));
-        g.fillStyle=palette[c];
-        g.fillRect(x,y,Math.min(step,reach-x),step);
+      const t=x/reach, taper=Math.pow(Math.max(.001,1-t*t*t*t),.55);
+      const width=(6+x*hazard.spread)*taper;
+      const center=Math.sin(x*.045-time*16)*width*.12;
+      const edge=width*(.94+.10*Math.sin(x*.19-time*22)+.05*Math.sin(x*.39-time*13));
+      for(let k=0;k<colors.length;k++){
+        const fraction=[1,.87,.72,.56,.39,.21][k];
+        const half=Math.max(1.5,edge*fraction);
+        const shift=k?Math.sin(x*.085-time*19+k*.4)*width*.055:0;
+        const top=Math.floor((center+shift-half)/step)*step;
+        const bottom=Math.ceil((center+shift+half)/step)*step;
+        g.fillStyle=colors[k];
+        g.fillRect(x,top,Math.min(step,reach-x),bottom-top);
       }
-    }
-    if(!reduced)for(let i=0;i<24;i++){
-      const t=(i/24+time*2.1)%1,x=t*reach;
-      const y=Math.sin(i*7.31+time*9)*(5+x*hazard.spread)*1.04;
-      g.fillStyle=palette[2+i%4];g.fillRect(Math.floor(x/step)*step,Math.floor(y/step)*step,step,step);
     }
     g.restore();
   }
