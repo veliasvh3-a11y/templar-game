@@ -2056,12 +2056,36 @@ window.TemplarWorld = (() => {
     if (mine.phase === 'spent') {
       box(g, '#34303a', x - 11, STREET - 2, 22, 3);
       if (mine.timer <= 0) return;
-      const radius = 23 + Math.round((1 - mine.timer / .3) * 32);
+      const t = Math.max(0, Math.min(1, 1 - mine.timer / .85));
+      const size = 10 + 39 * Math.sin(Math.min(1, t * 2.8) * Math.PI / 2);
+      const cy = STREET - size * .72 - t * 8;
+      const palette = ['#19141c','#64232a','#b83924','#ef681c','#ffad25','#ffe54b','#fff8c4'];
       g.save();
-      g.globalAlpha = Math.min(1, mine.timer / .23);
-      polygon(g, '#c44d48', [[x - radius, STREET], [x, STREET - radius], [x + radius, STREET]]);
-      polygon(g, '#f4a557', [[x - radius * .65, STREET], [x + 3, STREET - radius * .8], [x + radius * .62, STREET]]);
-      box(g, '#fff0bd', x - 3, STREET - 13, 6, 12);
+      g.globalAlpha = t > .72 ? (1-t)/.28 : 1;
+      const pixel = 3;
+      for(let iy=-18;iy<=18;iy++) for(let ix=-18;ix<=18;ix++){
+        const px=ix*pixel, py=iy*pixel;
+        if(cy+py>STREET+2) continue;
+        const angle=Math.atan2(py,px);
+        const edge=1+.13*Math.cos(angle*5+t*4)+.09*Math.sin(angle*9-1);
+        const d=Math.hypot(px,py*1.04)/(size*edge);
+        const noise=Math.sin(ix*17.3+iy*9.1+Math.floor(t*9)*2)*.07;
+        if(d+noise>1)continue;
+        let c=Math.max(0,Math.min(6,Math.floor((1-d+noise)*7)));
+        if(t>.46)c=Math.max(0,c-Math.floor((t-.46)*12));
+        box(g,palette[c],Math.round(x+px),Math.round(cy+py),pixel,pixel);
+      }
+      if(!reduced) for(let j=0;j<18;j++){
+        const angle=Math.PI*(.08+j*.84/17), reach=12+t*(42+(j%4)*9);
+        const px=x+Math.cos(angle)*reach,py=STREET-Math.sin(angle)*reach+t*t*15;
+        box(g,j%3===0?'#fff1a0':'#ed6926',Math.round(px),Math.round(py),j%3+2,2);
+      }
+      if(t>.4)for(let j=0;j<7;j++){
+        const r=5+Math.floor(t*9), px=x+(j-3)*9+Math.sin(j*4)*7,py=STREET-24-t*44-(j%3)*8;
+        g.globalAlpha=(1-t)*.65;
+        box(g,'#38313a',Math.round(px-r),Math.round(py-r),r*2,r*2);
+        box(g,'#59505a',Math.round(px-r+3),Math.round(py-r),r,3);
+      }
       g.restore();
       return;
     }
