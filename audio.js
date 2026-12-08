@@ -460,6 +460,21 @@
 
   window.TemplarAudio = {
     unlock,
+    async menu(kind = 'select') {
+      if (muted || volume === 0 || !await unlock() || muted || volume === 0) return;
+      const now = context.currentTime;
+      if (now - (lastPlayed.get('menu') ?? -Infinity) < .07) return;
+      lastPlayed.set('menu', now);
+      if (kind === 'enter') {
+        tone(220,330,.12,.08,'triangle',0,master);
+        tone(440,660,.16,.065,'triangle',.08,master);
+      } else if (kind === 'back') {
+        tone(440,220,.12,.065,'triangle',0,master);
+      } else {
+        tone(330,490,.075,.065,'triangle',0,master);
+        tone(660,550,.09,.035,'sine',.035,master);
+      }
+    },
     play(event) {
       if (paused || !Object.prototype.hasOwnProperty.call(cues, event)) return;
       publishCue(event);
