@@ -188,3 +188,16 @@ footer { margin-top: 8px; }
 .front-bank{padding:8px 14px;background:#111820bb;border:1px solid #8a795c}
 #pauseMenu:not([hidden])>div{animation:menuReveal .2s ease-out;box-shadow:0 12px 40px #000b}
 @media(prefers-reduced-motion:reduce){.front-menu::before,.front-menu::after,.front-menu *,#pauseMenu>div{animation:none!important}}
+
+.front-menu:has(#frontCities:not([hidden])) .front-content{width:min(1000px,100%)}
+.front-menu:has(#frontCities:not([hidden])) .front-content h1{font-size:clamp(35px,6vw,65px)}
+.front-menu:has(#frontCities:not([hidden])) .front-cross{font-size:32px}
+.front-menu #frontCities{max-width:1000px}
+#frontCitySelect{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.front-menu .city-card{min-height:100px;background-size:cover;background-position:center;border:1px solid #6f7378;display:flex;flex-direction:column;justify-content:end;align-items:start;padding:9px;font-size:14px;letter-spacing:0;text-align:left}
+.city-card span{color:#f3c87d;font:700 13px monospace}
+.front-menu .city-card[aria-pressed=true]{border:2px solid #efc47e;box-shadow:0 0 12px #edb96955}
+.front-menu .city-card:disabled{filter:grayscale(1);opacity:.55}
+#frontMissionSelect{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.front-menu #frontMissionSelect button{border:1px solid #79736a;background:#202831;padding:5px;font-size:15px}
+.front-menu .city-card:hover:before,.front-menu #frontMissionSelect button:hover:before{content:none}
