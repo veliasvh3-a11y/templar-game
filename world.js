@@ -1989,7 +1989,7 @@ window.TemplarWorld = (() => {
         const firstStep = index === 0 && wave === 1;
         const followsSpike = type === 'spike' && route[index - 1]?.type === 'spike';
         if (firstStep || followsSpike) type = 'step';
-        const x = 180 + index * 109 + spacing[j] + Math.floor(rng() * 15);
+        let x = 180 + index * 109 + spacing[j] + Math.floor(rng() * 15);
         let width;
         let height;
         switch (type) {
@@ -1998,12 +1998,12 @@ window.TemplarWorld = (() => {
             height = 17 + Math.floor(rng() * 6) + severity;
             break;
           case 'platform':
-            width = 43 + (routeId === 'docks' ? 7 : 0) + Math.floor(rng() * 13);
-            height = Math.min(64, 42 + rise[j] + Math.floor(rng() * 11) + severity);
+            width = 70 + (routeId === 'docks' ? 7 : 0) + Math.floor(rng() * 16);
+            height = Math.min(59, 49 + rise[j] + Math.floor(rng() * 8) + severity);
             break;
           default:
-            width = 37 + Math.floor(rng() * 14);
-            height = 19 + Math.floor(rng() * 13) + severity;
+            width = 54 + Math.floor(rng() * 16);
+            height = 27 + Math.floor(rng() * 12) + severity;
         }
         const prop = { x, type, width, height, trim, deck };
         if (scene) {
@@ -2014,6 +2014,15 @@ window.TemplarWorld = (() => {
             const ratio = window.TemplarObstacleArt?.ratio(city, scene.slot, type);
             if (ratio > 0) prop.height = Math.min(height, Math.max(19, Math.round(width / ratio)));
           }
+        }
+        const previous = route[index - 1];
+        if (previous && previous.type !== 'spike' && type !== 'spike' && (index % 5 === 2 || index % 5 === 3)) {
+          prop.x = previous.x + (previous.width + prop.width) / 2 - 2;
+          if (index % 5 === 3) prop.height = Math.min(prop.height, previous.height + 5);
+        }
+        if (previous) {
+          const gap = previous.type === 'spike' || type === 'spike' ? 28 : -2;
+          prop.x = Math.max(prop.x, previous.x + (previous.width + prop.width) / 2 + gap);
         }
         route.push(prop);
       }
