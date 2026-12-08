@@ -1077,7 +1077,7 @@
     const interventionReady = canIntervene();
     const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de ' + wavesPerMission + '. ' + s.coins + ' monedas.';
     const signature = JSON.stringify([
-      status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
+      language, status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
       powerState, s.dragon?.phase, interventionReady, s.interventionUsed, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.battleMusicEnabled, audio.musicVolume, balanceWarning, padName
     ]);
     if (signature === lastView) return;
@@ -1739,8 +1739,8 @@ function localizeStatic(){const root=$('gameMain');const walker=document.createT
 
 function translateMenu(){localizeStatic();document.documentElement.lang=language;for(const el of document.querySelectorAll('[data-menu]'))el.textContent=tr(Number(el.dataset.menu));$('resume').textContent=tr(9);$('restart').textContent=tr(2);$('pause').textContent=tr(10);$('mute').textContent=tr(audio.muted?12:11);$('pauseTitle').textContent=tr(10);$('frontLanguageSelect').value=language}
 function frontPage(id){for(const k of ['frontEnter','frontOptions','frontCities','frontLanguages','frontStore'])$(k).hidden=k!==id;$('frontBank').textContent=profile.bank;translateMenu()}
-function launchFront(mission,mode){$('frontMenu').hidden=true;$('gameMain').hidden=false;reset(mission);if(mode==='continue'&&profile.checkpoints[mission])resumeCheckpoint();else if(mode==='restart'){discardCheckpoint();deploy()}translateMenu()}
-const recentMission=()=>missionIsAvailable(lastMission)?lastMission:campaignFocus();
+function launchFront(mission,mode){if(!missionIsAvailable(mission))return;lastView='';$('frontMenu').hidden=true;$('gameMain').hidden=false;reset(mission);if(mode==='continue'&&profile.checkpoints[mission])resumeCheckpoint();else if(mode==='continue')deploy();else if(mode==='restart'){discardCheckpoint();deploy()}translateMenu()}
+const recentMission=()=>{const saved=Object.keys(profile.checkpoints).map(Number).filter(missionIsAvailable);return saved.includes(lastMission)?lastMission:saved.length?Math.max(...saved):missionIsAvailable(lastMission)?lastMission:campaignFocus()};
 $('frontEnter').onclick=()=>frontPage('frontOptions');
 $('frontContinue').onclick=()=>launchFront(recentMission(),'continue');
 $('frontRestart').onclick=()=>launchFront(recentMission(),'restart');
@@ -1749,7 +1749,7 @@ function renderCityCards(){
  const host=$('frontCitySelect');host.replaceChildren();
  world.cities.forEach((c,i)=>{
  const first=firstInCity(i), locked=first>profile.unlocked, limit=cityMissionLimit(i);
- const completed=Array.from({length:missionsPerCity},(_,j)=>first+j).filter(id=>id<(profile.cityResets[first]||profile.unlocked)||(!profile.cityResets[first]&&profile.complete)).length;
+ const completed=Array.from({length:missionsPerCity},(_,j)=>first+j).filter(id=>profile.cityResets[first]?id<profile.cityResets[first]:id<profile.unlocked||profile.complete).length;
  const button=document.createElement('button');button.type='button';button.className='city-card';button.disabled=locked;button.setAttribute('aria-pressed',String(i===selectedFrontCity));
  const scene=[1,2,3,4,5,6,7,8,9,10].map(n=>window.TemplarScenery?.scene(i,n)).find(Boolean);
  if(scene)button.style.backgroundImage='linear-gradient(0deg,#10151aee,#10151a22),url("'+scene.file+'")';
@@ -1761,7 +1761,7 @@ function renderCityCards(){
 function renderFrontMissions(){
  const host=$('frontMissionSelect');host.replaceChildren();
  const first=firstInCity(selectedFrontCity);
- for(let j=0;j<missionsPerCity;j++){const id=first+j,b=document.createElement('button');b.type='button';b.disabled=!missionIsAvailable(id);b.textContent=String(j+1).padStart(2,'0')+(b.disabled?' 🔒':profile.records[id]?' ★':'');b.onclick=()=>{void audio.menu?.();launchFront(id,'select')};host.append(b)}
+ for(let j=0;j<missionsPerCity;j++){const id=first+j,b=document.createElement('button');b.type='button';b.disabled=!missionIsAvailable(id);b.textContent=String(j+1).padStart(2,'0')+(b.disabled?' 🔒':profile.records[id]?' ★':'');b.onclick=()=>launchFront(id,'select');host.append(b)}
 }
 $('frontCity').onclick=()=>{selectedFrontCity=city();renderCityCards();renderFrontMissions();frontPage('frontCities')};
 $('frontGo').onclick=()=>launchFront(cityMissionLimit(selectedFrontCity),'select');
@@ -1773,6 +1773,14 @@ window.addEventListener('keydown',event=>{if(!$('frontMenu').hidden&&event.code=
   document.addEventListener('click',event=>{const b=event.target.closest('button');if(b&&!b.disabled&&(b.closest('#frontMenu')||['pause','resume','restart'].includes(b.id)))void audio.menu?.(b.id==='frontEnter'?'enter':b.classList.contains('frontBack')||b.id==='resume'?'back':'select')},true);
   $('frontLanguageSelect').addEventListener('change',()=>{void audio.menu?.()});
   window.addEventListener('keydown',event=>{if(event.code==='Space'&&!event.repeat&&!$('frontMenu').hidden&&!$('frontEnter').hidden)void audio.menu?.('enter')},true);
+  window.addEventListener('keydown',event=>{
+    if($('frontMenu').hidden||event.repeat)return;
+    if(event.code==='Escape'){event.preventDefault();frontPage($('frontOptions').hidden?'frontOptions':'frontEnter');void audio.menu?.('back')}
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code)&&document.activeElement?.tagName!=='SELECT'){
+      const buttons=[...$('frontMenu').querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length);
+      if(!buttons.length)return;event.preventDefault();const i=buttons.indexOf(document.activeElement);buttons[(i+(event.code==='ArrowUp'||event.code==='ArrowLeft'?-1:1)+buttons.length)%buttons.length].focus();
+    }
+  });
   applySettings();
   reset();
   frontPage('frontEnter');
@@ -1782,6 +1790,7 @@ window.addEventListener('keydown',event=>{if(!$('frontMenu').hidden&&event.code=
   let lag = 0;
   let uiTime = 0;
   function loop(now) {
+    if (!$('frontMenu').hidden) { last=now; lag=0; requestAnimationFrame(loop); return; }
     pollController();
     const elapsed = clamp((now - last) / 1000, 0, .08);
     last = now;
