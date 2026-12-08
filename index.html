@@ -18,6 +18,40 @@
   <script defer src="game.js?v=0.57.3"></script>
 </head>
 <body>
+  <style>
+    #startupIntro{position:fixed;inset:0;z-index:2147483647;background:#000;display:grid;place-items:center}
+    #startupIntro[hidden]{display:none!important}
+    #startupIntro video{width:100%;height:100%;object-fit:contain}
+    #introActions{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));right:24px;display:flex;gap:12px;align-items:center;color:#fff;background:#000b;padding:12px;border-radius:8px}
+    #introActions button{color:#fff;background:#242424;border:1px solid #aaa;padding:10px;cursor:pointer}
+  </style>
+  <section id="startupIntro" aria-label="Introducción cinematográfica" hidden>
+    <video id="introVideo" playsinline preload="none"></video>
+    <div id="introActions"><button id="introPlay" hidden>Reproducir intro</button><button id="introSound" hidden>Activar sonido</button><button id="introSkip" disabled>Saltar intro (10 s)</button></div>
+  </section>
+  <script>
+    (() => {
+      const overlay=document.getElementById('startupIntro'), video=document.getElementById('introVideo'), play=document.getElementById('introPlay'), sound=document.getElementById('introSound'), skip=document.getElementById('introSkip');
+      let active=false, finished=false, timer;
+      const menu=()=>document.getElementById('frontMenu');
+      const finish=()=>{if(finished)return;finished=true;active=false;clearTimeout(timer);video.pause();overlay.hidden=true;if(menu())menu().inert=false;video.removeAttribute('src');video.load()};
+      const update=()=>{const left=Math.max(0,Math.ceil(10-video.currentTime));skip.disabled=video.currentTime<10;skip.textContent=skip.disabled?'Saltar intro ('+left+' s)':'Saltar intro · Espacio'};
+      const attempt=async()=>{try{await video.play();play.hidden=true}catch(e){if(finished)return;play.hidden=false}};
+      video.addEventListener('timeupdate',update);video.addEventListener('ended',finish);video.addEventListener('error',finish);
+      video.addEventListener('playing',()=>clearTimeout(timer));
+      skip.onclick=()=>{if(video.currentTime>=10)finish()};
+      play.onclick=()=>{video.muted=false;attempt()};
+      sound.onclick=()=>{video.muted=false;sound.hidden=true;attempt()};
+      window.addEventListener('keydown',e=>{if(!active)return;e.stopImmediatePropagation();if(e.code==='Space'){e.preventDefault();if(!e.repeat&&video.currentTime>=10)finish();else if(!e.repeat&&!play.hidden)play.click()}},true);
+      document.addEventListener('DOMContentLoaded',async()=>{
+        const src='assets/intro/TEMPLAR_The_Last_Crusade_Intro.mp4';
+        try{const response=await fetch(src,{method:'HEAD'});if(!response.ok||finished)return}catch(e){return}
+        active=true;overlay.hidden=false;menu().inert=true;video.src=src;timer=setTimeout(()=>{if(video.readyState<2)finish()},20000);
+        try{await video.play()}catch(e){if(finished)return;video.muted=true;sound.hidden=false;await attempt()}
+      });
+    })();
+  </script>
+
   <section id="frontMenu" class="front-menu"><div class="front-bank">◈ <output id="frontBank">0</output></div><div class="front-content"><div class="reliquary-art" aria-hidden="true"><div class="war-banner"><span>✚</span></div><div class="reliquary-seal">☧</div><div class="war-banner"><span>✚</span></div></div><div class="front-cross">✚</div><h1>TEMPLAR</h1><p class="front-sub">THE LAST CRUSADE</p><button id="frontEnter" data-menu="0">Presiona barra espaciadora / toca aquí</button><nav id="frontOptions" hidden class="arcade-options"><button id="frontContinue" data-menu="1"></button><button id="frontRestart" data-menu="2"></button><button id="frontCity" data-menu="3"></button><button id="frontLanguage" data-menu="4"></button><button id="frontShop" data-menu="5"></button></nav><div id="frontCities" hidden><div id="frontCitySelect" role="group"></div><div id="frontMissionSelect" role="group"></div><button id="frontGo" data-menu="6"></button><button class="frontBack" data-menu="7"></button></div><div id="frontLanguages" hidden><select id="frontLanguageSelect"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option><option value="ro">Română</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="zh">中文</option></select><button class="frontBack" data-menu="7"></button></div><div id="frontStore" hidden><p data-menu="8"></p><button class="frontBack" data-menu="7"></button></div></div><small>ALPHA 0.57.3</small></section><main id="gameMain" hidden>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
