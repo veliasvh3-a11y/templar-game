@@ -606,27 +606,7 @@ window.TemplarCombat = (() => {
   }
 
   function drawIntent(g, e) {
-    if (e.attackPhase === 'warning' && e.flameAim) {
-      const { angle } = e.flameAim;
-      const x = e.x + e.dir * 15;
-      const y = e.y - 8;
-      g.save();
-      g.translate(x, y);
-      g.rotate(angle);
-      g.fillStyle = '#d43b32';
-      g.strokeStyle = '#ffd086';
-      g.globalAlpha = 0.22 + 0.23 * e.charge;
-      g.setLineDash([6, 4]);
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.lineTo(demonBreath.reach, -demonBreath.reach * demonBreath.spread);
-      g.lineTo(demonBreath.reach, demonBreath.reach * demonBreath.spread);
-      g.closePath();
-      g.fill();
-      g.stroke();
-      g.restore();
-      return;
-    }
+    if (e.attackPhase === 'warning' && e.flameAim) return;
     if (e.attackPhase === 'warning' && (e.tactic === 'spark' || Number.isFinite(e.bombX))) {
       const spark = e.tactic === 'spark';
       const x = spark ? e.x : e.bombX;
@@ -800,43 +780,34 @@ window.TemplarCombat = (() => {
   }
 
   function drawBreath(g, hazard, clock, reduced) {
-    const reach = breathReach(hazard);
-    if (reach < 1) return;
-    const time = reduced ? 0 : clock;
-    const width = reach * hazard.spread;
-    const opening = Math.min(1, reach / 48);
+    const reach=breathReach(hazard);
+    if(reach<1)return;
+    const time=reduced?0:clock, step=3;
+    const palette=['#9d2925','#e34419','#ff7720','#ffb52c','#ffe65b','#fff5ac','#fffde8'];
     g.save();
-    g.translate(hazard.x, hazard.y);
+    g.translate(hazard.x,hazard.y);
     g.rotate(hazard.angle);
-    g.globalAlpha *= Math.min(1, hazard.life / .2);
-    const envelope = g.createLinearGradient(0, 0, reach, 0);
-    envelope.addColorStop(0, '#ffb25192');
-    envelope.addColorStop(.43, '#ff773b60');
-    envelope.addColorStop(.82, '#cc443941');
-    envelope.addColorStop(1, '#a8333400');
-    firePolygon(g, [[0, -4], [reach * .32, -width * .37 - 4], [reach * .51, -width * .46],
-      [reach * .75, -width * .81], [reach * .86, -width * .72], [reach, -width], [reach * .91, -width * .38],
-      [reach, -width * .17], [reach * .94, width * .33], [reach, width], [reach * .82, width * .72],
-      [reach * .73, width * .78], [reach * .47, width * .43], [reach * .25, width * .31 + 4], [0, 4]], envelope);
-    fireHaze(g, 'glow', 20 * opening, 0, 93 * opening, 47 * opening, .82);
-    for (let i = 0; i < 15; i++) {
-      const t = (i / 15 + time * 1.65) % 1;
-      const x = t * reach * .91;
-      const flow = Math.sin(i * 2.4 - time * 9) * (4 + t * width * .56);
-      const stride = Math.min(reach - x, 20 + t * 43);
-      const angle = Math.atan2(flow, Math.max(27, x)) * .37;
-      paintFire(g, x, flow, stride, 12 + t * 36, angle, flameFrame(time * 15 + i), .9 - t * .46);
-      if (!reduced && i % 3 === 0 && t > .4) {
-        fireHaze(g, 'smoke', x, flow, 17 + 27 * t, 16 + 17 * t, t * .46);
+    g.globalAlpha*=Math.min(1,hazard.life/.16);
+    for(let x=0;x<reach;x+=step){
+      const t=x/reach, width=5+x*hazard.spread;
+      const center=Math.sin(x*.075-time*20)*width*.12;
+      for(let y=-Math.ceil(width/step)*step;y<=width;y+=step){
+        const edge=.83+.11*Math.sin(x*.17+y*.09-time*17)+.09*Math.sin(x*.32-y*.19-time*24);
+        const d=Math.abs(y-center)/width;
+        const tip=t>.82?1-(t-.82)*1.8:1;
+        if(d>edge*tip)continue;
+        const turbulence=.12*Math.sin(x*.23+y*.31-time*27)+.08*Math.sin(x*.09-y*.2-time*13);
+        const heat=1-d+turbulence-t*.15;
+        const c=Math.max(0,Math.min(6,Math.floor(heat*7)));
+        g.fillStyle=palette[c];
+        g.fillRect(x,y,Math.min(step,reach-x),step);
       }
     }
-    for (let i = 0; i < 21; i++) {
-      const t = (i / 21 + time * 2.45) % 1;
-      const across = Math.sin(i * 2.39 + time * 5) * (4 + width * t * .86);
-      g.fillStyle = i % 3 ? '#ffb163c1' : '#fff1c9';
-      g.fillRect(Math.round(t * reach), Math.round(across), t > .6 ? 1.5 : 3, 1);
+    if(!reduced)for(let i=0;i<24;i++){
+      const t=(i/24+time*2.1)%1,x=t*reach;
+      const y=Math.sin(i*7.31+time*9)*(5+x*hazard.spread)*1.04;
+      g.fillStyle=palette[2+i%4];g.fillRect(Math.floor(x/step)*step,Math.floor(y/step)*step,step,step);
     }
-    paintFire(g, 0, 0, Math.min(45, reach), 17, 0, flameFrame(time * 24), .9);
     g.restore();
   }
 
