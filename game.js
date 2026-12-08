@@ -1744,13 +1744,35 @@ const recentMission=()=>missionIsAvailable(lastMission)?lastMission:campaignFocu
 $('frontEnter').onclick=()=>frontPage('frontOptions');
 $('frontContinue').onclick=()=>launchFront(recentMission(),'continue');
 $('frontRestart').onclick=()=>launchFront(recentMission(),'restart');
-$('frontCity').onclick=()=>{options($('frontCitySelect'),world.cities.map((c,i)=>[i,c.name]).filter(([i])=>firstInCity(i)<=profile.unlocked),city());frontPage('frontCities')};
-$('frontGo').onclick=()=>launchFront(cityMissionLimit(Number($('frontCitySelect').value)),'select');
+let selectedFrontCity=0;
+function renderCityCards(){
+ const host=$('frontCitySelect');host.replaceChildren();
+ world.cities.forEach((c,i)=>{
+ const first=firstInCity(i), locked=first>profile.unlocked, limit=cityMissionLimit(i);
+ const completed=Array.from({length:missionsPerCity},(_,j)=>first+j).filter(id=>id<(profile.cityResets[first]||profile.unlocked)||(!profile.cityResets[first]&&profile.complete)).length;
+ const button=document.createElement('button');button.type='button';button.className='city-card';button.disabled=locked;button.setAttribute('aria-pressed',String(i===selectedFrontCity));
+ const scene=[1,2,3,4,5,6,7,8,9,10].map(n=>window.TemplarScenery?.scene(i,n)).find(Boolean);
+ if(scene)button.style.backgroundImage='linear-gradient(0deg,#10151aee,#10151a22),url("'+scene.file+'")';
+ const name=document.createElement('strong');name.textContent=c.name;
+ const progress=document.createElement('span');progress.textContent=(locked?'🔒 ':completed===missionsPerCity?'☧ ':'')+completed+'/'+missionsPerCity;
+ button.append(name,progress);button.onclick=()=>{selectedFrontCity=i;renderCityCards();renderFrontMissions()};host.append(button);
+ });
+}
+function renderFrontMissions(){
+ const host=$('frontMissionSelect');host.replaceChildren();
+ const first=firstInCity(selectedFrontCity);
+ for(let j=0;j<missionsPerCity;j++){const id=first+j,b=document.createElement('button');b.type='button';b.disabled=!missionIsAvailable(id);b.textContent=String(j+1).padStart(2,'0')+(b.disabled?' 🔒':profile.records[id]?' ★':'');b.onclick=()=>{void audio.menu?.();launchFront(id,'select')};host.append(b)}
+}
+$('frontCity').onclick=()=>{selectedFrontCity=city();renderCityCards();renderFrontMissions();frontPage('frontCities')};
+$('frontGo').onclick=()=>launchFront(cityMissionLimit(selectedFrontCity),'select');
 $('frontLanguage').onclick=()=>frontPage('frontLanguages');
 $('frontShop').onclick=()=>frontPage('frontStore');
 for(const el of document.querySelectorAll('.frontBack'))el.onclick=()=>frontPage('frontOptions');
 $('frontLanguageSelect').onchange=()=>{language=$('frontLanguageSelect').value;try{localStorage.setItem('templar.language',language)}catch{}translateMenu()};
 window.addEventListener('keydown',event=>{if(!$('frontMenu').hidden&&event.code==='Space'){event.preventDefault();if(!$('frontEnter').hidden)frontPage('frontOptions')}});
+  document.addEventListener('click',event=>{const b=event.target.closest('button');if(b&&!b.disabled&&(b.closest('#frontMenu')||['pause','resume','restart'].includes(b.id)))void audio.menu?.(b.id==='frontEnter'?'enter':b.classList.contains('frontBack')||b.id==='resume'?'back':'select')},true);
+  $('frontLanguageSelect').addEventListener('change',()=>{void audio.menu?.()});
+  window.addEventListener('keydown',event=>{if(event.code==='Space'&&!event.repeat&&!$('frontMenu').hidden&&!$('frontEnter').hidden)void audio.menu?.('enter')},true);
   applySettings();
   reset();
   frontPage('frontEnter');
