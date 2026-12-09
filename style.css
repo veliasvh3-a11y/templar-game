@@ -292,3 +292,28 @@ main.in-flight .land-only { display: none !important; }
 main.in-flight .frame { border-color: #5f7f9e; box-shadow: 0 7px 24px #0009, inset 0 0 0 1px #2c4560; }
 main.in-flight #intervention:not(:disabled) { background: #6a4e1f; border-color: #f0c879; color: #fff3d6; box-shadow: 0 0 10px #f0c87966; }
 main.in-flight .controls button[data-k="up"], main.in-flight .controls button[data-k="down"] { min-width: 56px; }
+
+/* Desktop handheld layout: 720p and 800p landscape. */
+@media (min-width: 800px) and (max-width: 1400px) and (max-height: 850px) and (orientation: landscape) {
+  main { width: min(1200px,100%); padding: 6px 12px; }
+  .masthead { padding: 6px 10px; margin-bottom: 5px; }
+  canvas { max-height: 64vh; }
+  .command { padding: 5px 8px; }
+  .controls, .abilities { gap: 5px; margin-bottom: 3px; }
+  .controls button, .abilities button { min-height: 40px; padding: 5px 9px; }
+  .front-menu { padding: 42px 16px 30px; overflow: auto; }
+  .front-content h1 { font-size: clamp(44px,9vh,76px); }
+  .reliquary-art { height: 70px; }
+  .war-banner { height: 64px; width: 36px; font-size: 20px; padding-bottom: 10px; }
+  .reliquary-seal { width: 64px; height: 64px; font-size: 38px; }
+  .front-menu .city-card { min-height: 86px; }
+  .front-menu button:not(.city-card) { min-height: 46px; }
+  .front-menu nav.arcade-options button:first-child { min-height: 52px; }
+}
+button:focus, select:focus, input:focus, summary:focus, a:focus {
+  outline: 3px solid #e5c16b;
+  outline-offset: 2px;
+}
+.front-menu button:not(.city-card):focus {
+  box-shadow: inset 0 0 0 5px #ffe2a4,inset 0 0 0 8px #171a20;
+}
