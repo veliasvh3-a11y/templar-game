@@ -20,7 +20,8 @@
   const approachDistance = 350;
   const active = ['travel', 'combat'];
   const costs = { shield: 15, drone: 25, air: 40, blessing: 99 };
-  const supportPrice = 15;
+  const supportPrice = 30;
+  const weaponPrice = spec => Math.round(spec.price * .9);
   const supportMax = 7;
   const retryPrice = 35;
   const retriesBeforeReset = 3;
@@ -120,7 +121,7 @@
       blessing: null, dragon: null, dragonSeen: false, supportSilencedUntil: 0, intervention: null, interventionUsed: profile.usedInterventions[mission] === true, fireTick: {},
       notice: '', noticeTime: 0, effect: null, runSeed: seed, supportHealth: {},
       attempt: '', runTime: 0, defeated: 0, medal: null,
-      loadout: profile.preparedWeapons[mission] || store.freshLoadout()
+      loadout: clone(profile.cityWeapons[missionCity(mission)] || store.freshLoadout())
     });
     window.TemplarObstacleArt?.preload(city());
     weaponSelect = s.loadout.equipped[unitSelect];
@@ -365,7 +366,7 @@
     const { phase, ...data } = checkpoint;
     Object.assign(s, data, {
       supportHealth: { ...data.supportHealth },
-      loadout: data.loadout ? clone(data.loadout) : store.freshLoadout()
+      loadout: clone(profile.cityWeapons[city()] || data.loadout || store.freshLoadout())
     });
     startRoad();
     if (phase === 'deploy') {
@@ -1202,18 +1203,20 @@
   }
 
   function equip() {
-    if (s.phase !== 'shop' || s.paused) return;
+    if (!['shop','deploy'].includes(s.phase) || s.paused) return;
+    const fieldBuy=s.phase==='deploy';
     const spec = combat.weapons[weaponSelect];
     const inventory = s.loadout.weapons[unitSelect];
     if (!spec || !inventory) return;
     if (!inventory.includes(weaponSelect)) {
-      if (profile.bank < spec.price) return;
-      profile.bank -= spec.price;
+      const price=weaponPrice(spec);
+      if (profile.bank + (fieldBuy?s.coins:0) < price) return;
+      spendRecruitment(price,fieldBuy);
       inventory.push(weaponSelect);
     }
     s.loadout.equipped[unitSelect] = weaponSelect;
-    profile.preparedWeapons[s.mission] = s.loadout;
-    cash();
+    profile.cityWeapons[city()] = clone(s.loadout);
+    if(fieldBuy) saveCheckpoint(false); else cash();
     ui();
   }
 
@@ -1351,7 +1354,10 @@
       : world.cities[city()].name + (' · '+loc('MISIÓN')+' ') + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
     $('status').textContent = status || '';
     $('error').textContent = balanceWarning;
-    $('shop').hidden = !inShop;
+    $('shop').hidden = !inShop && !inDeploy;
+    $('shop').querySelector('.campaign').hidden = !inShop;
+    $('recruit').hidden = !inShop;
+    $('support').hidden = !inShop;
     $('briefing').hidden = !inShop;
     if (inShop) {
       const brief = world.briefing(city(), route());
@@ -1428,22 +1434,23 @@
         return [id, title + (done ? ' · Completada' : locked ? ' · Bloqueada' : ''), locked];
       }), s.mission);
       $('progress').textContent = completedMissions() + '/' + store.total + (' '+loc('misiones completadas'));
-      $('bank').textContent = profile.bank + (' '+loc('monedas'));
+    }
+    if(inShop || inDeploy) {
+      $('bank').textContent = (profile.bank + (inDeploy?s.coins:0)) + (' '+loc('monedas'));
       $('recruit').disabled = profile.mobile === 2 || profile.bank < 30 || s.paused;
       $('support').disabled = profile.support === supportMax || profile.bank < supportPrice || s.paused;
       $('shopNote').textContent = profile.mobile + '/2 móviles · ' + profile.support + '/7 apoyos';
       const units = [0, ...Array.from({ length: profile.mobile }, (_, i) => i + 1),
         ...Array.from({ length: profile.support }, (_, i) => i + 3)];
+      if(!units.includes(unitSelect)){unitSelect=0;weaponSelect=s.loadout.equipped[0];}
       options($('unit'), units.map(id => [id, unitName(id)]), unitSelect);
       options($('weapon'), combat.weapons.map((spec, i) => [i, spec.name +
-        (s.loadout.equipped[unitSelect] === i ? ' · Equipada' : s.loadout.weapons[unitSelect].includes(i) ? ' · Comprada' : ' · ' + spec.price)]), weaponSelect);
+        (s.loadout.equipped[unitSelect] === i ? ' · Equipada' : s.loadout.weapons[unitSelect].includes(i) ? ' · Comprada' : ' · ' + weaponPrice(spec))]), weaponSelect);
       $('weaponDetails').textContent = combat.weapons[weaponSelect].description || '';
-      $('armoryScope').textContent = checkpoint
-        ? 'Las compras preparan un intento nuevo. Al retomar, conservas las armas guardadas con la misión.'
-        : 'Cada intento incluye el fusil. Compra aquí las armas que quieras usar en esta misión.';
+      $('armoryScope').textContent = 'Armas −10 % · válidas para las tres misiones de esta ciudad.';
       const owns = s.loadout.weapons[unitSelect].includes(weaponSelect);
       $('equip').textContent = owns ? loc('Equipar') : loc('Comprar y equipar');
-      $('equip').disabled = s.paused || s.loadout.equipped[unitSelect] === weaponSelect || (!owns && profile.bank < combat.weapons[weaponSelect].price);
+      $('equip').disabled = s.paused || s.loadout.equipped[unitSelect] === weaponSelect || (!owns && profile.bank + (inDeploy?s.coins:0) < weaponPrice(combat.weapons[weaponSelect]));
     }
 
     if (inDeploy) {
