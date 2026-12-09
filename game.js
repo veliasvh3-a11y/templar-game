@@ -1997,51 +1997,72 @@
     });
   }
 
+  let padNav = 0;
+  function controllerMenu(root, direction, confirm, back) {
+    const items = Array.from(root.querySelectorAll('button, select, input, summary, a[href]')).filter(el =>
+      !el.disabled && !el.closest('[hidden], [inert]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+    if (!items.length) return;
+    let index = items.indexOf(document.activeElement);
+    if (direction) {
+      index = index < 0 ? (direction > 0 ? 0 : items.length - 1) : (index + direction + items.length) % items.length;
+      items[index].focus();
+    }
+    if (confirm) {
+      const target = items.includes(document.activeElement) ? document.activeElement : items[0];
+      target.focus();
+      if (target.tagName === 'SELECT') {
+        target.selectedIndex = (target.selectedIndex + 1) % target.options.length;
+        target.dispatchEvent(new Event('change', {bubbles:true}));
+      } else target.click();
+    }
+    if (back) {
+      const target = items.find(el => el.classList.contains('frontBack') || el.id === 'resume');
+      if (target) target.click();
+    }
+  }
   function pollController() {
     padActions.clear();
-    if (!$('frontMenu').hidden) return;
-    if (!profile.settings.gamepad || !navigator.getGamepads || !document.hasFocus()) return;
+    if (!profile.settings.gamepad || !navigator.getGamepads || !document.hasFocus()) { padButtons=[]; padName=''; padNav=0; return; }
     let pad;
-    try {
-      pad = Array.from(navigator.getGamepads()).find(device => device?.mapping === 'standard' && device.connected);
-    } catch {
-      return;
-    }
+    try { pad = Array.from(navigator.getGamepads()).find(device => device?.mapping === 'standard' && device.connected); }
+    catch { return; }
     const previous = padButtons;
     padButtons = pad ? pad.buttons.map(button => button.pressed) : [];
     padName = pad?.id || '';
-    if (!pad) return;
+    if (!pad) { padNav=0; return; }
     const edge = index => padButtons[index] && !previous[index];
-    if (edge(9)) setPause(!s.paused);
-    if (edge(0) && (!playing() || s.paused)) {
-      const checkpoint = profile.checkpoints[s.mission];
-      if (s.paused) setPause(false);
-      else if (['shop', 'defeat'].includes(s.phase) && checkpoint && (!checkpoint.retryRequired || profile.bank >= retryPrice)) resumeCheckpoint();
-      else deploy();
-      return;
-    }
-    if (flying() && !s.paused) {
+    const nav = pad.axes[1] < -.55 || pad.axes[0] < -.55 || padButtons[12] || padButtons[14] ? -1 :
+      pad.axes[1] > .55 || pad.axes[0] > .55 || padButtons[13] || padButtons[15] ? 1 : 0;
+    const direction = nav !== padNav ? nav : 0;
+    padNav = nav;
+    const intro = $('startupIntro');
+    if (intro && !intro.hidden) { controllerMenu(intro, direction, edge(0), false); return; }
+    if (!$('frontMenu').hidden) { controllerMenu($('frontMenu'), direction, edge(0), edge(1)); return; }
+    if (edge(9)) { setPause(!s.paused); return; }
+    if (s.paused) { controllerMenu($('pauseMenu'), direction, edge(0), edge(1)); return; }
+    if (!playing()) { controllerMenu($('gameMain'), direction, edge(0), edge(1)); return; }
+    if (flying()) {
       if (pad.axes[0] < -.35 || padButtons[14]) padActions.add('left');
       if (pad.axes[0] > .35 || padButtons[15]) padActions.add('right');
       if (pad.axes[1] < -.35 || padButtons[12]) padActions.add('up');
       if (pad.axes[1] > .35 || padButtons[13]) padActions.add('down');
       if (padButtons[2] || padButtons[7]) padActions.add('fire');
       if (edge(2) || edge(7)) flightEdges.fire = true;
-      if (edge(0)) flightEdges.dodge = true;
-      if (edge(8)) flightEdges.special = true;
+      if (edge(0) || edge(6)) flightEdges.dodge = true;
+      if (edge(3) || edge(8)) flightEdges.special = true;
       return;
     }
-    if (!active.includes(s.phase) || s.paused || s.dragon) return;
+    if (!active.includes(s.phase) || s.dragon) return;
     if (pad.axes[0] < -.35 || padButtons[14]) padActions.add('left');
     if (pad.axes[0] > .35 || padButtons[15]) padActions.add('right');
     if (padButtons[0]) padActions.add('jump');
     if (padButtons[2] || padButtons[7]) padActions.add('fire');
     if (edge(2) || edge(7)) triggerFire();
-    if (edge(1)) power('blessing');
-    if (edge(3)) power('shield');
+    if (edge(1) || edge(6)) power('shield');
+    if (edge(3) || edge(8)) invokeIntervention();
+    if (edge(12)) power('blessing');
     if (edge(4)) power('drone');
     if (edge(5)) power('air');
-    if (edge(8)) invokeIntervention();
   }
 
   function advance(realDt) {
@@ -2215,8 +2236,8 @@ window.addEventListener('keydown',event=>{if(!$('frontMenu').hidden&&event.code=
   let lag = 0;
   let uiTime = 0;
   function loop(now) {
-    if (!$('frontMenu').hidden) { last=now; lag=0; requestAnimationFrame(loop); return; }
     pollController();
+    if (!$('frontMenu').hidden) { last=now; lag=0; requestAnimationFrame(loop); return; }
     const elapsed = clamp((now - last) / 1000, 0, .08);
     last = now;
     lag += elapsed;
