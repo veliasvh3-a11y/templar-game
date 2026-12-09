@@ -36,6 +36,7 @@
   const warDrums = { path: 'assets/war-drums.mp3', gain: .20, offset: 0 };
   const soundtrack = ['A','B','C','D','E','F'].map(id=>({path:'assets/soundtrack/'+id+'.mp3',gain:.65,offset:0}));
   const missionMusic='DFABCEFAB CDE AFC BED FBA ECD BDF ACE'.replace(/ /g,'');
+  const menuTrack={path:'assets/soundtrack/Menu.mp3',gain:.5,offset:0,menu:true};
   let missionTrack=null;
   let context;
   let master;
@@ -642,7 +643,7 @@
       source.connect(fade);
       fade.connect(musicBus);
       fade.gain.setValueAtTime(0, now);
-      fade.gain.setTargetAtTime(track.gain, now, .09);
+      fade.gain.setTargetAtTime(track.gain, now, track.menu ? .35 : .09);
       source.onended = () => {
         source.disconnect();
         fade.disconnect();
@@ -654,8 +655,8 @@
       track.offset = (track.offset + now - startedAt) % track.buffer.duration;
       track.playback = null;
       fade.gain.cancelScheduledValues(now);
-      fade.gain.setTargetAtTime(0, now, .035);
-      source.stop(now + .15);
+      fade.gain.setTargetAtTime(0, now, track.menu ? .4 : .035);
+      source.stop(now + (track.menu ? 2 : .15));
     }
   }
 
@@ -664,6 +665,9 @@
     const now = context.currentTime;
     musicBus.gain.setTargetAtTime(musicVolume, now, .05);
     const shouldPlay = context.state === 'running' && ambience && !flight.wanted && musicEnabled && !paused && !muted && volume > 0 && musicVolume > 0;
+    const menu=document.getElementById('frontMenu'), intro=document.getElementById('startupIntro');
+    const menuVisible=menu && !menu.hidden && (!intro || intro.hidden) && !window.templarIntroPending;
+    syncTrack(menuTrack,Boolean(menuVisible && !menuTrack.failed && context.state==='running' && musicEnabled && !paused && !muted && volume>0 && musicVolume>0),now);
     syncFlight(now);
     const selected=missionTrack&&!missionTrack.failed?missionTrack:null;
     for(const track of soundtrack)syncTrack(track,shouldPlay&&track===selected,now);
@@ -769,6 +773,7 @@
 
   window.TemplarAudio = {
     unlock,
+    refreshMenuMusic: syncMusic,
     async menu(kind = 'select') {
       if (muted || volume === 0 || !await unlock() || muted || volume === 0) return;
       const now = context.currentTime;
