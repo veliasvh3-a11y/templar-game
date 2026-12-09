@@ -1342,6 +1342,33 @@
     }
   }
 
+  // Contextual controller legend, shared by desktop and browser.
+  function updateControlGuide() {
+    const connected = !!padName;
+    const guide = $('controllerGuide');
+    guide.hidden = !connected;
+    const labels = s.phase === 'deploy'
+      ? [['D-pad','Mover cursor'],['A','Seleccionar / colocar'],['B','Cancelar'],['LB','Comprar apoyo'],['RB','Comenzar horda']]
+      : flightScreen()
+      ? [['LS / D-pad','Mover'],['X / RT','Fuego'],['A / LT','Esquivar'],['Y / View','Triple Cruz'],['Menu','Pausa']]
+      : [['LS / D-pad','Mover'],['A','Saltar'],['X / RT','Fuego'],['B / LT','Escudo'],['Y / View','Intervención celestial'],['LB','Dron'],['RB','Aéreo'],['↑','Bendición'],['Menu','Pausa']];
+    const key = JSON.stringify([connected,language,labels]);
+    if (guide.dataset.key === key) return;
+    guide.dataset.key = key;
+    guide.replaceChildren();
+    for (const [button, action] of labels) {
+      const item = document.createElement('span');
+      const badge = document.createElement('kbd');
+      badge.textContent = button;
+      badge.dataset.button = button;
+      item.append(badge, document.createTextNode(' ' + loc(action)));
+      guide.append(item);
+    }
+    $('pauseControlGuide').textContent = connected
+      ? labels.map(([button,action]) => button + ' ' + loc(action)).join(' · ')
+      : (flightScreen() ? $('flightKeyboardGuide') : $('landKeyboardGuide')).textContent;
+  }
+
   function ui() {
     const status = s.noticeTime > 0 && s.phase !== 'victory' && s.phase !== 'defeat' ? s.notice : orderText();
     const powerState = Object.keys(costs).map(canUsePower);
@@ -1358,6 +1385,7 @@
       language, status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
       powerState, s.dragon?.phase, interventionReady, s.interventionUsed, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.battleMusicEnabled, audio.musicVolume, balanceWarning, padName
     ]);
+    updateControlGuide();
     if (signature === lastView) return;
     lastView = signature;
     const inShop = s.phase === 'shop';
@@ -1411,7 +1439,7 @@
     $('reducedEffects').checked = profile.settings.reduced;
     $('gamepadStatus').hidden = !profile.settings.gamepad;
     $('gamepadStatus').textContent = padName
-      ? 'Mando conectado · A salta · X dispara · Y escudo · B bendición · LB dron · RB aéreo · View intervención · Start pausa · Vuelo: A esquiva · View Triple Cruz'
+      ? 'Mando conectado · A salta · X/RT dispara · B/LT escudo · ↑ bendición · LB dron · RB aéreo · Y/View intervención · Menu pausa · Vuelo: A/LT esquiva · Y/View Triple Cruz'
       : 'Pulsa un botón en un mando estándar conectado.';
     $('deployment').hidden = !inDeploy;
     $('controls').hidden = !playing();
