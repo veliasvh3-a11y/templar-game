@@ -1572,7 +1572,7 @@
       outline.drawImage(commanderCanvas, dx, dy);
     }
     outline.globalCompositeOperation = 'source-in';
-    outline.fillStyle = '#ffd34f';
+    outline.fillStyle = '#c9a34e';
     outline.fillRect(0, 0, 128, 128);
     outline.globalCompositeOperation = 'destination-out';
     outline.drawImage(commanderCanvas, 0, 0);
