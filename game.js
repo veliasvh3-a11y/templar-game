@@ -1636,7 +1636,7 @@
       g.translate(0, stage.groundY - floor * stage.yScale);
       g.scale(1, stage.yScale);
     }
-    if (defense) formation(stage);
+    if (s.phase === 'deploy') formation(stage);
     if (s.phase === 'travel') {
       approachMarker();
       for (const o of s.obstacles) world.drawObstacle(g, o, o.x - s.world + s.player.x, s.clock, profile.settings.reduced);
