@@ -70,8 +70,8 @@
     const first = firstInCity(index);
     return profile.cityResets[first] || Math.min(first + missionsPerCity - 1, profile.unlocked);
   };
-  const missionIsAvailable = mission => mission >= 1 && mission <= cityMissionLimit(missionCity(mission));
-  const campaignFocus = () => profile.retryFocus || profile.unlocked;
+  const missionIsAvailable = mission => mission >= 1 && mission <= cityMissionLimit(missionCity(mission)) && !Object.entries(profile.flightFailures).some(([to,n])=>n>=3 && missionCity(mission)>=Number(to));
+  const campaignFocus = () => {const blocked=Object.keys(profile.flightFailures).map(Number).filter(i=>profile.flightFailures[i]>=3).sort((a,b)=>a-b)[0];return blocked ? firstInCity(blocked)-1 : profile.retryFocus || profile.unlocked;};
   const completedMissions = () => {
     const total = profile.complete ? store.total : profile.unlocked - 1;
     return total - Object.entries(profile.cityResets)
@@ -1416,7 +1416,7 @@
 
     if (inShop) {
       options($('city'), world.cities.map((entry, i) => {
-        const locked = firstInCity(i) > profile.unlocked;
+        const locked = !missionIsAvailable(firstInCity(i));
         return [i, entry.name + (locked ? ' · Bloqueada' : ''), locked];
       }), city());
       options($('mission'), Array.from({ length: missionsPerCity }, (_, i) => {
@@ -1786,7 +1786,7 @@
   $('start').onclick = deploy;
   $('pause').onclick = () => setPause(!s.paused);
   $('resume').onclick = () => setPause(false);
-  $('restart').onclick = () => { discardCheckpoint(); reset(); deploy(); };
+  $('restart').onclick = () => { if(flightScreen()){if(s.phase==='flight-down'){s.paused=false;retryFlight();}else {setPause(false);}return;} discardCheckpoint(); reset(); deploy(); };
   $('intervention').addEventListener('click', () => {
     if (flying() && !s.paused) flightEdges.special = true;
   });
@@ -1814,7 +1814,7 @@
   $('testaudio').onclick = async () => { $('audioStatus').textContent = await audio.test(); };
   $('city').onchange = () => {
     const index = Number($('city').value);
-    if (firstInCity(index) <= profile.unlocked) reset(cityMissionLimit(index));
+    if (missionIsAvailable(cityMissionLimit(index))) reset(cityMissionLimit(index));
   };
   $('mission').onchange = () => {
     const requested = Number($('mission').value);
@@ -2070,7 +2070,7 @@ function localizeStatic(){const root=$('gameMain');const walker=document.createT
 function translateMenu(){ $('return').textContent=({es:'Salir al menú principal',en:'Exit to main menu',fr:'Quitter vers le menu principal',pt:'Sair para o menu principal',it:'Torna al menu principale',ro:'Ieșire la meniul principal',de:'Zum Hauptmenü',ja:'メインメニューへ戻る',zh:'返回主菜单'})[language]||'Exit to main menu';localizeStatic();document.documentElement.lang=language;for(const el of document.querySelectorAll('[data-menu]'))el.textContent=tr(Number(el.dataset.menu));$('resume').textContent=tr(9);$('restart').textContent=tr(2);$('pause').textContent=tr(10);$('mute').textContent=tr(audio.muted?12:11);$('pauseTitle').textContent=tr(10);$('frontLanguageSelect').value=language}
 function frontPage(id){for(const k of ['frontEnter','frontOptions','frontCities','frontLanguages','frontStore'])$(k).hidden=k!==id;$('frontBank').textContent=profile.bank;translateMenu()}
 function launchFront(mission,mode){if(!missionIsAvailable(mission))return;lastView='';$('frontMenu').hidden=true;$('gameMain').hidden=false;reset(mission);if(mode==='continue'&&profile.checkpoints[mission])resumeCheckpoint();else if(mode==='continue')deploy();else if(mode==='restart'){discardCheckpoint();deploy()}translateMenu()}
-const recentMission=()=>{const saved=Object.keys(profile.checkpoints).map(Number).filter(missionIsAvailable);return saved.includes(lastMission)?lastMission:saved.length?Math.max(...saved):missionIsAvailable(lastMission)?lastMission:campaignFocus()};
+const recentMission=()=>{if(Object.values(profile.flightFailures).some(n=>n>=3))return campaignFocus();const saved=Object.keys(profile.checkpoints).map(Number).filter(missionIsAvailable);return saved.includes(lastMission)?lastMission:saved.length?Math.max(...saved):missionIsAvailable(lastMission)?lastMission:campaignFocus()};
 $('frontEnter').onclick=()=>frontPage('frontOptions');
 $('frontContinue').onclick=()=>launchFront(recentMission(),'continue');
 $('frontRestart').onclick=()=>launchFront(recentMission(),'restart');
@@ -2078,7 +2078,7 @@ let selectedFrontCity=0;
 function renderCityCards(){
  const host=$('frontCitySelect');host.replaceChildren();
  world.cities.forEach((c,i)=>{
- const first=firstInCity(i), locked=first>profile.unlocked, limit=cityMissionLimit(i);
+ const first=firstInCity(i), locked=!missionIsAvailable(first), limit=cityMissionLimit(i);
  const completed=Array.from({length:missionsPerCity},(_,j)=>first+j).filter(id=>profile.cityResets[first]?id<profile.cityResets[first]:id<profile.unlocked||profile.complete).length;
  const button=document.createElement('button');button.type='button';button.className='city-card';button.disabled=locked;button.setAttribute('aria-pressed',String(i===selectedFrontCity));
  const scene=[1,2,3,4,5,6,7,8,9,10].map(n=>window.TemplarScenery?.scene(i,n)).find(Boolean);
