@@ -78,9 +78,9 @@ test('los límites de compra y el equipamiento individual resisten una recarga',
   await page.locator('#weapon').selectOption('2');
   await page.locator('#equip').tap();
   const profile = await page.evaluate(() => window.templarQA.profile());
-  expect(profile.bank).toBe(912);
-  expect(profile.preparedWeapons[1].equipped[9]).toBe(2);
-  expect(profile.preparedWeapons[1].equipped[0]).toBe(0);
+  expect(profile.bank).toBe(901);
+  expect(profile.cityWeapons[0].equipped[9]).toBe(2);
+  expect(profile.cityWeapons[0].equipped[0]).toBe(0);
   expect(profile.slots.filter(Boolean)).toHaveLength(7);
   await page.reload();
   expect(await page.evaluate(() => window.templarQA.profile())).toEqual(profile);
@@ -140,3 +140,20 @@ test('traslada una partida guardada de una ruta conservada y conserva intacto el
   expect((await readProfile()).checkpoints).toEqual({5: kept});
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('templar-save-v1')))).toEqual(old);
 });
+
+ test('city armory retains weapons across missions and isolates cities', async ({page}) => {
+ await page.addInitScript(()=>{if(!localStorage.getItem('templar-save-v2'))localStorage.setItem('templar-save-v2',JSON.stringify({bank:200,unlocked:4}));});
+ await page.route('**/assets/intro/**',r=>r.fulfill({status:404,body:''}));
+ await page.goto('/?qa=1');
+ await page.evaluate(()=>{document.getElementById('frontMenu').hidden=true;document.getElementById('gameMain').hidden=false;});
+ await page.locator('#city').selectOption('0');
+ await page.locator('#mission').selectOption('1');
+ await page.locator('#unit').selectOption('0');
+ await page.locator('#weapon').selectOption('1');
+ await page.locator('#equip').click();
+ expect(await page.evaluate(()=>window.templarQA.profile().bank)).toBe(175);
+ await page.locator('#mission').selectOption('2');
+ expect(await page.evaluate(()=>window.templarQA.state().loadout.equipped[0])).toBe(1);
+ await page.locator('#city').selectOption('1');
+ expect(await page.evaluate(()=>window.templarQA.state().loadout.equipped[0])).toBe(0);
+ });
