@@ -1,8 +1,8 @@
 # TEMPLAR · The Last Crusade
 
-Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.43 contiene diez ciudades, tres misiones por ciudad y cinco hordas por misión. La tercera misión de cada ciudad termina con un jefe.
+Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.58 contiene diez ciudades, tres misiones por ciudad y cinco hordas por misión. La tercera misión de cada ciudad termina con un jefe. Entre una ciudad y la siguiente, la escuadra cruza el cielo en un vuelo de combate.
 
-[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.43.md) · [Créditos de música](docs/music-credits.md)
+[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.58.md) · [Créditos de música](docs/music-credits.md)
 
 La escena se dibuja a 1280 × 720 con las ilustraciones y hojas de sprites entregadas para el juego. El fondo cambia con cada misión y el informe previo identifica el lugar emblemático que aparece.
 
@@ -15,6 +15,8 @@ En la tienda puedes reclutar hasta dos acompañantes y siete apoyos. En la tiend
 Cada recorrido tiene 24 obstáculos, minas de proximidad y más demonios voladores. La luz y la señal en el suelo avisan antes de que estallen las minas.
 
 Durante el despliegue puedes comprar y colocar refuerzos. Los apoyos pierden salud y, si caen, puedes reponerlos en el siguiente despliegue. La reposición cuesta 15 monedas y conserva su armamento. Se cobra primero del saldo de la misión. Si falta alguna moneda, se toma del tesoro.
+
+Al ganar la tercera misión de una ciudad, **Volar a** lleva a la escuadra a la siguiente en un vuelo de unos dos minutos y medio con vista cenital. Pilotas la nave Templar I junto a una nave de escolta. Muévete con las flechas o WASD, dispara con **F** y esquiva con **Espacio** o **Shift**. **5** lanza la **Triple Cruz** cuando está cargada. En pantalla táctil, usa las flechas, **Fuego**, **Esquivar** y **Triple Cruz**. Con mando, la cruceta o el stick mueven, **X** dispara, **A** esquiva y **View** lanza la Triple Cruz. Cada vuelo se juega una vez y sus monedas van al tesoro. Si derriban al comandante, puedes reintentarlo gratis.
 
 Durante una horda puedes activar la **Intervención celestial** una vez gratis por misión con su botón, con **5** en teclado o con **View** en un mando estándar.
 
