@@ -1,0 +1,425 @@
+{
+ "id": "boss03",
+ "city": 2,
+ "image": "boss03.webp",
+ "w": 912,
+ "h": 750,
+ "facing": 1,
+ "bodyHeight": 122,
+ "anims": {
+  "idle": {
+   "fps": 6,
+   "loop": true,
+   "frames": [
+    {
+     "x": 162,
+     "y": 2,
+     "w": 151,
+     "h": 128,
+     "ax": 79,
+     "ay": 127
+    },
+    {
+     "x": 752,
+     "y": 2,
+     "w": 136,
+     "h": 128,
+     "ax": 74,
+     "ay": 127
+    },
+    {
+     "x": 315,
+     "y": 2,
+     "w": 151,
+     "h": 128,
+     "ax": 78,
+     "ay": 127
+    },
+    {
+     "x": 612,
+     "y": 2,
+     "w": 138,
+     "h": 128,
+     "ax": 76,
+     "ay": 127
+    },
+    {
+     "x": 2,
+     "y": 142,
+     "w": 135,
+     "h": 128,
+     "ax": 71,
+     "ay": 127
+    },
+    {
+     "x": 468,
+     "y": 2,
+     "w": 142,
+     "h": 128,
+     "ax": 79,
+     "ay": 127
+    }
+   ]
+  },
+  "walk": {
+   "fps": 9,
+   "loop": true,
+   "frames": [
+    {
+     "x": 162,
+     "y": 392,
+     "w": 149,
+     "h": 95,
+     "ax": 83,
+     "ay": 94
+    },
+    {
+     "x": 603,
+     "y": 392,
+     "w": 133,
+     "h": 95,
+     "ax": 75,
+     "ay": 94
+    },
+    {
+     "x": 738,
+     "y": 392,
+     "w": 133,
+     "h": 95,
+     "ax": 71,
+     "ay": 94
+    },
+    {
+     "x": 463,
+     "y": 392,
+     "w": 138,
+     "h": 95,
+     "ax": 86,
+     "ay": 94
+    },
+    {
+     "x": 313,
+     "y": 392,
+     "w": 148,
+     "h": 95,
+     "ax": 95,
+     "ay": 94
+    },
+    {
+     "x": 2,
+     "y": 392,
+     "w": 158,
+     "h": 95,
+     "ax": 88,
+     "ay": 94
+    }
+   ]
+  },
+  "dash": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 489,
+     "w": 127,
+     "h": 90,
+     "ax": 81,
+     "ay": 89
+    },
+    {
+     "x": 131,
+     "y": 489,
+     "w": 172,
+     "h": 89,
+     "ax": 110,
+     "ay": 88
+    },
+    {
+     "x": 678,
+     "y": 489,
+     "w": 223,
+     "h": 88,
+     "ax": 148,
+     "ay": 87
+    },
+    {
+     "x": 305,
+     "y": 489,
+     "w": 371,
+     "h": 88,
+     "ax": 259,
+     "ay": 87
+    }
+   ]
+  },
+  "claw": {
+   "fps": 11,
+   "loop": false,
+   "frames": [
+    {
+     "x": 447,
+     "y": 272,
+     "w": 128,
+     "h": 107,
+     "ax": 70,
+     "ay": 106
+    },
+    {
+     "x": 727,
+     "y": 272,
+     "w": 143,
+     "h": 99,
+     "ax": 72,
+     "ay": 98
+    },
+    {
+     "x": 577,
+     "y": 272,
+     "w": 148,
+     "h": 105,
+     "ax": 78,
+     "ay": 104
+    },
+    {
+     "x": 139,
+     "y": 272,
+     "w": 175,
+     "h": 117,
+     "ax": 94,
+     "ay": 116
+    },
+    {
+     "x": 565,
+     "y": 142,
+     "w": 160,
+     "h": 118,
+     "ax": 75,
+     "ay": 117
+    },
+    {
+     "x": 2,
+     "y": 272,
+     "w": 135,
+     "h": 118,
+     "ax": 75,
+     "ay": 117
+    }
+   ]
+  },
+  "cast": {
+   "fps": 9,
+   "loop": false,
+   "frames": [
+    {
+     "x": 289,
+     "y": 142,
+     "w": 139,
+     "h": 119,
+     "ax": 76,
+     "ay": 118
+    },
+    {
+     "x": 316,
+     "y": 272,
+     "w": 129,
+     "h": 113,
+     "ax": 71,
+     "ay": 112
+    },
+    {
+     "x": 430,
+     "y": 142,
+     "w": 133,
+     "h": 119,
+     "ax": 71,
+     "ay": 118
+    },
+    {
+     "x": 139,
+     "y": 142,
+     "w": 148,
+     "h": 122,
+     "ax": 72,
+     "ay": 121
+    },
+    {
+     "x": 727,
+     "y": 142,
+     "w": 154,
+     "h": 118,
+     "ax": 65,
+     "ay": 117
+    }
+   ]
+  },
+  "special": {
+   "fps": 9,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 670,
+     "w": 116,
+     "h": 78,
+     "ax": 57,
+     "ay": 77
+    },
+    {
+     "x": 594,
+     "y": 581,
+     "w": 138,
+     "h": 80,
+     "ax": 72,
+     "ay": 79
+    },
+    {
+     "x": 120,
+     "y": 670,
+     "w": 159,
+     "h": 75,
+     "ax": 77,
+     "ay": 74
+    },
+    {
+     "x": 734,
+     "y": 581,
+     "w": 162,
+     "h": 79,
+     "ax": 79,
+     "ay": 78
+    },
+    {
+     "x": 2,
+     "y": 581,
+     "w": 158,
+     "h": 87,
+     "ax": 65,
+     "ay": 86
+    },
+    {
+     "x": 162,
+     "y": 581,
+     "w": 142,
+     "h": 86,
+     "ax": 63,
+     "ay": 85
+    }
+   ]
+  }
+ },
+ "events": {
+  "cast": 4,
+  "claw": 3,
+  "special": 3
+ },
+ "muzzle": {
+  "cast": [
+   64,
+   -41
+  ],
+  "claw": [
+   43,
+   -55
+  ]
+ },
+ "fx": {
+  "orb": {
+   "fps": 12,
+   "loop": true,
+   "frames": [
+    {
+     "x": 670,
+     "y": 670,
+     "w": 68,
+     "h": 41,
+     "ax": 51,
+     "ay": 17
+    },
+    {
+     "x": 437,
+     "y": 670,
+     "w": 74,
+     "h": 44,
+     "ax": 56,
+     "ay": 21
+    },
+    {
+     "x": 360,
+     "y": 670,
+     "w": 75,
+     "h": 44,
+     "ax": 57,
+     "ay": 22
+    },
+    {
+     "x": 281,
+     "y": 670,
+     "w": 77,
+     "h": 46,
+     "ax": 60,
+     "ay": 20
+    }
+   ]
+  },
+  "slash": {
+   "fps": 14,
+   "loop": false,
+   "frames": [
+    {
+     "x": 522,
+     "y": 581,
+     "w": 70,
+     "h": 81,
+     "ax": 31,
+     "ay": 37
+    },
+    {
+     "x": 431,
+     "y": 581,
+     "w": 89,
+     "h": 83,
+     "ax": 41,
+     "ay": 27
+    },
+    {
+     "x": 306,
+     "y": 581,
+     "w": 123,
+     "h": 83,
+     "ax": 47,
+     "ay": 29
+    }
+   ]
+  },
+  "dust": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 513,
+     "y": 670,
+     "w": 155,
+     "h": 41,
+     "ax": 78,
+     "ay": 40
+    },
+    {
+     "x": 740,
+     "y": 670,
+     "w": 57,
+     "h": 33,
+     "ax": 28,
+     "ay": 32
+    }
+   ]
+  }
+ },
+ "face": {
+  "x": 2,
+  "y": 2,
+  "w": 158,
+  "h": 138
+ },
+ "notes": "Hoja boss03 (Barcelona): fila1 = reposo (6), fila2 = 5 primeros planos de la cabeza (face = el 3.\u00ba, boca abierta; no se usan como animaci\u00f3n), fila3 = caminar/correteo agachado (6, con polvo), fila4 = embestida (4; polvo y estela integrados, el \u00faltimo es muy ancho), fila5 = zarpazo (6; los arcos rojos salen de las patas traseras levantadas por ENCIMA/DETR\u00c1S del cuerpo, integrados; fx.slash = arcos aislados de los fotogramas 3-5 tal cual est\u00e1n orientados; muzzle.claw = punta delantera del cuerpo porque el arco dibujado queda detr\u00e1s), fila6 = lanzamiento (5 de cuerpo, el 5.\u00ba con el orbe en la boca; 4 orbes volando = fx.orb), fila7 = especial (6: golpe, escombros y picos de sangre integrados). No hay muerte. Las 3 poses frontales de abajo a la izquierda no se usan. Quitada la losa de suelo bajo cada fotograma, fondo de panel y la neblina oscura conectada al exterior; alpha < 32 descartado. El aura roja oscura de los orbes es parte del brillo original y se conserva."
+}

@@ -16,7 +16,9 @@ window.TemplarCombat = (() => {
     demon:  { hp: 9, width: 27, height: 30, speed: 72, touchDamage: 9 },
     titan:  { hp: 35, width: 46, height: 69, speed: 30, touchDamage: 22 },
     wizard: { hp: 16, width: 29, height: 43, speed: 54, touchDamage: 7 },
-    boss:   { hp: 170, width: 58, height: 78, speed: 25, touchDamage: 25 }
+    // Alpha 0.59: la caja del jefe sube de 78 a 150 de alto para cubrir el sprite grande (~165).
+    // Ancho, vida, velocidad y daño por contacto no cambian.
+    boss:   { hp: 170, width: 58, height: 150, speed: 25, touchDamage: 25 }
   };
 
   const hordeHealth = { merc: 1.8, goblin: 1.65, pig: 1.55, demon: 1.75, titan: 1.55, boss: 1.38 };
@@ -334,7 +336,7 @@ window.TemplarCombat = (() => {
     const movement = tactic === 'spark' ? 2.85 : role === 'raider' ? 1.45 : role === 'guard' ? 0.86 : 1;
     return {
       kind, variant, role, gear, tactic, x, y, baseY: y, h: maxHp, maxHp, dir: -1,
-      ...(boss ? { title, stage: 1, intent: null } : {}),
+      ...(boss ? { title, stage: 1, intent: null, city: cityBosses[context.city] ? context.city : 0 } : {}),
       age: 0, flash: 0, hit: 0, speed: kind === 'goblin' ? spec.speed : spec.speed * (1 + rank * 0.24) * movement,
       touchDamage: enemyDamage(spec.touchDamage * (1 + rank * 0.35)),
       attackTimer: openingBomb ? 0.52 : 0.85 + Math.abs(x % 13) / 12,
@@ -346,17 +348,20 @@ window.TemplarCombat = (() => {
 
   const aim = (e, player, y) => Math.atan2(player.y - 16 - y, player.x - (e.x + e.dir * 15));
 
-  function emitHostile(hostile, x, y, vx, vy, damage, color, size) {
-    hostile.push({ x, y, oldX: x, oldY: y, damage: enemyDamage(damage), color, size, life: 4, vx, vy });
+  // 'art' es solo visual (p. ej. 'boss01-orb'): el dibujo usa el sprite del jefe; la física no cambia.
+  function emitHostile(hostile, x, y, vx, vy, damage, color, size, art) {
+    hostile.push({ x, y, oldX: x, oldY: y, damage: enemyDamage(damage), color, size, life: 4, vx, vy, ...(art ? { art } : {}) });
   }
 
-  function hostileShot(hostile, enemy, player, { speed, damage, color, size, y, angles = [0], aimAngle }) {
+  function hostileShot(hostile, enemy, player, { speed, damage, color, size, y, angles = [0], aimAngle, art }) {
     const x = enemy.x + enemy.dir * 15;
     const angle = aimAngle ?? aim(enemy, player, y);
     for (const offset of angles) {
-      emitHostile(hostile, x, y, Math.cos(angle + offset) * speed, Math.sin(angle + offset) * speed, damage, color, size);
+      emitHostile(hostile, x, y, Math.cos(angle + offset) * speed, Math.sin(angle + offset) * speed, damage, color, size, art);
     }
   }
+
+  const bossArt = (e, kind) => 'boss' + String((Number.isInteger(e.city) ? e.city : 0) + 1).padStart(2, '0') + '-' + kind;
 
   function updatePig(e, dt, player, distance, travel) {
     if (e.attackPhase === 'warning') {
@@ -534,9 +539,13 @@ window.TemplarCombat = (() => {
     e.charge = .01;
   }
 
+  // Alpha 0.59: los orbes y rayos (fan/beam) salen a la altura de la mano del jefe grande
+  // (antes e.y - 37, la rodilla). Mismo apuntado, velocidad, daño y abanico.
+  const bossCastHeight = 80;
+
   function bossIntent(e, player, duration, distance) {
     const strong = e.stage === 2;
-    const y = e.y - 37;
+    const y = e.y - bossCastHeight;
     const angle = aim(e, player, y);
     switch (e.role) {
       case 'charge':
@@ -562,17 +571,17 @@ window.TemplarCombat = (() => {
     const { columns, lanes, y, angle, angles } = e.intent;
     const x = e.x + e.dir * 15;
     if (e.role === 'charge') {
-      emitHostile(hostile, x, e.y - 12, e.dir * (strong ? 235 : 180), 0, damage, color, 5);
+      emitHostile(hostile, x, e.y - 12, e.dir * (strong ? 235 : 180), 0, damage, color, 5, bossArt(e, 'slash'));
     } else if (columns) {
       for (const column of columns) {
-        emitHostile(hostile, column, 98, 0, strong ? 205 : 174, damage, color, 5);
+        emitHostile(hostile, column, 98, 0, strong ? 205 : 174, damage, color, 5, bossArt(e, 'meteor'));
       }
     } else if (lanes) {
       for (const lane of lanes) {
-        emitHostile(hostile, x, lane, e.dir * (strong ? 205 : 178), 0, damage, color, 4);
+        emitHostile(hostile, x, lane, e.dir * (strong ? 205 : 178), 0, damage, color, 4, bossArt(e, lane > e.y - 30 ? 'spikes' : 'slash'));
       }
     } else {
-      hostileShot(hostile, e, player, { y, speed: e.role === 'beam' ? 305 : 170, damage, color, size: 5, angles, aimAngle: angle });
+      hostileShot(hostile, e, player, { y, speed: e.role === 'beam' ? 305 : 170, damage, color, size: 5, angles, aimAngle: angle, art: bossArt(e, 'orb') });
     }
     e.attackPhase = 'recover';
     e.phaseTimer = strong ? 0.56 : 0.68;
@@ -921,9 +930,10 @@ window.TemplarCombat = (() => {
     }
   }
 
-  function drawHostile(g, hostile) {
+  function drawHostile(g, hostile, clock = 0, reduced = false) {
     for (const bullet of hostile) {
       if (bullet.dead) continue;
+      if (bullet.art && window.TemplarBossSprites?.drawShot(g, bullet, clock, reduced)) continue;
       const x = Math.round(bullet.x);
       const y = Math.round(bullet.y);
       const r = bullet.size;

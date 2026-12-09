@@ -1,0 +1,313 @@
+{
+ "id": "boss05",
+ "city": 4,
+ "image": "boss05.webp",
+ "w": 1001,
+ "h": 991,
+ "facing": 1,
+ "bodyHeight": 171,
+ "anims": {
+  "dash": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 759,
+     "w": 159,
+     "h": 133,
+     "ax": 100,
+     "ay": 133
+    },
+    {
+     "x": 163,
+     "y": 759,
+     "w": 186,
+     "h": 123,
+     "ax": 128,
+     "ay": 123
+    },
+    {
+     "x": 351,
+     "y": 759,
+     "w": 200,
+     "h": 118,
+     "ax": 139,
+     "ay": 118
+    },
+    {
+     "x": 553,
+     "y": 759,
+     "w": 250,
+     "h": 118,
+     "ax": 174,
+     "ay": 118
+    }
+   ]
+  },
+  "claw": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 779,
+     "y": 297,
+     "w": 210,
+     "h": 195,
+     "ax": 102,
+     "ay": 195
+    },
+    {
+     "x": 475,
+     "y": 297,
+     "w": 302,
+     "h": 204,
+     "ax": 126,
+     "ay": 204
+    },
+    {
+     "x": 2,
+     "y": 574,
+     "w": 312,
+     "h": 183,
+     "ax": 117,
+     "ay": 183
+    }
+   ]
+  },
+  "cast": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {
+     "x": 316,
+     "y": 574,
+     "w": 192,
+     "h": 171,
+     "ax": 88,
+     "ay": 171
+    },
+    {
+     "x": 736,
+     "y": 574,
+     "w": 168,
+     "h": 165,
+     "ax": 84,
+     "ay": 165
+    },
+    {
+     "x": 510,
+     "y": 574,
+     "w": 180,
+     "h": 169,
+     "ax": 87,
+     "ay": 169
+    }
+   ]
+  },
+  "idle": {
+   "fps": 3,
+   "loop": true,
+   "frames": [
+    {
+     "x": 316,
+     "y": 574,
+     "w": 192,
+     "h": 171,
+     "ax": 88,
+     "ay": 171
+    },
+    {
+     "x": 736,
+     "y": 574,
+     "w": 168,
+     "h": 165,
+     "ax": 84,
+     "ay": 165
+    }
+   ]
+  },
+  "special": {
+   "fps": 4,
+   "loop": false,
+   "bodyHeight": 240,
+   "frames": [
+    {
+     "x": 2,
+     "y": 297,
+     "w": 471,
+     "h": 275,
+     "ax": 251,
+     "ay": 275
+    },
+    {
+     "x": 2,
+     "y": 2,
+     "w": 494,
+     "h": 293,
+     "ax": 252,
+     "ay": 265
+    },
+    {
+     "x": 498,
+     "y": 2,
+     "w": 501,
+     "h": 291,
+     "ax": 262,
+     "ay": 254
+    }
+   ]
+  },
+  "special_spikes": {
+   "fps": 1,
+   "loop": false,
+   "bodyHeight": 240,
+   "frames": [
+    {
+     "x": 2,
+     "y": 297,
+     "w": 471,
+     "h": 275,
+     "ax": 251,
+     "ay": 275
+    }
+   ]
+  },
+  "special_slam": {
+   "fps": 1,
+   "loop": false,
+   "bodyHeight": 240,
+   "frames": [
+    {
+     "x": 2,
+     "y": 2,
+     "w": 494,
+     "h": 293,
+     "ax": 252,
+     "ay": 265
+    }
+   ]
+  },
+  "special_meteor": {
+   "fps": 1,
+   "loop": false,
+   "bodyHeight": 240,
+   "frames": [
+    {
+     "x": 498,
+     "y": 2,
+     "w": 501,
+     "h": 291,
+     "ax": 262,
+     "ay": 254
+    }
+   ]
+  }
+ },
+ "events": {
+  "cast": 2,
+  "claw": 1,
+  "special": 1
+ },
+ "muzzle": {
+  "cast": [
+   56,
+   -80
+  ],
+  "claw": [
+   110,
+   -118
+  ]
+ },
+ "fx": {
+  "orb": {
+   "fps": 12,
+   "loop": true,
+   "frames": [
+    {
+     "x": 475,
+     "y": 894,
+     "w": 85,
+     "h": 48,
+     "ax": 62,
+     "ay": 25
+    },
+    {
+     "x": 395,
+     "y": 894,
+     "w": 78,
+     "h": 58,
+     "ax": 50,
+     "ay": 29
+    },
+    {
+     "x": 302,
+     "y": 894,
+     "w": 91,
+     "h": 79,
+     "ax": 57,
+     "ay": 44
+    }
+   ]
+  },
+  "meteor": {
+   "fps": 8,
+   "loop": true,
+   "frames": [
+    {
+     "x": 805,
+     "y": 759,
+     "w": 63,
+     "h": 116,
+     "ax": 20,
+     "ay": 92
+    },
+    {
+     "x": 692,
+     "y": 574,
+     "w": 42,
+     "h": 166,
+     "ax": 15,
+     "ay": 128
+    }
+   ]
+  },
+  "spikes": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {
+     "x": 103,
+     "y": 894,
+     "w": 95,
+     "h": 90,
+     "ax": 46,
+     "ay": 76
+    },
+    {
+     "x": 2,
+     "y": 894,
+     "w": 99,
+     "h": 95,
+     "ax": 48,
+     "ay": 78
+    },
+    {
+     "x": 200,
+     "y": 894,
+     "w": 100,
+     "h": 85,
+     "ax": 49,
+     "ay": 66
+    }
+   ]
+  }
+ },
+ "face": {
+  "x": 870,
+  "y": 759,
+  "w": 110,
+  "h": 110
+ },
+ "notes": "boss05 (ciudad 4, Birmingham, papel beam). Hoja: retrato frontal grande (no usado; de él sale face), filas de perfil: embestida/dash (4), zarpazo/claw (3, arco rojo integrado), lanzamiento/cast (3) + 3 orbes volando (fx.orb), y 3 paneles especiales frontales: erupción de picos de sangre, golpe al suelo con rocas, lluvia de meteoros. NO hay fila de reposo: idle sintetizado con cast[0] y cast[1] (postura neutra agachada, respiración a 3 fps). Sin walk ni death. special = los 3 paneles completos (jefe + efecto juntos, vista frontal) en orden picos→golpe→meteoros; también como special_spikes / special_slam / special_meteor (1 fotograma cada uno, mismos rects). OJO: los paneles especiales están dibujados ~1.4x más grandes que las filas de perfil: usa anims.special*.bodyHeight=240 (escala = 165/240) para que el jefe mantenga su tamaño. fx.meteor = 2 meteoros aislados del panel de meteoros (caen hacia abajo-izquierda; ancla en la cabeza; espejar para la otra dirección). fx.spikes = 3 erupciones de sangre con anillo en el suelo (del panel de meteoros; ancla en el centro del anillo), ordenadas pequeña→grande. Se quitó la franja de suelo/borde de panel bajo los pies (ay = línea de suelo), adornos de esquina y líneas de panel. Se eliminó la sombra/aura oscura semitransparente del fondo (se conserva alpha>=200 del cuerpo + 1 px de borde, brillos rojos y polvo claro)."
+}

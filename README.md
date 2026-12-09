@@ -1,8 +1,8 @@
 # TEMPLAR · The Last Crusade
 
-Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.58 contiene diez ciudades, tres misiones por ciudad y cinco hordas por misión. La tercera misión de cada ciudad termina con un jefe. Entre una ciudad y la siguiente, la escuadra cruza el cielo en un vuelo de combate.
+Juego 2D original de acción lateral y defensa táctica. La campaña Alpha 0.59 contiene diez ciudades, tres misiones por ciudad y cinco hordas por misión. La tercera misión de cada ciudad termina con un jefe final propio, dibujado con su hoja de sprites. Entre una ciudad y la siguiente, la escuadra cruza el cielo en un vuelo de combate.
 
-[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.58.md) · [Créditos de música](docs/music-credits.md)
+[Jugar en GitHub Pages](https://veliasvh3-a11y.github.io/templar-game/) · [Cambios y verificación](docs/alpha-0.59.md) · [Alpha 0.58](docs/alpha-0.58.md) · [Créditos de música](docs/music-credits.md)
 
 La escena se dibuja a 1280 × 720 con las ilustraciones y hojas de sprites entregadas para el juego. El fondo cambia con cada misión y el informe previo identifica el lugar emblemático que aparece.
 
@@ -40,4 +40,6 @@ npx playwright install --with-deps chromium webkit
 npm test
 ```
 
-GitHub Actions ejecuta ambos proyectos de Playwright por separado. El acceso de pruebas al estado del juego solo se activa en localhost con `?qa=1`.
+GitHub Actions ejecuta ambos proyectos de Playwright por separado. El acceso de pruebas al estado del juego solo se activa en localhost con `?qa=1`. Con él, `templarQA.spawnBoss(ciudad)` planta en combate al jefe final de una ciudad (0–9).
+
+Los jefes finales se leen de `assets/bosses/bossNN.webp` y `bossNN.json`. Tras cambiar un manifiesto, `node tools/embed-boss-manifests.cjs` actualiza la copia embebida `boss-manifests.js`, que solo se usa cuando el navegador no puede leer el JSON (por ejemplo, con `file://`).

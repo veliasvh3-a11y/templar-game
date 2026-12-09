@@ -830,15 +830,16 @@ window.TemplarArt = (() => {
     }
   }
 
-  function tell(g, entity, flame, toss) {
+  function tell(g, entity, flame, toss, at) {
     const info = threat[entity.kind];
     if (!info || (entity.attackPhase !== 'warning' && entity.attackPhase !== 'charge' && flame !== 2)) return;
     const [rise, fallback] = info;
     const shape = flame || toss === 1 ? 'fire'
       : entity.kind === 'boss' ? bossThreat[entity.role] || fallback
       : entity.role === 'raider' ? 'dash' : fallback;
-    const x = Math.round(entity.x);
-    const y = Math.max(43, Math.round(entity.y) - rise - 9);
+    // Jefe con sprite grande: el aviso va junto a su barra de vida, sobre la cabeza.
+    const x = Math.round(at ? at.x : entity.x);
+    const y = at ? Math.round(at.y) : Math.max(43, Math.round(entity.y) - rise - 9);
     const dir = entity.dir > 0 ? 1 : -1;
     const firing = entity.attackPhase === 'charge' || flame === 2;
     const hot = firing ? '#ff8b67' : '#ffd78c';
@@ -942,6 +943,13 @@ window.TemplarArt = (() => {
     const { x, y, kind } = entity;
     if (kind === 'wizard') {
       wizard(g, x, y, { ...entity, clock, reduced });
+      return;
+    }
+    // Alpha 0.59: jefes finales con su hoja de sprites. Si el atlas no cargó, sigue el titán procedimental.
+    const bossSprites = kind === 'boss' ? window.TemplarBossSprites : null;
+    if (bossSprites?.draw(g, entity, clock, reduced)) {
+      const place = bossSprites.layout(entity);
+      tell(g, entity, 0, 0, place && { x: place.barX + 47, y: place.top - 15 });
       return;
     }
     const variant = identity(entity.variant, 6);

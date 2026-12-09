@@ -1,0 +1,330 @@
+{
+ "id": "boss04",
+ "city": 3,
+ "image": "boss04.webp",
+ "w": 813,
+ "h": 1209,
+ "facing": 1,
+ "bodyHeight": 161,
+ "anims": {
+  "idle": {
+   "fps": 4,
+   "loop": true,
+   "frames": [
+    {
+     "x": 2,
+     "y": 752,
+     "w": 156,
+     "h": 161,
+     "ax": 79,
+     "ay": 160
+    }
+   ]
+  },
+  "dash": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 915,
+     "w": 146,
+     "h": 138,
+     "ax": 89,
+     "ay": 137
+    },
+    {
+     "x": 272,
+     "y": 915,
+     "w": 237,
+     "h": 122,
+     "ax": 165,
+     "ay": 121
+    },
+    {
+     "x": 549,
+     "y": 915,
+     "w": 254,
+     "h": 116,
+     "ax": 176,
+     "ay": 115
+    },
+    {
+     "x": 2,
+     "y": 1055,
+     "w": 205,
+     "h": 111,
+     "ax": 136,
+     "ay": 110
+    }
+   ]
+  },
+  "claw": {
+   "fps": 9,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 752,
+     "w": 156,
+     "h": 161,
+     "ax": 79,
+     "ay": 160
+    },
+    {
+     "x": 160,
+     "y": 752,
+     "w": 197,
+     "h": 159,
+     "ax": 94,
+     "ay": 158
+    },
+    {
+     "x": 577,
+     "y": 569,
+     "w": 218,
+     "h": 169,
+     "ax": 101,
+     "ay": 168
+    },
+    {
+     "x": 359,
+     "y": 752,
+     "w": 289,
+     "h": 156,
+     "ax": 144,
+     "ay": 155
+    }
+   ]
+  },
+  "cast": {
+   "fps": 6,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 752,
+     "w": 156,
+     "h": 161,
+     "ax": 79,
+     "ay": 160
+    },
+    {
+     "x": 160,
+     "y": 752,
+     "w": 197,
+     "h": 159,
+     "ax": 94,
+     "ay": 158
+    }
+   ]
+  },
+  "special": {
+   "fps": 3,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 2,
+     "w": 372,
+     "h": 285,
+     "ax": 161,
+     "ay": 227
+    },
+    {
+     "x": 376,
+     "y": 2,
+     "w": 363,
+     "h": 278,
+     "ax": 188,
+     "ay": 224
+    },
+    {
+     "x": 358,
+     "y": 289,
+     "w": 369,
+     "h": 268,
+     "ax": 193,
+     "ay": 233
+    },
+    {
+     "x": 2,
+     "y": 289,
+     "w": 354,
+     "h": 278,
+     "ax": 189,
+     "ay": 254
+    }
+   ],
+   "bodyHeight": 193
+  },
+  "cast_closeup": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 569,
+     "w": 179,
+     "h": 181,
+     "ax": 97,
+     "ay": 180
+    },
+    {
+     "x": 386,
+     "y": 569,
+     "w": 189,
+     "h": 179,
+     "ax": 92,
+     "ay": 178
+    },
+    {
+     "x": 183,
+     "y": 569,
+     "w": 201,
+     "h": 180,
+     "ax": 93,
+     "ay": 179
+    }
+   ],
+   "bodyHeight": 217
+  }
+ },
+ "events": {
+  "cast": 1,
+  "claw": 1,
+  "special": 0
+ },
+ "muzzle": {
+  "cast": [
+   77,
+   -68
+  ],
+  "claw": [
+   77,
+   -68
+  ]
+ },
+ "fx": {
+  "orb": {
+   "fps": 12,
+   "loop": true,
+   "frames": [
+    {
+     "x": 540,
+     "y": 1055,
+     "w": 132,
+     "h": 74,
+     "ax": 96,
+     "ay": 35
+    },
+    {
+     "x": 296,
+     "y": 1055,
+     "w": 119,
+     "h": 106,
+     "ax": 91,
+     "ay": 52
+    }
+   ],
+   "bodyHeight": 217
+  },
+  "slash": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
+    {
+     "x": 417,
+     "y": 1055,
+     "w": 43,
+     "h": 98,
+     "ax": 30,
+     "ay": 47
+    },
+    {
+     "x": 650,
+     "y": 752,
+     "w": 60,
+     "h": 149,
+     "ax": 36,
+     "ay": 77
+    }
+   ]
+  },
+  "dust": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 1168,
+     "w": 96,
+     "h": 39,
+     "ax": 48,
+     "ay": 38
+    },
+    {
+     "x": 674,
+     "y": 1055,
+     "w": 83,
+     "h": 41,
+     "ax": 42,
+     "ay": 40
+    }
+   ]
+  },
+  "meteor": {
+   "fps": 10,
+   "loop": true,
+   "frames": [
+    {
+     "x": 209,
+     "y": 1055,
+     "w": 85,
+     "h": 108,
+     "ax": 18,
+     "ay": 89
+    },
+    {
+     "x": 462,
+     "y": 1055,
+     "w": 44,
+     "h": 86,
+     "ax": 20,
+     "ay": 69
+    }
+   ],
+   "bodyHeight": 193
+  },
+  "spikes": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 511,
+     "y": 915,
+     "w": 36,
+     "h": 121,
+     "ax": 18,
+     "ay": 120
+    },
+    {
+     "x": 508,
+     "y": 1055,
+     "w": 30,
+     "h": 86,
+     "ax": 15,
+     "ay": 85
+    }
+   ],
+   "bodyHeight": 193
+  }
+ },
+ "face": {
+  "x": 150,
+  "y": 915,
+  "w": 120,
+  "h": 130
+ },
+ "notes": "Hoja boss04 (Londres) con paneles de fondo OSCURO opacos: el fondo se quit\u00f3 por color (campo de fondo local + relleno desde el borde del panel + color-to-alpha en la zona de fondo para que brillos/estelas se desvanezcan sin caja; bolsas cerradas de fondo entre las piernas tambi\u00e9n eliminadas; bordes, esquinas ornamentales y franjas de suelo recortados). Filas: embestida (4, polvo y estelas integrados), zarpazo (4: reposo de frente, zarpazo con arco, ambos brazos con arcos, arcos + picos en el suelo), lanzamiento en PRIMER PLANO (3 fotogramas a ~1.35x de escala y con las piernas cortadas por el panel) + 2 orbes volando. NO hay fila de reposo, caminar ni muerte. idle = zarpazo 0 (postura neutra, 1 fotograma). cast = sintetizado con zarpazo 0-1 (gesto del brazo; muzzle en la mano derecha) porque el lanzamiento real es un primer plano: se incluye aparte como 'cast_closeup' (anims.cast_closeup.bodyHeight = ~1.35x; escala = 165/ese valor) por si se quiere usar para el rugido de fase 2. special = los 4 paneles grandes de ataque especial (golpe con grietas de sangre, cruces de sangre, lluvia de meteoros, c\u00fapula de sangre transl\u00facida), un fotograma cada uno, a ~1.2x de escala (anims.special.bodyHeight). fx.orb (dibujado a escala de primer plano: fx.orb.bodyHeight), fx.meteor y fx.spikes llevan bodyHeight del especial; fx.meteor (2 meteoros aislados del panel 3, ancla en la cabeza brillante; caen hacia abajo-izquierda), fx.spikes (dos cruces de sangre del panel 2, ancla abajo-centro), fx.slash (arcos aislados de zarpazo 1-2), fx.dust (polvo de la embestida). face = cabeza del retrato grande, opaca (con su fondo oscuro), para el HUD."
+}

@@ -1,0 +1,229 @@
+{
+ "id": "boss06",
+ "city": 5,
+ "image": "boss06.webp",
+ "w": 1286,
+ "h": 487,
+ "facing": 1,
+ "bodyHeight": 152,
+ "anims": {
+  "dash": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
+    {
+     "x": 994,
+     "y": 196,
+     "w": 133,
+     "h": 151,
+     "ax": 64,
+     "ay": 151
+    },
+    {
+     "x": 329,
+     "y": 358,
+     "w": 174,
+     "h": 121,
+     "ax": 89,
+     "ay": 121
+    },
+    {
+     "x": 627,
+     "y": 358,
+     "w": 207,
+     "h": 119,
+     "ax": 128,
+     "ay": 119
+    },
+    {
+     "x": 2,
+     "y": 358,
+     "w": 325,
+     "h": 127,
+     "ax": 200,
+     "ay": 127
+    }
+   ]
+  },
+  "claw": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 890,
+     "y": 2,
+     "w": 171,
+     "h": 177,
+     "ax": 81,
+     "ay": 177
+    },
+    {
+     "x": 1063,
+     "y": 2,
+     "w": 186,
+     "h": 164,
+     "ax": 87,
+     "ay": 164
+    },
+    {
+     "x": 2,
+     "y": 2,
+     "w": 247,
+     "h": 192,
+     "ax": 101,
+     "ay": 192
+    },
+    {
+     "x": 251,
+     "y": 2,
+     "w": 304,
+     "h": 187,
+     "ax": 143,
+     "ay": 187
+    }
+   ]
+  },
+  "cast": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {
+     "x": 679,
+     "y": 196,
+     "w": 133,
+     "h": 153,
+     "ax": 56,
+     "ay": 153
+    },
+    {
+     "x": 204,
+     "y": 196,
+     "w": 158,
+     "h": 159,
+     "ax": 79,
+     "ay": 159
+    },
+    {
+     "x": 814,
+     "y": 196,
+     "w": 178,
+     "h": 152,
+     "ax": 80,
+     "ay": 152
+    },
+    {
+     "x": 1129,
+     "y": 196,
+     "w": 155,
+     "h": 150,
+     "ax": 73,
+     "ay": 150
+    }
+   ]
+  },
+  "idle": {
+   "fps": 3,
+   "loop": true,
+   "frames": [
+    {
+     "x": 994,
+     "y": 196,
+     "w": 133,
+     "h": 151,
+     "ax": 64,
+     "ay": 151
+    }
+   ]
+  },
+  "special": {
+   "fps": 6,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 196,
+     "w": 200,
+     "h": 160,
+     "ax": 92,
+     "ay": 160
+    },
+    {
+     "x": 364,
+     "y": 196,
+     "w": 313,
+     "h": 157,
+     "ax": 159,
+     "ay": 157
+    },
+    {
+     "x": 557,
+     "y": 2,
+     "w": 331,
+     "h": 183,
+     "ax": 173,
+     "ay": 183
+    }
+   ]
+  }
+ },
+ "events": {
+  "cast": 3,
+  "claw": 2,
+  "special": 1
+ },
+ "muzzle": {
+  "cast": [
+   81,
+   -84
+  ],
+  "claw": [
+   80,
+   -90
+  ]
+ },
+ "fx": {
+  "orb": {
+   "fps": 12,
+   "loop": true,
+   "frames": [
+    {
+     "x": 935,
+     "y": 358,
+     "w": 92,
+     "h": 55,
+     "ax": 55,
+     "ay": 28
+    },
+    {
+     "x": 836,
+     "y": 358,
+     "w": 97,
+     "h": 58,
+     "ax": 66,
+     "ay": 28
+    }
+   ]
+  },
+  "dust": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {
+     "x": 1029,
+     "y": 358,
+     "w": 142,
+     "h": 45,
+     "ax": 71,
+     "ay": 44
+    }
+   ]
+  }
+ },
+ "face": {
+  "x": 505,
+  "y": 358,
+  "w": 120,
+  "h": 120
+ },
+ "notes": "boss06 (ciudad 5, París, papel fan). Hoja: retrato frontal grande (no usado; de él sale face), filas de perfil: embestida/dash (4, con polvo y estela integrados), zarpazo/claw (4, arcos rojos integrados), lanzamiento/cast (4: orbe se forma en la boca en 1-2, se suelta en 3) + 2 orbes volando (fx.orb), y fila especial (3: agachado → golpe al suelo con rocas → erupción de picos de sangre; misma escala que las demás filas). NO hay fila de reposo: idle = dash[0] (postura erguida neutra, 1 fotograma; animar con un leve balanceo en código si se quiere). Sin walk ni death. fx.dust = nube de polvo aislada de dash[3]. El arco del zarpazo y los picos del especial no se pueden separar limpiamente del cuerpo (van integrados). Se quitó la línea de sombra/suelo bajo los pies (ay = línea de suelo), separadores de fila con adornos y el velo gris inferior de la hoja. Se eliminó la sombra/aura oscura semitransparente del fondo (se conserva alpha>=200 del cuerpo + 1 px de borde, brillos rojos y polvo claro)."
+}

@@ -1,0 +1,227 @@
+{
+ "id": "boss08",
+ "city": 7,
+ "image": "boss08.webp",
+ "w": 1088,
+ "h": 427,
+ "facing": 1,
+ "bodyHeight": 159,
+ "anims": {
+  "idle": {
+   "fps": 4,
+   "loop": true,
+   "frames": [
+    {
+     "x": 2,
+     "y": 2,
+     "w": 142,
+     "h": 159,
+     "ax": 74,
+     "ay": 159
+    }
+   ],
+   "bodyHeight": 159
+  },
+  "dash": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
+    {
+     "x": 654,
+     "y": 163,
+     "w": 139,
+     "h": 119,
+     "ax": 75,
+     "ay": 119
+    },
+    {
+     "x": 795,
+     "y": 163,
+     "w": 139,
+     "h": 117,
+     "ax": 68,
+     "ay": 117
+    },
+    {
+     "x": 2,
+     "y": 312,
+     "w": 190,
+     "h": 113,
+     "ax": 122,
+     "ay": 113
+    },
+    {
+     "x": 405,
+     "y": 312,
+     "w": 191,
+     "h": 106,
+     "ax": 106,
+     "ay": 106
+    },
+    {
+     "x": 194,
+     "y": 312,
+     "w": 209,
+     "h": 111,
+     "ax": 104,
+     "ay": 111
+    }
+   ],
+   "bodyHeight": 145
+  },
+  "claw": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 522,
+     "y": 163,
+     "w": 130,
+     "h": 138,
+     "ax": 65,
+     "ay": 138
+    },
+    {
+     "x": 157,
+     "y": 163,
+     "w": 134,
+     "h": 146,
+     "ax": 80,
+     "ay": 146
+    },
+    {
+     "x": 2,
+     "y": 163,
+     "w": 153,
+     "h": 147,
+     "ax": 91,
+     "ay": 147
+    },
+    {
+     "x": 293,
+     "y": 163,
+     "w": 227,
+     "h": 144,
+     "ax": 96,
+     "ay": 144
+    },
+    {
+     "x": 675,
+     "y": 2,
+     "w": 219,
+     "h": 154,
+     "ax": 110,
+     "ay": 154
+    }
+   ],
+   "bodyHeight": 145
+  },
+  "cast": {
+   "fps": 9,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 2,
+     "w": 142,
+     "h": 159,
+     "ax": 74,
+     "ay": 159
+    },
+    {
+     "x": 146,
+     "y": 2,
+     "w": 169,
+     "h": 159,
+     "ax": 84,
+     "ay": 159
+    },
+    {
+     "x": 317,
+     "y": 2,
+     "w": 157,
+     "h": 159,
+     "ax": 77,
+     "ay": 159
+    },
+    {
+     "x": 476,
+     "y": 2,
+     "w": 197,
+     "h": 159,
+     "ax": 81,
+     "ay": 159
+    }
+   ],
+   "bodyHeight": 159
+  }
+ },
+ "events": {
+  "cast": 3,
+  "claw": 3,
+  "dash": 2
+ },
+ "muzzle": {
+  "cast": [
+   95,
+   -64
+  ],
+  "claw": [
+   100,
+   -80
+  ]
+ },
+ "fx": {
+  "orb": {
+   "fps": 12,
+   "loop": true,
+   "frames": [
+    {
+     "x": 797,
+     "y": 312,
+     "w": 95,
+     "h": 45,
+     "ax": 75,
+     "ay": 20
+    },
+    {
+     "x": 598,
+     "y": 312,
+     "w": 93,
+     "h": 52,
+     "ax": 71,
+     "ay": 24
+    },
+    {
+     "x": 693,
+     "y": 312,
+     "w": 102,
+     "h": 52,
+     "ax": 80,
+     "ay": 23
+    }
+   ]
+  },
+  "dust": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 894,
+     "y": 312,
+     "w": 62,
+     "h": 42,
+     "ax": 31,
+     "ay": 42
+    }
+   ]
+  }
+ },
+ "face": {
+  "x": 896,
+  "y": 2,
+  "w": 164,
+  "h": 148
+ },
+ "notes": "Hoja boss08: fila 1 = vista giratoria (frente, 3/4, perfil izq., espalda, 3/4 izq.) NO usada en combate (escala mayor y no mira a la derecha); fila 2 = 5 primeros planos de la cara (face = el 1.º, recorte rectangular opaco del panel); fila 3 = embestida (5) con polvo y estela integrados; fila 4 = zarpazo (5) con arcos rojos integrados (no separables limpiamente: no hay fx.slash); fila 5 = lanzamiento de orbe (4) + 3 orbes volando -> fx.orb (3 fotogramas, ancla en el núcleo). Sintetizado: idle = 1.er fotograma de la fila del orbe (postura neutra; 1 solo fotograma, sin arte nuevo). fx.dust = nube de polvo recortada del 3.er fotograma de la embestida (cortada a la izquierda de la pierna). No hay walk, special ni death. Escalas: la fila del zarpazo está dibujada ~10% más pequeña que la del orbe (arte original, sin reescalar; anims.X.bodyHeight = altura aproximada del cuerpo en esa fila, por si se quiere normalizar 165/anims.X.bodyHeight). Fondo marrón y bruma eliminados por distancia de color al fondo estimado + alfa original; línea de suelo del panel recortada (ay = línea de suelo)."
+}

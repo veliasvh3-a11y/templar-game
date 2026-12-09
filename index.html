@@ -5,19 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111114">
   <title>TEMPLAR · The Last Crusade</title>
-  <link rel="stylesheet" href="style.css?v=0.58.0">
-  <script defer src="scenery.js?v=0.58.0"></script>
-  <script defer src="obstacle-art.js?v=0.58.0"></script>
-  <script defer src="traps.js?v=0.58.0"></script>
-  <script defer src="world.js?v=0.58.0"></script>
-  <script defer src="sprites.js?v=0.58.0"></script>
-  <script defer src="art.js?v=0.58.0"></script>
-  <script defer src="audio.js?v=0.58.0-flightmix2"></script>
-  <script defer src="profile.js?v=0.58.0-cityarmory1"></script>
-  <script defer src="combat.js?v=0.58.0"></script>
-  <script defer src="flight-art.js?v=0.58.0"></script>
-  <script defer src="flight.js?v=0.58.0"></script>
-  <script defer src="game.js?v=0.58.0-intervention-reset1"></script>
+  <link rel="stylesheet" href="style.css?v=0.59.0">
+  <script defer src="scenery.js?v=0.59.0"></script>
+  <script defer src="obstacle-art.js?v=0.59.0"></script>
+  <script defer src="traps.js?v=0.59.0"></script>
+  <script defer src="world.js?v=0.59.0"></script>
+  <script defer src="sprites.js?v=0.59.0"></script>
+  <script defer src="boss-manifests.js?v=0.59.0"></script>
+  <script defer src="boss-sprites.js?v=0.59.0"></script>
+  <script defer src="art.js?v=0.59.0"></script>
+  <script defer src="audio.js?v=0.59.0-flightmix2"></script>
+  <script defer src="profile.js?v=0.59.0-cityarmory1"></script>
+  <script defer src="combat.js?v=0.59.0"></script>
+  <script defer src="flight-art.js?v=0.59.0"></script>
+  <script defer src="flight.js?v=0.59.0"></script>
+  <script defer src="game.js?v=0.59.0"></script>
 </head>
 <body>
   <style>
@@ -55,10 +57,10 @@
     })();
   </script>
 
-  <section id="frontMenu" class="front-menu"><div class="front-bank">◈ <output id="frontBank">0</output></div><div class="front-content"><div class="reliquary-art" aria-hidden="true"><div class="war-banner"><span>✚</span></div><div class="reliquary-seal">☧</div><div class="war-banner"><span>✚</span></div></div><div class="front-cross">✚</div><h1>TEMPLAR</h1><p class="front-sub">THE LAST CRUSADE</p><button id="frontEnter" data-menu="0">Presiona barra espaciadora / toca aquí</button><nav id="frontOptions" hidden class="arcade-options"><button id="frontContinue" data-menu="1"></button><button id="frontRestart" data-menu="2"></button><button id="frontCity" data-menu="3"></button><button id="frontLanguage" data-menu="4"></button><button id="frontShop" data-menu="5"></button></nav><div id="frontCities" hidden><div id="frontCitySelect" role="group"></div><div id="frontMissionSelect" role="group"></div><button id="frontGo" data-menu="6"></button><button class="frontBack" data-menu="7"></button></div><div id="frontLanguages" hidden><select id="frontLanguageSelect"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option><option value="ro">Română</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="zh">中文</option></select><button class="frontBack" data-menu="7"></button></div><div id="frontStore" hidden><p data-menu="8"></p><button class="frontBack" data-menu="7"></button></div></div><small>ALPHA 0.58.0</small></section><main id="gameMain" hidden>
+  <section id="frontMenu" class="front-menu"><div class="front-bank">◈ <output id="frontBank">0</output></div><div class="front-content"><div class="reliquary-art" aria-hidden="true"><div class="war-banner"><span>✚</span></div><div class="reliquary-seal">☧</div><div class="war-banner"><span>✚</span></div></div><div class="front-cross">✚</div><h1>TEMPLAR</h1><p class="front-sub">THE LAST CRUSADE</p><button id="frontEnter" data-menu="0">Presiona barra espaciadora / toca aquí</button><nav id="frontOptions" hidden class="arcade-options"><button id="frontContinue" data-menu="1"></button><button id="frontRestart" data-menu="2"></button><button id="frontCity" data-menu="3"></button><button id="frontLanguage" data-menu="4"></button><button id="frontShop" data-menu="5"></button></nav><div id="frontCities" hidden><div id="frontCitySelect" role="group"></div><div id="frontMissionSelect" role="group"></div><button id="frontGo" data-menu="6"></button><button class="frontBack" data-menu="7"></button></div><div id="frontLanguages" hidden><select id="frontLanguageSelect"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="it">Italiano</option><option value="ro">Română</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="zh">中文</option></select><button class="frontBack" data-menu="7"></button></div><div id="frontStore" hidden><p data-menu="8"></p><button class="frontBack" data-menu="7"></button></div></div><small>ALPHA 0.59.0</small></section><main id="gameMain" hidden>
     <header class="masthead">
       <div class="brand"><span class="cross" aria-hidden="true">✚</span><div><h1>TEMPLAR <span>THE LAST CRUSADE</span></h1><p id="sector"></p></div></div>
-      <div class="system"><span class="version">ALPHA 0.58.0</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
+      <div class="system"><span class="version">ALPHA 0.59.0</span><button id="mute" type="button" aria-pressed="false">Sonido</button><button id="pause" type="button" aria-pressed="false">Pausa</button></div>
     </header>
     <section class="frame" aria-label="Campo de batalla">
       <canvas width="1280" height="720" aria-label="Vista del juego" aria-describedby="battleReadout">El juego requiere un navegador compatible con Canvas.</canvas>

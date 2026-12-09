@@ -124,6 +124,7 @@
       loadout: clone(profile.cityWeapons[missionCity(mission)] || store.freshLoadout())
     });
     window.TemplarObstacleArt?.preload(city());
+    window.TemplarBossSprites?.clearEffects();
     weaponSelect = s.loadout.equipped[unitSelect];
     audio.setPaused(false);
     showDragonPrompt();
@@ -457,6 +458,8 @@
     }));
     audio.setScene(city(), 'travel');
     audio.setAmbience(true);
+    // Alpha 0.59: el atlas del jefe se pide al empezar la 3.ª misión; llega mucho antes de la horda 5.
+    if (bossMission()) window.TemplarBossSprites?.load(city());
   }
 
   function cellPos(index) {
@@ -771,6 +774,7 @@
     const context = { city: city(), mission: route(), wave: s.wave, horde: true };
     const enemy = createEnemy(kind, width + 18, difficulty(), variant, context);
     if (kind === 'boss') {
+      window.TemplarBossSprites?.load(city());
       say(enemy.title || 'Jefe de zona en el campo');
       audio.play('boss');
     }
@@ -1034,8 +1038,12 @@
         if (e.h <= 0) continue;
         const attackBefore = e.attackPhase;
         const hazardCount = s.hazards.length;
+        const hostileCount = s.hostile.length;
         combat.updateEnemy(e, dt, { clock: s.clock, wave: s.wave, travel: s.phase === 'travel',
           player: s.player, hostile: s.hostile, hazards: s.hazards, castCurse, advance: offset / dt });
+        if (e.kind === 'boss') {
+          for (let i = hostileCount; i < s.hostile.length; i++) window.TemplarBossSprites?.launch(e, s.hostile[i]);
+        }
         if (e.attackPhase === 'warning' && attackBefore !== 'warning' && !e.flameAim && (e.kind === 'boss' || e.tactic)) audio.play('warning');
         if (s.hazards.length > hazardCount) {
           const kind = s.hazards[hazardCount].kind;
@@ -1051,6 +1059,7 @@
         if (e.h <= 0) {
           if (!e.stolen) s.defeated++;
           if (!e.stolen) s.drops.push({ x: clamp(e.x, 16, 625) + offset, y: floor - 5, age: 0, value: e.kind === 'boss' ? 12 : e.kind === 'titan' ? 7 : 4 });
+          if (e.kind === 'boss') window.TemplarBossSprites?.die(e, s.clock);
           burst(e.x, e.y - 16, '#ceaa7e', 9);
           audio.play('kill');
         }
@@ -1634,6 +1643,8 @@
       reduced: profile.settings.reduced
     });
     const stage = illustrated ? window.TemplarScenery.stage : null;
+    const bossSprites = window.TemplarBossSprites;
+    if (bossSprites) bossSprites.actorStretch = stage ? 1.22 : 1;
     g.save();
     if (stage) {
       // Project the whole playfield together so feet, terrain and shots stay in register.
@@ -1654,7 +1665,7 @@
       shadow(ally.x, air ? floor : ally.y, 10, air ? floor - ally.y : 0);
     }
     for (const e of s.enemies) {
-      const radius = e.kind === 'pig' ? 23 : (e.kind === 'titan' || e.kind === 'boss') ? 19 : 10;
+      const radius = e.kind === 'pig' ? 23 : bossSprites?.active(e) ? 40 : (e.kind === 'titan' || e.kind === 'boss') ? 19 : 10;
       shadow(e.x, e.kind === 'demon' ? floor : e.y, radius, e.kind === 'demon' ? floor - e.y : 0);
     }
     combat.drawHazards(g, s.hazards, s.clock, profile.settings.reduced);
@@ -1688,7 +1699,15 @@
     for (const e of s.enemies) combat.drawIntent(g, e);
     for (const e of s.enemies) {
       drawActor(e.x, stage, () => art.enemy(g, e, s.clock, profile.settings.reduced));
-      if (e.kind === 'boss') {
+      const place = e.kind === 'boss' ? bossSprites?.layout(e, width) : null;
+      if (place) {
+        // Alpha 0.59: rótulo, barra y retrato sobre la cabeza del jefe grande.
+        const { top, barX } = place;
+        label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), clamp(e.x, 100, width - 100), top - 11, 10, '#ffd89f', 'center');
+        rect(barX - 36, top - 7, 72, 5, '#322430');
+        rect(barX - 35, top - 6, 70 * Math.max(0, e.h) / e.maxHp, 3, e.stage === 2 ? '#e2524a' : '#d27565');
+        if (place.face) bossSprites.drawFace(g, e.city, barX - 49, top - 4.5, 17, stage ? stage.yScale : 1);
+      } else if (e.kind === 'boss') {
         const nameX = clamp(e.x, 100, width - 100);
         label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), nameX, e.y - 94, 10, '#ffd89f', 'center');
         rect(e.x - 26, e.y - 86, 52, 4, '#322430');
@@ -1736,7 +1755,8 @@
       }
     }
     combat.draw(g, s.projectiles, s.clock, profile.settings.reduced);
-    combat.drawHostile(g, s.hostile);
+    bossSprites?.drawEffects(g, s.clock, profile.settings.reduced, (x, paint) => drawActor(x, stage, paint));
+    combat.drawHostile(g, s.hostile, s.clock, profile.settings.reduced);
     for (const b of blasts) drawBlast(b);
     for (const f of particles) rect(f.x, f.y, 2, 2, f.color);
     if (s.dragon) {
@@ -2047,7 +2067,31 @@
         if (!s.flight || typeof s.flight.skipTo !== 'function') return false;
         s.flight.skipTo(phase);
         return true;
-      }
+      },
+      // Alpha 0.59: planta en combate al jefe final de una ciudad (0…9) en la horda 5 de su 3.ª misión.
+      async spawnBoss(cityIndex = 0, { x = width - 150, load = true } = {}) {
+        const index = clamp(Math.trunc(Number(cityIndex) || 0), 0, world.cities.length - 1);
+        lastView = '';
+        $('frontMenu').hidden = true;
+        $('gameMain').hidden = false;
+        reset(firstInCity(index) + missionsPerCity - 1);
+        s.wave = wavesPerMission;
+        startRoad();
+        s.world = travelEnd;
+        prepareDefense();
+        startWave();
+        s.left = 0;
+        s.spawn = 999;
+        const loaded = load ? await window.TemplarBossSprites?.load(index) : false;
+        const boss = createEnemy('boss', x, difficulty(), index, { city: index, mission: route(), wave: s.wave, horde: true });
+        s.enemies.push(boss);
+        translateMenu();
+        ui();
+        draw();
+        return { city: index, title: boss.title, role: boss.role, hp: boss.h, maxHp: boss.maxHp, sprite: Boolean(loaded),
+          atlas: window.TemplarBossSprites?.info(index) || null };
+      },
+      bossSprites: () => window.TemplarBossSprites?.info(city()) || null
     };
   }
   const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'intervention', 'intervention-strike', 'wizard-cast', 'dragon-challenge', 'dragon-failure', 'dragon-success', 'selfburst', 'firebomb', 'demon-flame', 'mine-warning', 'mine',
