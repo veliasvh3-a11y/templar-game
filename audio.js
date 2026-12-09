@@ -37,7 +37,7 @@
   const soundtrack = ['A','B','C','D','E','F'].map(id=>({path:'assets/soundtrack/'+id+'.mp3',gain:.65,offset:0}));
   const missionMusic='DFABCEFAB CDE AFC BED FBA ECD BDF ACE'.replace(/ /g,'');
   const menuTrack={path:'assets/soundtrack/Menu.mp3',gain:.5,offset:0,menu:true};
-  const flightTrack={path:'assets/soundtrack/Minijuego.mp3',gain:.65,offset:0};
+  const flightTrack={path:'assets/soundtrack/Minijuego.mp3',gain:.585,offset:0};
   let missionTrack=null;
   let context;
   let master;
@@ -315,7 +315,7 @@
   const flightTempo = 132;
   const flightStep = 60 / flightTempo / 4;
   const flightBars = 32;
-  const flightLevel = .64;
+  const flightLevel = .576;
   const hook = [
     [[74,4],[69,2],[74,2],[77,4],[76,2],[74,2]],
     [[76,6],[72,2],[67,4],[72,2],[76,2]],
@@ -693,7 +693,7 @@
     if (!context) return;
     const now = context.currentTime;
     master.gain.setTargetAtTime(muted ? 0 : masterVolume * volume, now, 0.025);
-    effects.gain.setTargetAtTime(paused ? 0 : 1, now, 0.025);
+    effects.gain.setTargetAtTime(paused ? 0 : flight.wanted ? 1.15 : 1, now, 0.025);
     syncAmbience();
     syncMusic();
   }
@@ -713,7 +713,7 @@
     compressor.threshold.value = -17;
     compressor.ratio.value = 4;
     output.gain.value = muted ? 0 : masterVolume * volume;
-    bus.gain.value = paused ? 0 : 1;
+    bus.gain.value = paused ? 0 : flight.wanted ? 1.15 : 1;
     bus.connect(compressor);
     ambienceBus.connect(compressor);
     music.connect(compressor);
@@ -882,7 +882,7 @@
       if (flight.wanted === wanted) return;
       flight.wanted = wanted;
       if (wanted) {flight.step = 0;flightTrack.offset=0;}
-      syncMusic();
+      syncLevels();
     },
     get flight() {
       return { wanted: flight.wanted, playing: Boolean(flightTrack.playback || flight.session), track: flightTrack.path, step: flight.step, bar: Math.floor(flight.step / 16) + 1, bars: flightBars, tempo: flightTempo };
