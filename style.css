@@ -285,3 +285,10 @@ button.accent{background:linear-gradient(#9b4445,#52272d);border-color:#b97165}
 #summary dl div{border-top:5px solid #a68b60}
 @media(max-width:480px){.front-menu nav.arcade-options{grid-template-columns:1fr}.front-menu nav.arcade-options button:first-child{min-height:60px}.reliquary-art{height:100px}.war-banner{height:88px;width:45px}.reliquary-seal{width:80px;height:80px;font-size:48px}}
 @media(max-height:650px) and (orientation:landscape){.reliquary-art{height:65px}.war-banner{height:60px;width:35px;font-size:20px;padding-bottom:10px}.reliquary-seal{width:60px;height:60px;font-size:36px}.front-content h1{font-size:clamp(38px,9vh,70px)}.front-menu button:not(.city-card){min-height:44px}.front-menu nav.arcade-options button:first-child{min-height:48px}.pause-crest{display:none}}
+
+/* Alpha 0.58: vuelo entre ciudades */
+main:not(.in-flight) .flight-only { display: none !important; }
+main.in-flight .land-only { display: none !important; }
+main.in-flight .frame { border-color: #5f7f9e; box-shadow: 0 7px 24px #0009, inset 0 0 0 1px #2c4560; }
+main.in-flight #intervention:not(:disabled) { background: #6a4e1f; border-color: #f0c879; color: #fff3d6; box-shadow: 0 0 10px #f0c87966; }
+main.in-flight .controls button[data-k="up"], main.in-flight .controls button[data-k="down"] { min-width: 56px; }

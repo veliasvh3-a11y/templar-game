@@ -18,7 +18,7 @@ const TemplarProfile = (() => {
   const fresh = () => ({
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
     preparedWeapons: {}, retries: {}, cityResets: {}, retryFocus: 0,
-    slots: Array(cells).fill(null), checkpoints: {}, records: {}, usedInterventions: {},
+    slots: Array(cells).fill(null), checkpoints: {}, records: {}, usedInterventions: {}, flights: {},
     settings: { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false, captions: false }
   });
 
@@ -153,6 +153,14 @@ const TemplarProfile = (() => {
         if (checkpoint) profile.checkpoints[mission] = checkpoint;
         const retries = number(old.retries?.[previousId], 0, 2);
         if (retries) profile.retries[mission] = retries;
+      }
+      // Vuelos entre ciudades completados: clave = índice de la ciudad destino.
+      if (old.flights && typeof old.flights === 'object' && !Array.isArray(old.flights)) {
+        for (const [key, value] of Object.entries(old.flights)) {
+          const index = Number(key);
+          if (value === true && Number.isInteger(index) && index >= 1 && index < TemplarWorld.cities.length &&
+              index * missionsPerCity + 1 <= profile.unlocked) profile.flights[index] = true;
+        }
       }
       if (compact) {
         for (let first = 1; first + missionsPerCity <= profile.unlocked || (profile.complete && first <= profile.unlocked); first += missionsPerCity) {

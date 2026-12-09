@@ -26,7 +26,10 @@
     'dragon-challenge': 'Ruge el dragón rojo',
     'dragon-failure': 'Torbellino de calaveras',
     'dragon-success': 'San Miguel detiene al dragón',
-    'demon-flame': 'El demonio escupe fuego', 'mine-warning': 'Bomba del recorrido activada', mine: 'Explosión en el recorrido'
+    'demon-flame': 'El demonio escupe fuego', 'mine-warning': 'Bomba del recorrido activada', mine: 'Explosión en el recorrido',
+    'flight-wave': 'Nueva oleada enemiga', 'flight-dragon': 'Ruge un dragón', 'flight-damage': 'La nave recibe daño',
+    'flight-dodge': 'Tonel de esquiva', 'flight-powerup': 'Mejora recogida', 'flight-cross': 'Triple Cruz',
+    'flight-boost': 'Impulso final', 'flight-arrival': 'Llegada a destino', 'flight-down': 'Nave derribada'
   };
   const sceneTones = [55, 62, 49, 52, 58, 65, 46, 61, 43, 41];
   const chant = { path: 'assets/ecce-lignum-crucis.mp3', gain: .50, offset: 0 };
@@ -252,8 +255,308 @@
     },
     checkpoint() {
       chime([392, 523, 784], 0.2, 0.12, 'sine');
+    },
+    // Vuelo entre ciudades: efectos breves; el disparo suena ~8 veces por segundo.
+    'flight-shot'() {
+      tone(1320, 760, 0.035, 0.012, 'square');
+    },
+    'flight-hit'() {
+      grit(0.035, 0.045, 2900, 1100, 'bandpass');
+    },
+    'flight-explode'() {
+      grit(0.30, 0.15, 1500, 110);
+      tone(140, 42, 0.26, 0.10, 'triangle');
+    },
+    'flight-dragon'() {
+      grit(0.42, 0.13, 520, 150, 'lowpass');
+      tone(98, 61, 0.38, 0.085, 'sawtooth');
+      tone(330, 247, 0.22, 0.035, 'triangle', 0.08);
+    },
+    'flight-damage'() {
+      tone(220, 92, 0.15, 0.11, 'sawtooth');
+      grit(0.08, 0.07, 2100, 420, 'bandpass');
+    },
+    'flight-dodge'() {
+      grit(0.21, 0.065, 600, 2700, 'bandpass');
+      tone(300, 520, 0.17, 0.028, 'sine');
+    },
+    'flight-powerup'() {
+      chime([523.25, 659.25, 783.99, 1046.5], 0.11, 0.06, 'triangle');
+    },
+    'flight-cross'() {
+      chime([293.66, 440, 587.33, 880], 0.38, 0.075, 'triangle');
+      grit(0.45, 0.07, 800, 3000, 'bandpass');
+      tone(146.83, 146.83, 0.62, 0.08, 'sine', 0.05);
+    },
+    'flight-wave'() {
+      chime([220, 293.66, 349.23], 0.15, 0.075, 'triangle');
+    },
+    'flight-boost'() {
+      grit(0.95, 0.11, 280, 3300, 'bandpass');
+      tone(110, 440, 0.9, 0.06, 'sawtooth');
+    },
+    'flight-arrival'() {
+      chime([293.66, 369.99, 440, 587.33], 0.34, 0.09, 'triangle');
+      tone(146.83, 146.83, 0.9, 0.08, 'sine', 0.3);
+    },
+    'flight-down'() {
+      grit(0.7, 0.19, 1200, 80);
+      chime([392, 311.13, 261.63, 196], 0.27, 0.1, 'triangle');
     }
   };
+
+  // ---------------------------------------------------------------------------
+  // Marcha de vuelo (original): re menor, 132 ppm, 32 compases en bucle.
+  // Bajo pulsante, arpegio de pulso estrecho, melodía de órgano/cuadrada filtrada
+  // con organum en cuartas en la segunda mitad, caja de marcha y timbal sintéticos.
+  // ---------------------------------------------------------------------------
+  const flightTempo = 132;
+  const flightStep = 60 / flightTempo / 4;
+  const flightBars = 32;
+  const flightLevel = .64;
+  const hook = [
+    [[74,4],[69,2],[74,2],[77,4],[76,2],[74,2]],
+    [[76,6],[72,2],[67,4],[72,2],[76,2]],
+    [[77,4],[74,2],[77,2],[79,4],[77,2],[74,2]],
+    [[76,8],[73,4],[69,4]]
+  ];
+  const flightLead = [
+    ...hook,
+    [[74,4],[69,2],[74,2],[77,4],[79,2],[81,2]],
+    [[79,6],[76,2],[72,4],[76,4]],
+    [[74,4],[77,4],[76,4],[73,4]],
+    [[74,12],[0,4]],
+    [[81,6],[77,2],[74,4],[77,4]],
+    [[81,4],[79,2],[77,2],[72,4],[77,4]],
+    [[79,6],[76,2],[72,4],[76,2],[79,2]],
+    [[77,8],[74,8]],
+    [[74,2],[77,2],[82,4],[81,2],[79,2],[77,4]],
+    [[76,2],[79,2],[84,4],[82,2],[81,2],[79,4]],
+    [[81,4],[79,2],[77,2],[76,4],[73,4]],
+    [[76,8],[69,4],[0,4]],
+    [[72,4],[77,8],[81,4]],
+    [[79,8],[76,4],[72,4]],
+    [[74,4],[77,4],[81,6],[79,2]],
+    [[77,12],[74,4]],
+    [[72,4],[77,4],[81,4],[84,4]],
+    [[79,6],[81,2],[79,4],[76,4]],
+    [[77,4],[74,4],[70,4],[74,4]],
+    [[73,8],[76,4],[81,4]],
+    ...hook,
+    [[74,4],[69,2],[74,2],[77,4],[81,4]],
+    [[82,6],[81,2],[79,4],[74,4]],
+    [[76,4],[77,2],[76,2],[73,4],[76,4]],
+    [[74,8],[69,2],[74,2],[0,4]]
+  ];
+  const flightChordTable = { Dm: [38, 3], C: [36, 4], Bb: [34, 4], A: [33, 4], F: [41, 4], Gm: [43, 3] };
+  const flightChords = ('Dm C Bb A Dm C Bb/A Dm ' + 'Dm F C Dm Bb C A A ' +
+    'F C Dm Bb F C Bb A ' + 'Dm C Bb A Dm Gm A Dm').trim().split(' ');
+  const minorScale = new Set([2, 4, 5, 7, 9, 10, 0]);
+  const flightScore = (() => {
+    const steps = Array.from({ length: flightBars * 16 }, () => []);
+    flightLead.forEach((bar, index) => {
+      let at = index * 16;
+      for (const [note, length] of bar) {
+        if (note) {
+          steps[at].push({ voice: 'lead', note, length });
+          if (index >= 16) {
+            // Organum: cuarta paralela por debajo, ajustada a la escala de re menor.
+            let lower = note - 5;
+            if (!minorScale.has(lower % 12)) lower--;
+            steps[at].push({ voice: 'organ', note: lower, length });
+          }
+        }
+        at += length;
+      }
+    });
+    flightChords.forEach((name, bar) => {
+      const halves = name.split('/');
+      const cadence = bar % 8 === 7;
+      for (let step = 0; step < 16; step++) {
+        const [root, third] = flightChordTable[halves[step < 8 || halves.length === 1 ? 0 : 1]];
+        const at = bar * 16 + step;
+        if (cadence ? step % 4 === 0 : step % 2 === 0) {
+          const pattern = cadence ? [0, 7, 12, 7] : bar >= 16 && bar < 24 ? [0, 7, 12, 7, 0, 12, 7, 12] : [0, 12, 0, 12, 0, 12, 7, 12];
+          const offset = pattern[(cadence ? step / 4 : step / 2) % pattern.length];
+          steps[at].push({ voice: 'bass', note: root + offset, length: cadence ? 3 : 1.6, accent: step % 4 === 0 });
+        }
+        const arpEvery = bar < 8 ? 2 : 1;
+        if (step % arpEvery === 0) {
+          const tones = [0, third, 7, 12, 7, third];
+          const tone = tones[(step / arpEvery) % tones.length];
+          steps[at].push({ voice: 'arp', note: root + 24 + tone, length: .6 * arpEvery });
+        }
+        if (step === 0 || step === 8) steps[at].push({ voice: 'timpani', note: step ? root + 7 - 12 * (root + 7 > 45) : root });
+        if (step === 4 || step === 12) steps[at].push({ voice: 'snare', level: 1 });
+        if (bar % 2 === 1 && (step === 14 || step === 15)) steps[at].push({ voice: 'snare', level: .38 });
+        if ((bar === 15 || bar === 23) && step >= 8) steps[at].push({ voice: 'snare', level: .3 + (step - 8) * .08 });
+        if (bar === 31 && step >= 8 && step % 2 === 0) steps[at].push({ voice: 'timpani', note: 33 });
+        if (bar >= 8 && step % 2 === 1) steps[at].push({ voice: 'hat' });
+      }
+    });
+    return steps;
+  })();
+  const flight = { wanted: false, session: null, step: 0 };
+  let flightWaves = null;
+
+  function waveShapes() {
+    if (flightWaves) return flightWaves;
+    const size = 24;
+    const organReal = new Float32Array(size), organImag = new Float32Array(size);
+    const drawbars = [0, 1, .42, .36, .16, .22, .06, .15, .04, .1, .02, .07];
+    drawbars.forEach((value, i) => { organImag[i] = value; });
+    const pulseReal = new Float32Array(size), pulseImag = new Float32Array(size);
+    for (let n = 1; n < size; n++) pulseReal[n] = 2 / (n * Math.PI) * Math.sin(n * Math.PI * .125);
+    flightWaves = {
+      organ: context.createPeriodicWave(organReal, organImag),
+      pulse: context.createPeriodicWave(pulseReal, pulseImag)
+    };
+    return flightWaves;
+  }
+
+  const midi = note => 440 * Math.pow(2, (note - 69) / 12);
+
+  function flightNote(output, wave, frequency, when, duration, level, attack = .008, sustain = .7) {
+    const source = context.createOscillator();
+    const envelope = context.createGain();
+    if (typeof wave === 'string') source.type = wave;
+    else source.setPeriodicWave(wave);
+    source.frequency.setValueAtTime(frequency, when);
+    envelope.gain.setValueAtTime(0.0001, when);
+    envelope.gain.exponentialRampToValueAtTime(level, when + attack);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(.0002, level * sustain), when + attack + .07);
+    envelope.gain.setValueAtTime(Math.max(.0002, level * sustain), when + Math.max(attack + .07, duration - .04));
+    envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration + .03);
+    source.connect(envelope);
+    envelope.connect(output);
+    source.onended = () => {
+      source.disconnect();
+      envelope.disconnect();
+    };
+    source.start(when);
+    source.stop(when + duration + .05);
+    return source;
+  }
+
+  function flightDrum(session, kind, when, value) {
+    if (kind === 'timpani') {
+      const frequency = midi(value);
+      const source = context.createOscillator();
+      const envelope = context.createGain();
+      source.type = 'sine';
+      source.frequency.setValueAtTime(frequency * 1.06, when);
+      source.frequency.exponentialRampToValueAtTime(frequency, when + .09);
+      envelope.gain.setValueAtTime(0.0001, when);
+      envelope.gain.exponentialRampToValueAtTime(.19, when + .006);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, when + .62);
+      source.connect(envelope);
+      envelope.connect(session.drums);
+      source.onended = () => { source.disconnect(); envelope.disconnect(); };
+      source.start(when);
+      source.stop(when + .65);
+      flightNote(session.drums, 'triangle', frequency * 2.01, when, .12, .035, .004, .3);
+    }
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const envelope = context.createGain();
+    const settings = kind === 'snare' ? ['bandpass', 1900, .8, .085 * value, .13]
+      : kind === 'hat' ? ['highpass', 7200, .7, .018, .03]
+        : ['lowpass', 320, .7, .11, .09];
+    source.buffer = noise;
+    filter.type = settings[0];
+    filter.frequency.value = settings[1];
+    filter.Q.value = settings[2];
+    envelope.gain.setValueAtTime(settings[3], when);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, when + settings[4]);
+    source.connect(filter);
+    filter.connect(envelope);
+    envelope.connect(session.drums);
+    source.onended = () => { source.disconnect(); filter.disconnect(); envelope.disconnect(); };
+    source.start(when, Math.random() * .5);
+    source.stop(when + settings[4] + .01);
+    if (kind === 'snare') flightNote(session.drums, 'triangle', 190, when, .05, .05 * value, .003, .4);
+  }
+
+  function playFlightStep(session, step, when) {
+    const waves = waveShapes();
+    for (const event of flightScore[step]) {
+      const duration = (event.length || 1) * flightStep;
+      if (event.voice === 'lead') {
+        const length = duration * .93;
+        const source = flightNote(session.lead, waves.organ, midi(event.note), when, length, .105, .012, .78);
+        flightNote(session.lead, 'sine', midi(event.note) * 2, when, length, .022, .012, .8);
+        if (length > .5) {
+          const wobble = new Float32Array(32);
+          for (let i = 0; i < wobble.length; i++) wobble[i] = Math.sin(i / wobble.length * Math.PI * 2 * Math.max(1, length * 5.5)) * 11;
+          try { source.detune.setValueCurveAtTime(wobble, when + .18, length - .18); } catch { /* Optional vibrato. */ }
+        }
+      } else if (event.voice === 'organ') {
+        flightNote(session.lead, waves.organ, midi(event.note), when, duration * .93, .042, .02, .8);
+      } else if (event.voice === 'bass') {
+        flightNote(session.bass, 'triangle', midi(event.note), when, duration, event.accent ? .16 : .12, .005, .45);
+        flightNote(session.bass, 'square', midi(event.note), when, duration * .7, .025, .005, .3);
+      } else if (event.voice === 'arp') {
+        flightNote(session.arp, waves.pulse, midi(event.note), when, duration, .03, .004, .35);
+      } else flightDrum(session, event.voice, when, event.voice === 'timpani' ? event.note : event.level);
+    }
+  }
+
+  function scheduleFlight(session) {
+    if (!context || context.state !== 'running' || flight.session !== session) return;
+    const now = context.currentTime;
+    if (session.next < now - .1) session.next = now + .02;
+    while (session.next < now + .12) {
+      playFlightStep(session, flight.step, session.next);
+      session.next += flightStep;
+      flight.step = (flight.step + 1) % flightScore.length;
+    }
+  }
+
+  function startFlightMusic(now) {
+    const out = context.createGain();
+    const filter = (frequency, q = .7) => {
+      const node = context.createBiquadFilter();
+      node.type = 'lowpass';
+      node.frequency.value = frequency;
+      node.Q.value = q;
+      node.connect(out);
+      return node;
+    };
+    const drums = context.createGain();
+    drums.connect(out);
+    out.gain.setValueAtTime(0.0001, now);
+    out.gain.setTargetAtTime(flightLevel, now, .12);
+    out.connect(musicBus);
+    const session = { out, drums, lead: filter(3300, .9), bass: filter(780), arp: filter(2600), next: now + .06 };
+    flight.session = session;
+    scheduleFlight(session);
+    session.timer = setInterval(() => scheduleFlight(session), 25);
+  }
+
+  function stopFlightMusic(now) {
+    const session = flight.session;
+    flight.session = null;
+    clearInterval(session.timer);
+    const gain = session.out.gain;
+    if (typeof gain.cancelAndHoldAtTime === 'function') gain.cancelAndHoldAtTime(now);
+    else {
+      const current = gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(current, now);
+    }
+    gain.setTargetAtTime(0, now, .16);
+    setTimeout(() => {
+      for (const node of [session.lead, session.bass, session.arp, session.drums, session.out]) {
+        try { node.disconnect(); } catch { /* Already detached. */ }
+      }
+    }, 1600);
+  }
+
+  function syncFlight(now) {
+    const shouldPlay = context.state === 'running' && flight.wanted && musicEnabled && !paused && !muted && volume > 0 && musicVolume > 0;
+    if (shouldPlay && !flight.session) startFlightMusic(now);
+    else if (!shouldPlay && flight.session) stopFlightMusic(now);
+  }
 
   function soundscape(key) {
     const source = context.createBufferSource();
@@ -360,7 +663,8 @@
     if (!context) return;
     const now = context.currentTime;
     musicBus.gain.setTargetAtTime(musicVolume, now, .05);
-    const shouldPlay = context.state === 'running' && ambience && musicEnabled && !paused && !muted && volume > 0 && musicVolume > 0;
+    const shouldPlay = context.state === 'running' && ambience && !flight.wanted && musicEnabled && !paused && !muted && volume > 0 && musicVolume > 0;
+    syncFlight(now);
     const selected=missionTrack&&!missionTrack.failed?missionTrack:null;
     for(const track of soundtrack)syncTrack(track,shouldPlay&&track===selected,now);
     syncTrack(chant,shouldPlay&&!selected,now);
@@ -454,7 +758,7 @@
   function publishCue(event) {
     if (!cueListeners.size) return;
     const now = performance.now();
-    const interval = event === 'rifle' || event === 'machinegun' || event === 'flame' ? 1000 : 250;
+    const interval = event === 'rifle' || event === 'machinegun' || event === 'flame' || event === 'flight-shot' ? 1000 : 250;
     if (now - (lastCaption.get(event) ?? -Infinity) < interval) return;
     lastCaption.set(event, now);
     const label = cueLabel(event);
@@ -485,7 +789,8 @@
       publishCue(event);
       if (!context || context.state !== 'running' || muted || volume === 0) return;
       const now = context.currentTime;
-      const interval = event === 'warning' ? 0.25 : event === 'kill' ? 0.09 : 0.055;
+      const interval = event === 'warning' ? 0.25 : event === 'kill' ? 0.09
+        : event === 'flight-shot' ? 0.07 : event === 'flight-explode' ? 0.08 : event === 'flight-hit' ? 0.05 : 0.055;
       if (now - (lastPlayed.get(event) ?? -Infinity) < interval) return;
       lastPlayed.set(event, now);
       cues[event]();
@@ -563,6 +868,16 @@
       ambience = Boolean(value);
       syncAmbience();
       syncMusic();
+    },
+    setFlight(value) {
+      const wanted = Boolean(value);
+      if (flight.wanted === wanted) return;
+      flight.wanted = wanted;
+      if (wanted) flight.step = 0;
+      syncMusic();
+    },
+    get flight() {
+      return { wanted: flight.wanted, playing: Boolean(flight.session), step: flight.step, bar: Math.floor(flight.step / 16) + 1, bars: flightBars, tempo: flightTempo };
     },
     setScene(index, state) {
       const nextCity = Number.isInteger(index) && index >= 0 && index < sceneTones.length ? index : 0;

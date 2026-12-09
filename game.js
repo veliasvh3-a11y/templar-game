@@ -55,6 +55,11 @@
   let seed = 0;
   let firePress = 0;
   let fireUntil = -1;
+  // Pulsaciones de flanco para el vuelo entre ciudades (se consumen en el siguiente paso).
+  const flightEdges = { fire: false, dodge: false, special: false };
+  let lastFlight = null;
+  // El motor del vuelo vive fuera de la copia JSON del estado (templarQA.state()).
+  Object.defineProperty(s, 'flight', { value: null, writable: true, enumerable: false, configurable: true });
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const clone = object => JSON.parse(JSON.stringify(object));
@@ -77,6 +82,10 @@
   const difficulty = () => Math.min(6, 1 + (store.legacyMissionId(s.mission) - 1) * .044 + (s.wave - 1) * .18);
   const down = action => keys.has(action) || padActions.has(action) || [...pointers.values()].includes(action);
   const fighting = () => active.includes(s.phase) && !s.paused && !s.dragon && s.clear === 0;
+  const flying = () => s.phase === 'flight';
+  const flightScreen = () => s.phase === 'flight' || s.phase === 'flight-down';
+  // Fases en las que el jugador controla directamente (tierra o vuelo).
+  const playing = () => active.includes(s.phase) || flying();
   const waveSize = () => 30 + s.wave * 9 + Math.min(20, city() * 2 + route() - 1);
   const cash = () => {
     profileRevision++;
@@ -87,6 +96,7 @@
     pointers.clear();
     padActions.clear();
     fireUntil = -1;
+    flightEdges.fire = flightEdges.dodge = flightEdges.special = false;
   };
 
   function triggerFire() {
@@ -98,7 +108,9 @@
     clearInputs();
     particles.length = 0; blasts.length = 0;
     selectedCell = null;
+    s.flight = null;
     Object.assign(s, {
+      flightMeta: null,
       mission, phase: 'shop', paused: false, hp: 100, wave: 1, left: 0,
       slots: profile.slots.slice(), world: 0, clock: 0, waveTime: 0, clear: 0,
       coins: 0, earned: 0, payout: 0, shield: 0, powerCooldown: 0,
@@ -115,8 +127,202 @@
     audio.setPaused(false);
     showDragonPrompt();
     audio.setAmbience(false);
+    audio.setFlight?.(false);
     audio.setMission?.(mission);
     ui();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Vuelo entre ciudades (fase 'flight'). El motor es window.TemplarFlight
+  // (flight.js) y el arte window.TemplarFlightArt (flight-art.js). Si faltan,
+  // la campaña continúa sin vuelo.
+  // ---------------------------------------------------------------------------
+  const flightEngine = () => {
+    const engine = window.TemplarFlight;
+    return engine && typeof engine.start === 'function' ? engine : null;
+  };
+
+  function cityAttempted(index) {
+    const first = firstInCity(index);
+    for (let mission = first; mission < first + missionsPerCity; mission++) {
+      if (profile.checkpoints[mission] || profile.records[mission] || profile.retries[mission] ||
+          profile.usedInterventions[mission]) return true;
+    }
+    return Boolean(profile.cityResets[first]);
+  }
+
+  // El vuelo hacia la ciudad `index` queda pendiente cuando la ciudad anterior está
+  // completa, la nueva aún no tiene ningún intento y ese vuelo no se ha completado.
+  function flightPending(index) {
+    if (!Number.isInteger(index) || index < 1 || index >= world.cities.length) return false;
+    const first = firstInCity(index);
+    return !profile.flights[index] && !profile.complete && profile.unlocked === first && !cityAttempted(index);
+  }
+
+  const flightReady = index => flightPending(index) && Boolean(flightEngine());
+  const flightFromShop = () => s.phase === 'shop' && s.mission === firstInCity(city()) && flightReady(city());
+  const flightFromVictory = () => s.phase === 'victory' && bossMission() && s.mission < store.total && flightReady(city() + 1);
+
+  const flightPhrases = ['Escolta derribada', 'Nave derribada', 'Llegada a', 'Despegue', 'Oleada', 'Escolta', 'Lista', 'Listo',
+    'Bajas', 'Vuelo', 'Derribado', 'Derribada', 'Monedas', 'Impulso', 'Esquiva'];
+  // Textos del HUD del motor de vuelo (clave → es, en, fr, pt, it, ro, de, ja, zh).
+  const flightTexts = {
+    flightTitle: ["TRAVESÍA", "CROSSING", "TRAVERSÉE", "TRAVESSIA", "TRAVERSATA", "TRAVERSARE", "ÜBERFLUG", "航路", "远航"],
+    arrival: ["LLEGADA A", "ARRIVAL AT", "ARRIVÉE À", "CHEGADA A", "ARRIVO A", "SOSIRE LA", "ANKUNFT IN", "到着:", "抵达"],
+    wave: ["OLEADA", "WAVE", "VAGUE", "ONDA", "ONDATA", "VAL", "WELLE", "ウェーブ", "波次"],
+    ready: ["¡LISTA!", "READY!", "PRÊTE !", "PRONTA!", "PRONTA!", "GATA!", "BEREIT!", "準備完了!", "就绪！"],
+    escortDown: ["ESCOLTA ABATIDA", "ESCORT DOWN", "ESCORTE ABATTUE", "ESCOLTA ABATIDA", "SCORTA ABBATTUTA", "ESCORTĂ DOBORÂTĂ", "ESKORTE ABGESCHOSSEN", "護衛機撃墜", "护卫舰被击落"],
+    down: ["TEMPLAR I DERRIBADO", "TEMPLAR I SHOT DOWN", "TEMPLAR I ABATTU", "TEMPLAR I ABATIDO", "TEMPLAR I ABBATTUTO", "TEMPLAR I DOBORÂT", "TEMPLAR I ABGESCHOSSEN", "テンプラーI 撃墜", "圣殿一号被击落"],
+    flightCross: ["TRIPLE CRUZ", "TRIPLE CROSS", "TRIPLE CROIX", "CRUZ TRIPLA", "TRIPLA CROCE", "CRUCE TRIPLĂ", "DREIFACHKREUZ", "トリプルクロス", "三重十字"],
+    flightDodge: ["ESQUIVA", "DODGE", "ESQUIVE", "ESQUIVA", "SCHIVATA", "ESCHIVĂ", "AUSWEICHEN", "回避", "闪避"],
+    flightKills: ["BAJAS", "KILLS", "VICTOIRES", "ABATES", "ABBATTUTI", "DOBORÂȚI", "ABSCHÜSSE", "撃墜数", "击落"],
+    flightBoost: ["¡IMPULSO!", "BOOST!", "POUSSÉE !", "IMPULSO!", "SPINTA!", "IMPULS!", "SCHUB!", "加速!", "加速！"],
+    flightRevive: ["ESCOLTA DE VUELTA", "ESCORT IS BACK", "ESCORTE DE RETOUR", "ESCOLTA DE VOLTA", "SCORTA DI RITORNO", "ESCORTA A REVENIT", "ESKORTE ZURÜCK", "護衛機復帰", "护卫舰归队"],
+    flightFinal: ["OLEADA FINAL", "FINAL WAVE", "VAGUE FINALE", "ONDA FINAL", "ONDATA FINALE", "VALUL FINAL", "LETZTE WELLE", "最終ウェーブ", "最终波次"]
+  };
+  const phraseRules = new Map();
+  function flightText(key, fallback = '') {
+    const text = String(fallback ?? '');
+    if (language === 'es' || !text) return text;
+    const row = flightTexts[key];
+    if (row && row[0] === text) return row[localeIndex()] || text;
+    let result = text;
+    for (const phrase of flightPhrases) {
+      const translated = loc(phrase);
+      if (translated === phrase) continue;
+      if (!phraseRules.has(phrase)) {
+        const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        phraseRules.set(phrase, new RegExp('(^|[^\\p{L}])(' + escaped + ')(?=[^\\p{L}]|$)', 'giu'));
+      }
+      result = result.replace(phraseRules.get(phrase), (_, lead, match) =>
+        lead + (match === match.toUpperCase() ? translated.toUpperCase() : translated));
+    }
+    return result;
+  }
+
+  function startFlight(fromIndex, after = 'shop') {
+    const engine = flightEngine();
+    const to = fromIndex + 1;
+    if (!engine || !Number.isInteger(fromIndex) || fromIndex < 0 || to >= world.cities.length) return false;
+    if (s.phase !== 'shop' || s.mission !== firstInCity(to)) reset(firstInCity(to));
+    let run;
+    try {
+      run = engine.start({
+        from: fromIndex, to, seed: seed || 1 + Math.floor(Math.random() * 1000000),
+        difficulty: clamp(fromIndex / 8, 0, 1), reduced: profile.settings.reduced,
+        text: flightText, onSound: name => audio.play(name)
+      });
+    } catch (error) {
+      console.error('TEMPLAR · el vuelo no pudo iniciarse', error);
+      return false;
+    }
+    if (!run || typeof run.step !== 'function') return false;
+    clearInputs();
+    particles.length = 0;
+    blasts.length = 0;
+    s.flight = run;
+    s.flightMeta = { from: fromIndex, to, after: after === 'mission' ? 'mission' : 'shop', attempts: (s.flightMeta?.attempts || 0) + 1 };
+    s.phase = 'flight';
+    s.noticeTime = 0;
+    audio.setAmbience(false);
+    audio.setFlight?.(true);
+    lastView = '';
+    ui();
+    return true;
+  }
+
+  function retryFlight() {
+    const meta = s.flightMeta;
+    if (!meta) return reset(s.mission);
+    // Gratis: se vuelve a la tienda de la ciudad destino (sin reiniciarla) y se repite el vuelo.
+    s.phase = 'shop';
+    if (!startFlight(meta.from, meta.after)) leaveFlight(meta, false);
+  }
+
+  // Sale del vuelo hacia la nueva ciudad: su tienda/informe o el inicio normal de la misión.
+  function leaveFlight(meta, arrived, coins = 0) {
+    audio.setFlight?.(false);
+    clearInputs();
+    if (meta.after === 'mission') {
+      s.flight = null;
+      s.flightMeta = null;
+      s.phase = 'shop';
+      beginMission();
+      if (arrived) say(loc('Llegada a') + ' ' + world.cities[meta.to].name + ' · +' + coins + ' ' + loc('monedas'));
+    } else {
+      reset(firstInCity(meta.to));
+      if (arrived) say(loc('Llegada a') + ' ' + world.cities[meta.to].name + ' · +' + coins + ' ' + loc('monedas'));
+    }
+    lastView = '';
+    ui();
+  }
+
+  function recordFlight(result) {
+    const meta = s.flightMeta;
+    lastFlight = {
+      from: meta.from, to: meta.to, after: meta.after, attempts: meta.attempts, outcome: result?.outcome || 'down',
+      coins: Number(result?.coins) || 0, defeated: Number(result?.defeated) || 0, hp: Number(result?.hp) || 0, time: Number(result?.time) || 0
+    };
+  }
+
+  function arriveFlight(result) {
+    const meta = s.flightMeta;
+    const coins = Number.isSafeInteger(result?.coins) && result.coins > 0 ? result.coins : 0;
+    recordFlight(result);
+    profile.flights[meta.to] = true;
+    profile.bank = Math.min(Number.MAX_SAFE_INTEGER, profile.bank + coins);
+    cash();
+    audio.play('victory');
+    leaveFlight(meta, true, coins);
+  }
+
+  function stepFlight(dt) {
+    const run = s.flight;
+    if (!run) return;
+    const input = {
+      left: Boolean(down('left')), right: Boolean(down('right')), up: Boolean(down('up')), down: Boolean(down('down')),
+      fire: Boolean(down('fire')), firePressed: flightEdges.fire, dodge: flightEdges.dodge, special: flightEdges.special
+    };
+    flightEdges.fire = flightEdges.dodge = flightEdges.special = false;
+    try {
+      run.step(dt, input);
+    } catch (error) {
+      console.error('TEMPLAR · error en el vuelo; se continúa sin él', error);
+      leaveFlight(s.flightMeta, false);
+      return;
+    }
+    const result = run.result;
+    if (!result) return;
+    if (result.outcome === 'arrived') arriveFlight(result);
+    else {
+      recordFlight(result);
+      s.phase = 'flight-down';
+      clearInputs();
+      audio.setFlight?.(false);
+      lastView = '';
+      ui();
+    }
+  }
+
+  function drawFlight() {
+    const run = s.flight;
+    g.save();
+    try {
+      run?.draw(g);
+    } catch (error) {
+      g.restore();
+      g.save();
+      rect(0, 0, width, height, '#0d1622');
+    }
+    g.restore();
+    if (s.phase === 'flight-down') {
+      // El motor ya muestra su cartel de derribo en el centro; aquí solo se oscurece y se ofrece el reintento.
+      rect(0, 0, width, height, '#0a060a5c');
+      rect(170, 206, 300, 34, '#241822f2');
+      rect(170, 206, 300, 1, '#d8a868');
+      rect(170, 239, 300, 1, '#d8a868');
+      label('✚ ' + loc('Reintenta el vuelo gratis').toUpperCase() + ' ✚', 320, 227, 10, '#ffd7b0', 'center');
+    }
   }
 
   function saveCheckpoint(announce = true) {
@@ -791,6 +997,10 @@
       if (s.blessing.age >= blessingDuration) s.blessing = null;
     }
     if (s.phase === 'victory') s.banner = profile.settings.reduced ? 1 : Math.min(1, s.banner + dt * .64);
+    if (flying()) {
+      stepFlight(dt);
+      return;
+    }
     if (!active.includes(s.phase)) return;
     s.runTime += realDt;
     s.noticeTime = Math.max(0, s.noticeTime - dt);
@@ -1013,16 +1223,22 @@
     ui();
   }
 
+  function beginMission() {
+    lastMission=s.mission;try{localStorage.setItem('templar.lastMission',String(s.mission))}catch{}
+    delete profile.preparedWeapons[s.mission];
+    s.attempt = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    s.runSeed = seed || 1 + Math.floor(Math.random() * 1000000);
+    startRoad();
+    saveCheckpoint(false);
+  }
+
   function deploy() {
-    if (s.paused) return;
-    if (s.phase === 'shop') {
-      lastMission=s.mission;try{localStorage.setItem('templar.lastMission',String(s.mission))}catch{}
-      delete profile.preparedWeapons[s.mission];
-      s.attempt = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-      s.runSeed = seed || 1 + Math.floor(Math.random() * 1000000);
-      startRoad();
-      saveCheckpoint(false);
-    } else if (s.phase === 'deploy') startWave();
+    if (s.paused || s.phase === 'flight') return;
+    if (s.phase === 'flight-down') retryFlight();
+    else if (flightFromShop() && startFlight(city() - 1, 'mission')) return;
+    else if (flightFromVictory() && startFlight(city(), 'shop')) return;
+    else if (s.phase === 'shop') beginMission();
+    else if (s.phase === 'deploy') startWave();
     else if (s.phase === 'victory' && s.mission === store.total) reset(s.mission);
     else if (s.phase === 'victory') reset(Math.min(s.mission + 1, profile.unlocked));
     else if (s.phase === 'defeat') {
@@ -1053,8 +1269,23 @@
     return Math.floor(seconds / 60) + ' min ' + String(seconds % 60).padStart(2, '0') + ' s';
   }
 
+  function flightOrderText() {
+    const meta = s.flightMeta;
+    const destination = world.cities[meta?.to ?? city()]?.name || '';
+    if (s.phase === 'flight-down') return loc('Nave derribada') + ' · ' + loc('Reintenta el vuelo gratis');
+    const state = s.flight?.state || {};
+    switch (state.phase) {
+      case 'takeoff': return loc('Despegue hacia') + ' ' + destination;
+      case 'boost': return loc('Impulso final');
+      case 'arrival': case 'done': return loc('Llegada a') + ' ' + destination;
+      default: return state.wave ? loc('Oleada') + ' ' + state.wave + '/' + (state.waves || 8) + ' · ' + loc('Defiende la escuadra')
+        : loc('Vuelo') + ' · ' + destination;
+    }
+  }
+
   function orderText() {
     const wave = s.wave + ' de ' + wavesPerMission;
+    if (flightScreen()) return flightOrderText();
     switch (s.phase) {
       case 'travel': return travelEnd - s.world <= approachDistance
         ? 'Puesto ' + wave + ' a la vista. Avanza hasta la señal.'
@@ -1076,8 +1307,15 @@
     const status = s.noticeTime > 0 && s.phase !== 'victory' && s.phase !== 'defeat' ? s.notice : orderText();
     const powerState = Object.keys(costs).map(canUsePower);
     const interventionReady = canIntervene();
-    const readout = 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de ' + wavesPerMission + '. ' + s.coins + ' monedas.';
+    const flightState = flightScreen() ? s.flight?.state || {} : null;
+    const crossReady = flying() && flightState.crossCharge >= 1;
+    const readout = flightState
+      ? 'Vitalidad ' + Math.round(flightState.hp ?? 0) + '%. ' + (flightState.coins ?? 0) + ' monedas. ' + (flightState.defeated ?? 0) + ' bajas.'
+      : 'Vitalidad ' + Math.round(s.hp) + '%. Horda ' + s.wave + ' de ' + wavesPerMission + '. ' + s.coins + ' monedas.';
+    const pendingFlight = flightFromShop() || flightFromVictory();
+    $('gameMain').classList.toggle('in-flight', flightScreen());
     const signature = JSON.stringify([
+      pendingFlight, crossReady, flightState && Math.floor((flightState.crossCharge || 0) * 20),
       language, status, s.phase, s.paused, s.mission, s.slots, selectedCell, profileRevision, unitSelect, weaponSelect, readout,
       powerState, s.dragon?.phase, interventionReady, s.interventionUsed, audio.muted, audio.volume, audio.ambienceEnabled, audio.musicEnabled, audio.battleMusicEnabled, audio.musicVolume, balanceWarning, padName
     ]);
@@ -1101,7 +1339,9 @@
     $('record').hidden = !record;
     $('record').textContent = record ? 'Récord · ' + record.medal + ' · ' + record.health + '% de salud · ' +
       formatTime(record.time) + ' · ' + record.coins + (' '+loc('monedas')) : '';
-    $('sector').textContent = world.cities[city()].name + (' · '+loc('MISIÓN')+' ') + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
+    $('sector').textContent = flightScreen() && s.flightMeta
+      ? loc('Vuelo') + ' · ' + world.cities[s.flightMeta.from].name + ' ➜ ' + world.cities[s.flightMeta.to].name
+      : world.cities[city()].name + (' · '+loc('MISIÓN')+' ') + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
     $('status').textContent = status || '';
     $('error').textContent = balanceWarning;
     $('shop').hidden = !inShop;
@@ -1129,17 +1369,17 @@
     $('reducedEffects').checked = profile.settings.reduced;
     $('gamepadStatus').hidden = !profile.settings.gamepad;
     $('gamepadStatus').textContent = padName
-      ? 'Mando conectado · A salta · X dispara · Y escudo · B bendición · LB dron · RB aéreo · View intervención · Start pausa'
+      ? 'Mando conectado · A salta · X dispara · Y escudo · B bendición · LB dron · RB aéreo · View intervención · Start pausa · Vuelo: A esquiva · View Triple Cruz'
       : 'Pulsa un botón en un mando estándar conectado.';
     $('deployment').hidden = !inDeploy;
-    $('controls').hidden = !active.includes(s.phase);
-    $('abilities').hidden = !active.includes(s.phase);
+    $('controls').hidden = !playing();
+    $('abilities').hidden = !playing();
     $('pauseMenu').hidden = !s.paused;
     if (s.paused) $('soundCaption').hidden = true;
     $('pause').setAttribute('aria-pressed', String(s.paused));
     $('mute').setAttribute('aria-pressed', String(audio.muted));
     $('mute').textContent = tr(audio.muted ? 12 : 11);
-    $('start').hidden = active.includes(s.phase);
+    $('start').hidden = playing();
     $('start').disabled = s.paused;
     $('continueCheckpoint').hidden = !checkpoint || (!inShop && s.phase !== 'defeat');
     $('continueCheckpoint').disabled = s.paused || (paidRetry && profile.bank < retryPrice);
@@ -1151,16 +1391,21 @@
     const retryNotice = paidRetry
       ? ' · Reintento ' + nextRetry + '/' + retriesBeforeReset + (nextRetry === retriesBeforeReset ? ' reinicia la ciudad' : '')
       : '';
-    $('checkpointNote').hidden = !checkpoint;
+    $('checkpointNote').hidden = !checkpoint && !(inShop && pendingFlight);
     $('checkpointNote').textContent = checkpoint ? 'Punto guardado · horda ' + checkpoint.wave + ' · ' +
-      (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') + retryNotice : '';
-    $('start').textContent = {
-      shop: checkpoint ? loc('Empezar de cero') : loc('Iniciar misión'), deploy: (loc('Comenzar horda')+' ') + s.wave, defeat: loc('Empezar de cero'),
-      victory: s.mission === store.total ? loc('Volver a campaña') : loc('Siguiente misión')
-    }[s.phase] || loc('Iniciar misión');
+      (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') + retryNotice
+      : inShop && pendingFlight ? loc('Vuelo pendiente') + ' · ' + world.cities[city() - 1].name + ' ➜ ' + world.cities[city()].name : '';
+    $('start').textContent = pendingFlight
+      ? loc('Volar a') + ' ' + world.cities[s.phase === 'victory' ? city() + 1 : city()].name
+      : {
+        shop: checkpoint ? loc('Empezar de cero') : loc('Iniciar misión'), deploy: (loc('Comenzar horda')+' ') + s.wave, defeat: loc('Empezar de cero'),
+        victory: s.mission === store.total ? loc('Volver a campaña') : loc('Siguiente misión'), 'flight-down': loc('Reintentar vuelo')
+      }[s.phase] || loc('Iniciar misión');
     Object.keys(costs).forEach((type, i) => { $(type).disabled = !powerState[i]; });
-    $('intervention').disabled = !interventionReady;
-    $('interventionStatus').textContent = s.interventionUsed ? loc('Usada') : loc('Gratis');
+    $('intervention').disabled = flying() ? !crossReady || s.paused : !interventionReady;
+    $('interventionStatus').textContent = flying()
+      ? crossReady ? loc('Lista') : Math.floor(clamp(flightState.crossCharge || 0, 0, 1) * 100) + '%'
+      : s.interventionUsed ? loc('Usada') : loc('Gratis');
 
     if (inShop) {
       options($('city'), world.cities.map((entry, i) => {
@@ -1360,6 +1605,10 @@
   function draw() {
     g.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     g.imageSmoothingEnabled = false;
+    if (flightScreen()) {
+      drawFlight();
+      return;
+    }
     const defense = ['deploy', 'combat', 'victory'].includes(s.phase);
     const illustrated = world.background(g, {
       city: city(), mission: route(), wave: s.wave,
@@ -1504,6 +1753,7 @@
       label('+' + s.payout + ' MONEDAS AL TESORO', 320, 119, 11, '#f7c476', 'center');
       art.flag(g, 307, stage?.groundY ?? 271, s.banner, s.clock, profile.settings.reduced);
       if (bossMission()) label(completedMissions() === store.total ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
+      if (flightFromVictory()) label((loc('Volar a') + ' ' + world.cities[city() + 1].name).toUpperCase() + ' ✚', 320, 158, 10, '#9fd3ff', 'center');
     } else if (s.phase === 'defeat') {
       rect(145, 117, 350, 78, '#241822e8');
       label('ESCUADRÓN DERROTADO', 320, 154, 19, '#ffa18c', 'center');
@@ -1530,6 +1780,9 @@
   $('pause').onclick = () => setPause(!s.paused);
   $('resume').onclick = () => setPause(false);
   $('restart').onclick = () => { discardCheckpoint(); reset(); deploy(); };
+  $('intervention').addEventListener('click', () => {
+    if (flying() && !s.paused) flightEdges.special = true;
+  });
   $('continueCheckpoint').onclick = resumeCheckpoint;
   $('return').onclick = () => {
     lastMission=s.mission;
@@ -1570,9 +1823,12 @@
 
   for (const control of document.querySelectorAll('[data-k]')) {
     control.addEventListener('pointerdown', event => {
-      if (!active.includes(s.phase) || s.paused || s.dragon) return;
+      if (!playing() || s.paused || s.dragon) return;
       pointers.set(event.pointerId, control.dataset.k);
-      if (control.dataset.k === 'fire') triggerFire();
+      if (flying()) {
+        if (control.dataset.k === 'fire') flightEdges.fire = true;
+        if (control.dataset.k === 'jump') flightEdges.dodge = true;
+      } else if (control.dataset.k === 'fire') triggerFire();
       try { control.setPointerCapture(event.pointerId); } catch {}
     });
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -1581,6 +1837,10 @@
   }
 
   const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', f: 'fire', a: 'left', d: 'right', w: 'jump' };
+  const flightMap = {
+    ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down',
+    f: 'fire', ' ': 'dodge', Shift: 'dodge'
+  };
   const gameKey = key => key.length === 1 ? key.toLowerCase() : key;
   window.addEventListener('keydown', event => {
     if (!$('frontMenu').hidden) return;
@@ -1591,6 +1851,16 @@
         event.preventDefault();
         pressDragonKey(key);
       }
+      return;
+    }
+    if (flying()) {
+      const action = flightMap[gameKey(event.key)];
+      if (s.paused) return;
+      if (event.key === '5' && !event.repeat) flightEdges.special = true;
+      if (!action) return;
+      event.preventDefault();
+      keys.set(action, gameKey(event.key));
+      if (!event.repeat && action in flightEdges) flightEdges[action] = true;
       return;
     }
     const ability = { 1: 'shield', 2: 'drone', 3: 'air', 4: 'blessing' }[event.key];
@@ -1606,20 +1876,23 @@
   });
   window.addEventListener('keyup', event => {
     const key = gameKey(event.key);
-    const action = map[key];
-    if (keys.get(action) === key) keys.delete(action);
+    for (const table of [map, flightMap]) {
+      const action = table[key];
+      if (action && keys.get(action) === key) keys.delete(action);
+    }
+    if (flying() && (key === ' ' || key === 'Shift')) event.preventDefault();
   });
   for (const event of ['pointerup', 'click', 'keydown']) {
     document.addEventListener(event, () => { void audio.unlock(); }, { passive: true });
   }
   window.addEventListener('blur', () => {
     clearInputs();
-    if (active.includes(s.phase)) setPause(true);
+    if (playing()) setPause(true);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearInputs();
-      if (active.includes(s.phase)) setPause(true);
+      if (playing()) setPause(true);
     }
   });
 
@@ -1663,11 +1936,22 @@
     if (!pad) return;
     const edge = index => padButtons[index] && !previous[index];
     if (edge(9)) setPause(!s.paused);
-    if (edge(0) && (!active.includes(s.phase) || s.paused)) {
+    if (edge(0) && (!playing() || s.paused)) {
       const checkpoint = profile.checkpoints[s.mission];
       if (s.paused) setPause(false);
       else if (['shop', 'defeat'].includes(s.phase) && checkpoint && (!checkpoint.retryRequired || profile.bank >= retryPrice)) resumeCheckpoint();
       else deploy();
+      return;
+    }
+    if (flying() && !s.paused) {
+      if (pad.axes[0] < -.35 || padButtons[14]) padActions.add('left');
+      if (pad.axes[0] > .35 || padButtons[15]) padActions.add('right');
+      if (pad.axes[1] < -.35 || padButtons[12]) padActions.add('up');
+      if (pad.axes[1] > .35 || padButtons[13]) padActions.add('down');
+      if (padButtons[2] || padButtons[7]) padActions.add('fire');
+      if (edge(2) || edge(7)) flightEdges.fire = true;
+      if (edge(0)) flightEdges.dodge = true;
+      if (edge(8)) flightEdges.special = true;
       return;
     }
     if (!active.includes(s.phase) || s.paused || s.dragon) return;
@@ -1720,10 +2004,36 @@
         for (let frame = 0; frame < Math.ceil(seconds * 60); frame++) advance(1 / 60);
         if (render) draw();
         ui();
+      },
+      flightPending: index => flightPending(index),
+      startFlight(fromIndex = 0, after = 'shop') {
+        lastView = '';
+        $('frontMenu').hidden = true;
+        $('gameMain').hidden = false;
+        reset(firstInCity(Number(fromIndex) + 1));
+        const started = startFlight(Number(fromIndex), after);
+        translateMenu();
+        return started;
+      },
+      flight() {
+        if (!s.flightMeta) return null;
+        const run = s.flight;
+        return {
+          phase: s.phase, ...clone(s.flightMeta),
+          state: run?.state ? clone(run.state) : null, result: run?.result ? clone(run.result) : null,
+          route: window.TemplarFlightArt?.route ? clone(window.TemplarFlightArt.route(s.flightMeta.from)) : null
+        };
+      },
+      lastFlight: () => lastFlight && clone(lastFlight),
+      skipFlight(phase) {
+        if (!s.flight || typeof s.flight.skipTo !== 'function') return false;
+        s.flight.skipTo(phase);
+        return true;
       }
     };
   }
-  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'intervention', 'intervention-strike', 'wizard-cast', 'dragon-challenge', 'dragon-failure', 'dragon-success', 'selfburst', 'firebomb', 'demon-flame', 'mine-warning', 'mine']);
+  const captionEvents = new Set(['shield', 'drone', 'air', 'victory', 'defeat', 'wave', 'warning', 'boss', 'checkpoint', 'blessing', 'intervention', 'intervention-strike', 'wizard-cast', 'dragon-challenge', 'dragon-failure', 'dragon-success', 'selfburst', 'firebomb', 'demon-flame', 'mine-warning', 'mine',
+    'flight-wave', 'flight-dragon', 'flight-damage', 'flight-powerup', 'flight-cross', 'flight-boost', 'flight-arrival', 'flight-down']);
   audio.onCue?.(({ event, label }) => {
     if (!profile.settings.captions || !captionEvents.has(event) || !label) return;
     $('soundCaption').textContent = label;
@@ -1745,7 +2055,7 @@ let language='es',lastMission=0;
 try{language=localStorage.getItem('templar.language')||'es';lastMission=Number(localStorage.getItem('templar.lastMission'))||0}catch{}
 if(!langs[language])language='es';
 const tr=i=>langs[language].split('|')[i];
-const localeRows=[["Saltar","Jump","Sauter","Saltar","Salta","Sari","Springen","ジャンプ","跳跃"],["Fuego","Fire","Tirer","Disparar","Spara","Trage","Feuer","射撃","射击"],["Escudo","Shield","Bouclier","Escudo","Scudo","Scut","Schild","シールド","护盾"],["Dron","Drone","Drone","Drone","Drone","Dronă","Drohne","ドローン","无人机"],["Aéreo","Air strike","Frappe aérienne","Ataque aéreo","Attacco aereo","Atac aerian","Luftangriff","空爆","空袭"],["Bendición","Blessing","Bénédiction","Bênção","Benedizione","Binecuvântare","Segen","祝福","祝福"],["Intervención celestial","Divine intervention","Intervention divine","Intervenção divina","Intervento divino","Intervenție divină","Göttlicher Eingriff","神の介入","神圣干预"],["Gratis","Free","Gratuit","Grátis","Gratis","Gratuit","Kostenlos","無料","免费"],["Usada","Used","Utilisée","Usada","Usata","Folosită","Verbraucht","使用済み","已使用"],["Campaña","Campaign","Campagne","Campanha","Campagna","Campanie","Kampagne","キャンペーン","战役"],["Ciudad","City","Ville","Cidade","Città","Oraș","Stadt","都市","城市"],["Misión","Mission","Mission","Missão","Missione","Misiune","Mission","ミッション","任务"],["Tienda militar","Armory","Armurerie","Arsenal","Armeria","Arsenal","Waffenkammer","武器庫","军械库"],["Soldado","Soldier","Soldat","Soldado","Soldato","Soldat","Soldat","兵士","士兵"],["Arma","Weapon","Arme","Arma","Arma","Armă","Waffe","武器","武器"],["Apoyo","Support","Soutien","Apoio","Supporto","Sprijin","Unterstützung","支援","支援"],["Acompañante","Companion","Compagnon","Companheiro","Compagno","Însoțitor","Begleiter","仲間","队友"],["Iniciar misión","Start mission","Lancer la mission","Iniciar missão","Avvia missione","Începe misiunea","Mission starten","任務開始","开始任务"],["Empezar de cero","Start over","Recommencer","Recomeçar","Ricomincia","Reîncepe","Neu beginnen","最初から","重新开始"],["Comenzar horda","Start wave","Lancer la vague","Iniciar horda","Avvia ondata","Începe valul","Welle starten","ウェーブ開始","开始敌潮"],["Siguiente misión","Next mission","Mission suivante","Próxima missão","Missione successiva","Misiunea următoare","Nächste Mission","次の任務","下一任务"],["Volver a campaña","Return to campaign","Retour à la campagne","Voltar à campanha","Torna alla campagna","Înapoi la campanie","Zurück zur Kampagne","戦役に戻る","返回战役"],["Equipar","Equip","Équiper","Equipar","Equipaggia","Echipează","Ausrüsten","装備","装备"],["Comprar y equipar","Buy and equip","Acheter et équiper","Comprar e equipar","Compra ed equipaggia","Cumpără și echipează","Kaufen und ausrüsten","購入して装備","购买并装备"],["Despliegue terrestre","Ground deployment","Déploiement terrestre","Mobilização terrestre","Schieramento terrestre","Desfășurare terestră","Bodeneinsatz","地上配置","地面部署"],["Comprar apoyo","Buy support","Acheter du soutien","Comprar apoio","Compra supporto","Cumpără sprijin","Unterstützung kaufen","支援購入","购买支援"],["Restaurar formación","Reset formation","Rétablir la formation","Restaurar formação","Ripristina formazione","Refă formația","Formation zurücksetzen","陣形リセット","重置阵型"],["Balance de misión","Mission results","Bilan de mission","Resultados da missão","Risultati missione","Rezultate misiune","Missionsergebnis","任務結果","任务结果"],["Enemigos eliminados","Enemies defeated","Ennemis vaincus","Inimigos derrotados","Nemici sconfitti","Inamici învinși","Besiegte Gegner","撃破数","击败敌人"],["Salud final","Final health","Santé finale","Saúde final","Salute finale","Sănătate finală","Restgesundheit","残り体力","剩余生命"],["Monedas ingresadas","Coins banked","Pièces déposées","Moedas guardadas","Monete depositate","Monede economisite","Gesparte Münzen","貯蓄コイン","存入金币"],["Objetivo","Objective","Objectif","Objetivo","Obiettivo","Obiectiv","Ziel","目標","目标"],["Recorrido","Route","Parcours","Percurso","Percorso","Traseu","Route","経路","路线"],["Consejo táctico","Tactical advice","Conseil tactique","Conselho tático","Consiglio tattico","Sfat tactic","Taktischer Hinweis","戦術助言","战术建议"],["Ajustes de juego","Game settings","Paramètres du jeu","Configurações","Impostazioni","Setări joc","Spieleinstellungen","ゲーム設定","游戏设置"],["Volumen","Volume","Volume","Volume","Volume","Volum","Lautstärke","音量","音量"],["HORDA","WAVE","VAGUE","HORDA","ONDATA","VAL","WELLE","ウェーブ","敌潮"],["MONEDAS","COINS","PIÈCES","MOEDAS","MONETE","MONEDE","MÜNZEN","コイン","金币"],["MISIÓN","MISSION","MISSION","MISSÃO","MISSIONE","MISIUNE","MISSION","任務","任务"],["monedas","coins","pièces","moedas","monete","monede","Münzen","コイン","金币"],["misiones completadas","missions completed","missions terminées","missões concluídas","missioni completate","misiuni finalizate","Missionen abgeschlossen","任務完了","已完成任务"]];
+const localeRows=[["Saltar","Jump","Sauter","Saltar","Salta","Sari","Springen","ジャンプ","跳跃"],["Fuego","Fire","Tirer","Disparar","Spara","Trage","Feuer","射撃","射击"],["Escudo","Shield","Bouclier","Escudo","Scudo","Scut","Schild","シールド","护盾"],["Dron","Drone","Drone","Drone","Drone","Dronă","Drohne","ドローン","无人机"],["Aéreo","Air strike","Frappe aérienne","Ataque aéreo","Attacco aereo","Atac aerian","Luftangriff","空爆","空袭"],["Bendición","Blessing","Bénédiction","Bênção","Benedizione","Binecuvântare","Segen","祝福","祝福"],["Intervención celestial","Divine intervention","Intervention divine","Intervenção divina","Intervento divino","Intervenție divină","Göttlicher Eingriff","神の介入","神圣干预"],["Gratis","Free","Gratuit","Grátis","Gratis","Gratuit","Kostenlos","無料","免费"],["Usada","Used","Utilisée","Usada","Usata","Folosită","Verbraucht","使用済み","已使用"],["Campaña","Campaign","Campagne","Campanha","Campagna","Campanie","Kampagne","キャンペーン","战役"],["Ciudad","City","Ville","Cidade","Città","Oraș","Stadt","都市","城市"],["Misión","Mission","Mission","Missão","Missione","Misiune","Mission","ミッション","任务"],["Tienda militar","Armory","Armurerie","Arsenal","Armeria","Arsenal","Waffenkammer","武器庫","军械库"],["Soldado","Soldier","Soldat","Soldado","Soldato","Soldat","Soldat","兵士","士兵"],["Arma","Weapon","Arme","Arma","Arma","Armă","Waffe","武器","武器"],["Apoyo","Support","Soutien","Apoio","Supporto","Sprijin","Unterstützung","支援","支援"],["Acompañante","Companion","Compagnon","Companheiro","Compagno","Însoțitor","Begleiter","仲間","队友"],["Iniciar misión","Start mission","Lancer la mission","Iniciar missão","Avvia missione","Începe misiunea","Mission starten","任務開始","开始任务"],["Empezar de cero","Start over","Recommencer","Recomeçar","Ricomincia","Reîncepe","Neu beginnen","最初から","重新开始"],["Comenzar horda","Start wave","Lancer la vague","Iniciar horda","Avvia ondata","Începe valul","Welle starten","ウェーブ開始","开始敌潮"],["Siguiente misión","Next mission","Mission suivante","Próxima missão","Missione successiva","Misiunea următoare","Nächste Mission","次の任務","下一任务"],["Volver a campaña","Return to campaign","Retour à la campagne","Voltar à campanha","Torna alla campagna","Înapoi la campanie","Zurück zur Kampagne","戦役に戻る","返回战役"],["Equipar","Equip","Équiper","Equipar","Equipaggia","Echipează","Ausrüsten","装備","装备"],["Comprar y equipar","Buy and equip","Acheter et équiper","Comprar e equipar","Compra ed equipaggia","Cumpără și echipează","Kaufen und ausrüsten","購入して装備","购买并装备"],["Despliegue terrestre","Ground deployment","Déploiement terrestre","Mobilização terrestre","Schieramento terrestre","Desfășurare terestră","Bodeneinsatz","地上配置","地面部署"],["Comprar apoyo","Buy support","Acheter du soutien","Comprar apoio","Compra supporto","Cumpără sprijin","Unterstützung kaufen","支援購入","购买支援"],["Restaurar formación","Reset formation","Rétablir la formation","Restaurar formação","Ripristina formazione","Refă formația","Formation zurücksetzen","陣形リセット","重置阵型"],["Balance de misión","Mission results","Bilan de mission","Resultados da missão","Risultati missione","Rezultate misiune","Missionsergebnis","任務結果","任务结果"],["Enemigos eliminados","Enemies defeated","Ennemis vaincus","Inimigos derrotados","Nemici sconfitti","Inamici învinși","Besiegte Gegner","撃破数","击败敌人"],["Salud final","Final health","Santé finale","Saúde final","Salute finale","Sănătate finală","Restgesundheit","残り体力","剩余生命"],["Monedas ingresadas","Coins banked","Pièces déposées","Moedas guardadas","Monete depositate","Monede economisite","Gesparte Münzen","貯蓄コイン","存入金币"],["Objetivo","Objective","Objectif","Objetivo","Obiettivo","Obiectiv","Ziel","目標","目标"],["Recorrido","Route","Parcours","Percurso","Percorso","Traseu","Route","経路","路线"],["Consejo táctico","Tactical advice","Conseil tactique","Conselho tático","Consiglio tattico","Sfat tactic","Taktischer Hinweis","戦術助言","战术建议"],["Ajustes de juego","Game settings","Paramètres du jeu","Configurações","Impostazioni","Setări joc","Spieleinstellungen","ゲーム設定","游戏设置"],["Volumen","Volume","Volume","Volume","Volume","Volum","Lautstärke","音量","音量"],["HORDA","WAVE","VAGUE","HORDA","ONDATA","VAL","WELLE","ウェーブ","敌潮"],["MONEDAS","COINS","PIÈCES","MOEDAS","MONETE","MONEDE","MÜNZEN","コイン","金币"],["MISIÓN","MISSION","MISSION","MISSÃO","MISSIONE","MISIUNE","MISSION","任務","任务"],["monedas","coins","pièces","moedas","monete","monede","Münzen","コイン","金币"],["misiones completadas","missions completed","missions terminées","missões concluídas","missioni completate","misiuni finalizate","Missionen abgeschlossen","任務完了","已完成任务"],["Esquivar", "Dodge", "Esquiver", "Esquivar", "Schiva", "Eschivează", "Ausweichen", "回避", "闪避"],["Triple Cruz", "Triple Cross", "Triple Croix", "Cruz Tripla", "Tripla Croce", "Cruce Triplă", "Dreifachkreuz", "トリプルクロス", "三重十字"],["Vuelo", "Flight", "Vol", "Voo", "Volo", "Zbor", "Flug", "飛行", "飞行"],["Volar a", "Fly to", "Voler vers", "Voar para", "Vola verso", "Zboară spre", "Fliegen nach", "飛行先:", "飞往"],["Reintentar vuelo", "Retry flight", "Réessayer le vol", "Repetir voo", "Riprova il volo", "Reîncearcă zborul", "Flug wiederholen", "飛行をやり直す", "重试飞行"],["Lista", "Ready", "Prête", "Pronta", "Pronta", "Gata", "Bereit", "準備完了", "就绪"],["Listo", "Ready", "Prêt", "Pronto", "Pronto", "Gata", "Bereit", "準備完了", "就绪"],["Despegue hacia", "Takeoff for", "Décollage vers", "Decolagem para", "Decollo verso", "Decolare spre", "Start nach", "離陸・目的地", "起飞前往"],["Despegue", "Takeoff", "Décollage", "Decolagem", "Decollo", "Decolare", "Start", "離陸", "起飞"],["Oleada", "Wave", "Vague", "Onda", "Ondata", "Val", "Welle", "ウェーブ", "波次"],["Impulso final", "Final boost", "Poussée finale", "Impulso final", "Spinta finale", "Impuls final", "Endschub", "最終加速", "最终加速"],["Impulso", "Boost", "Poussée", "Impulso", "Spinta", "Impuls", "Schub", "加速", "加速"],["Llegada a", "Arrival at", "Arrivée à", "Chegada a", "Arrivo a", "Sosire la", "Ankunft in", "到着:", "抵达"],["Nave derribada", "Ship shot down", "Vaisseau abattu", "Nave abatida", "Nave abbattuta", "Navă doborâtă", "Schiff abgeschossen", "撃墜された", "战舰被击落"],["Escolta derribada", "Escort shot down", "Escorte abattue", "Escolta abatida", "Scorta abbattuta", "Escortă doborâtă", "Eskorte abgeschossen", "護衛機撃墜", "护卫舰被击落"],["Escolta", "Escort", "Escorte", "Escolta", "Scorta", "Escortă", "Eskorte", "護衛機", "护卫舰"],["Derribado", "Shot down", "Abattu", "Abatido", "Abbattuto", "Doborât", "Abgeschossen", "撃墜", "被击落"],["Derribada", "Shot down", "Abattue", "Abatida", "Abbattuta", "Doborâtă", "Abgeschossen", "撃墜", "被击落"],["Bajas", "Kills", "Victimes", "Abates", "Abbattimenti", "Doborâri", "Abschüsse", "撃墜数", "击落"],["Monedas", "Coins", "Pièces", "Moedas", "Monete", "Monede", "Münzen", "コイン", "金币"],["Esquiva", "Dodge", "Esquive", "Esquiva", "Schivata", "Eschivă", "Ausweichen", "回避", "闪避"],["Reintenta el vuelo gratis", "Retry the flight for free", "Réessayez le vol gratuitement", "Tente o voo de novo, grátis", "Riprova il volo gratis", "Reîncearcă zborul gratuit", "Flug kostenlos wiederholen", "無料で飛行に再挑戦", "免费重试飞行"],["Vuelo pendiente", "Pending flight", "Vol en attente", "Voo pendente", "Volo in sospeso", "Zbor în așteptare", "Ausstehender Flug", "未完了の飛行", "待完成飞行"],["Defiende la escuadra", "Protect the squadron", "Protégez l'escadrille", "Proteja a esquadra", "Proteggi la squadriglia", "Apără escadrila", "Schütze die Staffel", "編隊を守れ", "保护编队"],["Vuelo: flechas o WASD · F fuego · Espacio o Shift esquiva · 5 Triple Cruz · Esc pausa", "Flight: arrows or WASD · F fire · Space or Shift dodge · 5 Triple Cross · Esc pause", "Vol : flèches ou WASD · F tirer · Espace ou Maj esquiver · 5 Triple Croix · Échap pause", "Voo: setas ou WASD · F disparar · Espaço ou Shift esquivar · 5 Cruz Tripla · Esc pausa", "Volo: frecce o WASD · F spara · Spazio o Shift schiva · 5 Tripla Croce · Esc pausa", "Zbor: săgeți sau WASD · F foc · Spațiu sau Shift eschivă · 5 Cruce Triplă · Esc pauză", "Flug: Pfeile oder WASD · F Feuer · Leertaste oder Umschalt ausweichen · 5 Dreifachkreuz · Esc Pause", "飛行: 矢印キー/WASD · F 射撃 · Space/Shift 回避 · 5 トリプルクロス · Esc 一時停止", "飞行：方向键或 WASD · F 射击 · 空格或 Shift 闪避 · 5 三重十字 · Esc 暂停"]];
 const localeIndex=()=>['es','en','fr','pt','it','ro','de','ja','zh'].indexOf(language);
 function loc(value){const row=localeRows.find(r=>r[0]===value);return row?row[localeIndex()]:value;}
 function localizeStatic(){const root=$('gameMain');const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const original=node._templarOriginal??node.nodeValue;const trimmed=original.trim();if(localeRows.some(r=>r[0]===trimmed)){node._templarOriginal=original;node.nodeValue=original.replace(trimmed,loc(trimmed));}}}
