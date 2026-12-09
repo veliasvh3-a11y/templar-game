@@ -226,8 +226,8 @@ window.TemplarFlight = (() => {
     const queue = [];
 
     const hpMul = 1 + (difficulty > .55 ? .25 : 0);
-    const fireMul = .68 + difficulty * .66;
-    const shotSpeedMul = 1 + difficulty * .35;
+    const fireMul = .78 + difficulty * .72;
+    const shotSpeedMul = 1.10 + difficulty * .38;
 
     // ---------------------------------------------------------- trayectorias
     function segLen(e) {
@@ -327,7 +327,7 @@ window.TemplarFlight = (() => {
       e.coin = elite ? 5 : item.flyby ? .3 : type.coin;
       e.fireT = lerp(type.grid[0], type.grid[1], rng()) / fireMul * .6;
       // algunos disparan durante la entrada (más a mayor dificultad)
-      e.shotsLeft = rng() < (.16 + difficulty * .4) * (item.wave === 0 ? .5 : 1) ? 1 : 0;
+      e.shotsLeft = rng() < (.20 + difficulty * .43) * (item.wave === 0 ? .5 : 1) ? 1 : 0;
       e.nextShotY = 105 + rng() * 70;
       setPath(e, PATHS[item.path], item.mirrorAlt, 0, 0);
       e.x = e.px = e.pb[0]; e.y = e.py = e.pb[1];
@@ -761,7 +761,7 @@ window.TemplarFlight = (() => {
       if (st.phase === 'battle' && !dying) {
         diveT -= dt;
         if (diveT <= 0) {
-          diveT = lerp(2.2, 1.3, difficulty) * (1 - waveIndex * .025) * (.75 + rng() * .5);
+          diveT = lerp(2.05, 1.2, difficulty) * (1 - waveIndex * .025) * (.75 + rng() * .5);
           pickDiver();
           if (difficulty > .3 && rng() < .2 + difficulty * .2) pickDiver();
         }
