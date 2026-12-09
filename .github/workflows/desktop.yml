@@ -4,7 +4,15 @@ on:
   push:
     paths:
       - 'desktop/**'
+      - '*.js'
+      - 'index.html'
+      - 'style.css'
+      - 'assets/**'
+      - 'docs/**'
       - '.github/workflows/desktop.yml'
+concurrency:
+  group: desktop-windows-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
