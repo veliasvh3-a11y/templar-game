@@ -1,0 +1,8 @@
+{
+  "name": "templar-desktop",
+  "version": "0.59.0",
+  "private": true,
+  "main": "main.cjs",
+  "description": "TEMPLAR The Last Crusade",
+  "author": "Frater Invictus"
+}
