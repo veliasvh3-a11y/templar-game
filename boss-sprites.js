@@ -288,7 +288,7 @@ window.TemplarBossSprites = (() => {
     paintFrame(g, record, frame, e.x, e.y, e.dir, {
       glow, glowColor, fit, breathe,
       tint: struck ? '#ffe3d6' : undefined,
-      tintAlpha: struck ? .62 : 0
+      tintAlpha: struck ? .155 : 0
     });
     if (state.stage === 2 && !state.roared) {
       state.roared = true;
