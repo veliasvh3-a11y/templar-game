@@ -1,0 +1,393 @@
+{
+ "id": "boss02",
+ "city": 1,
+ "image": "boss02.webp",
+ "w": 1026,
+ "h": 943,
+ "facing": 1,
+ "bodyHeight": 149,
+ "anims": {
+  "idle": {
+   "fps": 6,
+   "loop": true,
+   "frames": [
+    {
+     "x": 113,
+     "y": 2,
+     "w": 155,
+     "h": 152,
+     "ax": 76,
+     "ay": 151
+    },
+    {
+     "x": 730,
+     "y": 2,
+     "w": 145,
+     "h": 152,
+     "ax": 68,
+     "ay": 151
+    },
+    {
+     "x": 877,
+     "y": 2,
+     "w": 144,
+     "h": 152,
+     "ax": 72,
+     "ay": 151
+    },
+    {
+     "x": 427,
+     "y": 2,
+     "w": 151,
+     "h": 152,
+     "ax": 72,
+     "ay": 151
+    },
+    {
+     "x": 270,
+     "y": 2,
+     "w": 155,
+     "h": 152,
+     "ax": 79,
+     "ay": 151
+    },
+    {
+     "x": 580,
+     "y": 2,
+     "w": 148,
+     "h": 152,
+     "ax": 70,
+     "ay": 151
+    }
+   ]
+  },
+  "dash": {
+   "fps": 11,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 828,
+     "w": 146,
+     "h": 113,
+     "ax": 72,
+     "ay": 112
+    },
+    {
+     "x": 733,
+     "y": 713,
+     "w": 172,
+     "h": 113,
+     "ax": 96,
+     "ay": 112
+    },
+    {
+     "x": 331,
+     "y": 713,
+     "w": 218,
+     "h": 113,
+     "ax": 130,
+     "ay": 112
+    },
+    {
+     "x": 2,
+     "y": 713,
+     "w": 327,
+     "h": 113,
+     "ax": 190,
+     "ay": 112
+    },
+    {
+     "x": 551,
+     "y": 713,
+     "w": 180,
+     "h": 113,
+     "ax": 84,
+     "ay": 112
+    }
+   ]
+  },
+  "claw": {
+   "fps": 11,
+   "loop": false,
+   "frames": [
+    {
+     "x": 816,
+     "y": 169,
+     "w": 150,
+     "h": 146,
+     "ax": 69,
+     "ay": 145
+    },
+    {
+     "x": 657,
+     "y": 169,
+     "w": 157,
+     "h": 146,
+     "ax": 74,
+     "ay": 145
+    },
+    {
+     "x": 464,
+     "y": 169,
+     "w": 191,
+     "h": 146,
+     "ax": 102,
+     "ay": 145
+    },
+    {
+     "x": 236,
+     "y": 169,
+     "w": 226,
+     "h": 146,
+     "ax": 136,
+     "ay": 145
+    },
+    {
+     "x": 2,
+     "y": 169,
+     "w": 232,
+     "h": 146,
+     "ax": 126,
+     "ay": 145
+    },
+    {
+     "x": 703,
+     "y": 451,
+     "w": 151,
+     "h": 131,
+     "ax": 67,
+     "ay": 130
+    }
+   ]
+  },
+  "cast": {
+   "fps": 9,
+   "loop": false,
+   "frames": [
+    {
+     "x": 381,
+     "y": 451,
+     "w": 163,
+     "h": 131,
+     "ax": 73,
+     "ay": 130
+    },
+    {
+     "x": 856,
+     "y": 451,
+     "w": 151,
+     "h": 131,
+     "ax": 74,
+     "ay": 130
+    },
+    {
+     "x": 213,
+     "y": 451,
+     "w": 166,
+     "h": 131,
+     "ax": 77,
+     "ay": 130
+    },
+    {
+     "x": 546,
+     "y": 451,
+     "w": 155,
+     "h": 131,
+     "ax": 73,
+     "ay": 130
+    },
+    {
+     "x": 2,
+     "y": 451,
+     "w": 209,
+     "h": 131,
+     "ax": 96,
+     "ay": 130
+    }
+   ]
+  },
+  "special": {
+   "fps": 9,
+   "loop": false,
+   "frames": [
+    {
+     "x": 139,
+     "y": 584,
+     "w": 129,
+     "h": 127,
+     "ax": 68,
+     "ay": 126
+    },
+    {
+     "x": 2,
+     "y": 584,
+     "w": 135,
+     "h": 127,
+     "ax": 67,
+     "ay": 126
+    },
+    {
+     "x": 270,
+     "y": 584,
+     "w": 203,
+     "h": 122,
+     "ax": 113,
+     "ay": 121
+    },
+    {
+     "x": 787,
+     "y": 584,
+     "w": 173,
+     "h": 115,
+     "ax": 83,
+     "ay": 114
+    },
+    {
+     "x": 475,
+     "y": 584,
+     "w": 181,
+     "h": 122,
+     "ax": 82,
+     "ay": 121
+    },
+    {
+     "x": 150,
+     "y": 828,
+     "w": 154,
+     "h": 106,
+     "ax": 68,
+     "ay": 105
+    }
+   ]
+  },
+  "summon": {
+   "fps": 7,
+   "loop": false,
+   "frames": [
+    {
+     "x": 814,
+     "y": 317,
+     "w": 176,
+     "h": 132,
+     "ax": 84,
+     "ay": 131
+    },
+    {
+     "x": 608,
+     "y": 317,
+     "w": 204,
+     "h": 132,
+     "ax": 90,
+     "ay": 131
+    },
+    {
+     "x": 350,
+     "y": 317,
+     "w": 256,
+     "h": 132,
+     "ax": 98,
+     "ay": 131
+    },
+    {
+     "x": 2,
+     "y": 317,
+     "w": 346,
+     "h": 132,
+     "ax": 64,
+     "ay": 131
+    }
+   ]
+  }
+ },
+ "events": {
+  "cast": 4,
+  "claw": 4,
+  "special": 3
+ },
+ "muzzle": {
+  "cast": [
+   71,
+   -58
+  ],
+  "claw": [
+   47,
+   -72
+  ]
+ },
+ "fx": {
+  "orb": {
+   "fps": 12,
+   "loop": true,
+   "frames": [
+    {
+     "x": 741,
+     "y": 828,
+     "w": 74,
+     "h": 32,
+     "ax": 58,
+     "ay": 14
+    },
+    {
+     "x": 584,
+     "y": 828,
+     "w": 89,
+     "h": 42,
+     "ax": 72,
+     "ay": 18
+    }
+   ]
+  },
+  "slash": {
+   "fps": 14,
+   "loop": false,
+   "frames": [
+    {
+     "x": 658,
+     "y": 584,
+     "w": 127,
+     "h": 119,
+     "ax": 79,
+     "ay": 71
+    },
+    {
+     "x": 306,
+     "y": 828,
+     "w": 157,
+     "h": 77,
+     "ax": 98,
+     "ay": 18
+    }
+   ]
+  },
+  "dust": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 465,
+     "y": 828,
+     "w": 117,
+     "h": 46,
+     "ax": 58,
+     "ay": 45
+    },
+    {
+     "x": 675,
+     "y": 828,
+     "w": 64,
+     "h": 41,
+     "ax": 32,
+     "ay": 40
+    }
+   ]
+  }
+ },
+ "face": {
+  "x": 2,
+  "y": 2,
+  "w": 109,
+  "h": 165
+ },
+ "notes": "Hoja boss02 (Ceuta): fila1 = reposo (6), fila2 = embestida (5; polvo/estela integrados; el \u00faltimo fotograma es la frenada con esquirlas de suelo), fila3 = zarpazo (6, arcos rojos integrados; fx.slash = arco aislado de los fotogramas 4 y 3), fila4 = lanzamiento (5 de cuerpo; el fotograma 4 lleva el orbe grande en la mano; los 3 orbes peque\u00f1os que salen volando = fx.orb), fila5 = especial (6: brazos arriba, golpe, picos de sangre integrados), fila6 = invocaci\u00f3n extra 'summon' (4: picos de sangre y aparici\u00f3n de caballeros templarios peque\u00f1os integrados; clave no obligatoria, opcional para fase 2). NO hay walk ni death en la hoja (usar idle para patrulla y desvanecer al morir). Se quit\u00f3 la placa de suelo bajo cada fotograma, el fondo de panel y el halo granate oscuro alrededor de brillos (relleno desde fuera de p\u00edxeles oscuros conectados al exterior). Alpha < 32 descartado; queda una sombra suave alrededor del cuerpo (matte original). face = 2.\u00ba primer plano (hay 4)."
+}

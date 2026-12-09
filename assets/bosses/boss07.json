@@ -1,0 +1,274 @@
+{
+ "id": "boss07",
+ "city": 6,
+ "image": "boss07.webp",
+ "w": 709,
+ "h": 773,
+ "facing": 1,
+ "bodyHeight": 147,
+ "anims": {
+  "idle": {
+   "fps": 6,
+   "loop": true,
+   "frames": [
+    {
+     "x": 120,
+     "y": 178,
+     "w": 105,
+     "h": 147,
+     "ax": 45,
+     "ay": 147
+    },
+    {
+     "x": 2,
+     "y": 178,
+     "w": 116,
+     "h": 148,
+     "ax": 55,
+     "ay": 148
+    },
+    {
+     "x": 444,
+     "y": 178,
+     "w": 115,
+     "h": 144,
+     "ax": 53,
+     "ay": 144
+    },
+    {
+     "x": 339,
+     "y": 178,
+     "w": 103,
+     "h": 145,
+     "ax": 48,
+     "ay": 145
+    },
+    {
+     "x": 561,
+     "y": 178,
+     "w": 118,
+     "h": 144,
+     "ax": 61,
+     "ay": 144
+    },
+    {
+     "x": 227,
+     "y": 178,
+     "w": 110,
+     "h": 147,
+     "ax": 55,
+     "ay": 147
+    }
+   ]
+  },
+  "dash": {
+   "fps": 12,
+   "loop": false,
+   "frames": [
+    {
+     "x": 497,
+     "y": 607,
+     "w": 108,
+     "h": 100,
+     "ax": 58,
+     "ay": 101
+    },
+    {
+     "x": 354,
+     "y": 607,
+     "w": 141,
+     "h": 113,
+     "ax": 86,
+     "ay": 113
+    },
+    {
+     "x": 346,
+     "y": 472,
+     "w": 198,
+     "h": 114,
+     "ax": 121,
+     "ay": 114
+    },
+    {
+     "x": 2,
+     "y": 607,
+     "w": 350,
+     "h": 114,
+     "ax": 208,
+     "ay": 114
+    }
+   ]
+  },
+  "claw": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 276,
+     "y": 328,
+     "w": 141,
+     "h": 141,
+     "ax": 75,
+     "ay": 141
+    },
+    {
+     "x": 494,
+     "y": 2,
+     "w": 155,
+     "h": 166,
+     "ax": 74,
+     "ay": 166
+    },
+    {
+     "x": 299,
+     "y": 2,
+     "w": 193,
+     "h": 171,
+     "ax": 101,
+     "ay": 171
+    },
+    {
+     "x": 2,
+     "y": 2,
+     "w": 295,
+     "h": 174,
+     "ax": 124,
+     "ay": 174
+    }
+   ]
+  },
+  "cast": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {
+     "x": 419,
+     "y": 328,
+     "w": 120,
+     "h": 141,
+     "ax": 64,
+     "ay": 141
+    },
+    {
+     "x": 541,
+     "y": 328,
+     "w": 148,
+     "h": 141,
+     "ax": 71,
+     "ay": 141
+    },
+    {
+     "x": 2,
+     "y": 328,
+     "w": 126,
+     "h": 142,
+     "ax": 53,
+     "ay": 142
+    },
+    {
+     "x": 130,
+     "y": 328,
+     "w": 144,
+     "h": 142,
+     "ax": 54,
+     "ay": 142
+    }
+   ]
+  }
+ },
+ "events": {
+  "cast": 3,
+  "claw": 3
+ },
+ "muzzle": {
+  "cast": [
+   68,
+   -93
+  ],
+  "claw": [
+   110,
+   -69
+  ]
+ },
+ "fx": {
+  "orb": {
+   "fps": 12,
+   "loop": true,
+   "frames": [
+    {
+     "x": 2,
+     "y": 723,
+     "w": 120,
+     "h": 48,
+     "ax": 82,
+     "ay": 27
+    },
+    {
+     "x": 607,
+     "y": 607,
+     "w": 100,
+     "h": 78,
+     "ax": 60,
+     "ay": 40
+    }
+   ]
+  },
+  "slash": {
+   "fps": 10,
+   "loop": false,
+   "frames": [
+    {
+     "x": 2,
+     "y": 472,
+     "w": 83,
+     "h": 133,
+     "ax": 42,
+     "ay": 66
+    },
+    {
+     "x": 87,
+     "y": 472,
+     "w": 125,
+     "h": 133,
+     "ax": 62,
+     "ay": 66
+    }
+   ]
+  },
+  "spikes": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {
+     "x": 124,
+     "y": 723,
+     "w": 125,
+     "h": 48,
+     "ax": 62,
+     "ay": 41
+    }
+   ]
+  },
+  "dust": {
+   "fps": 8,
+   "loop": false,
+   "frames": [
+    {
+     "x": 251,
+     "y": 723,
+     "w": 132,
+     "h": 48,
+     "ax": 66,
+     "ay": 47
+    }
+   ]
+  }
+ },
+ "face": {
+  "x": 214,
+  "y": 472,
+  "w": 130,
+  "h": 130
+ },
+ "notes": "boss07 (ciudad 6, Marsella, papel charge). Hoja: retrato frontal grande sobre peana (no usado; de él sale face: yelmo con cruz), filas de perfil: reposo/idle (6, balanceo), embestida/dash (4, polvo y estela roja integrados), zarpazo/claw (4; en el 4.º el arco y la erupción de sangre van integrados), lanzamiento/cast (4, orbe en la mano en 3-4) + 2 orbes volando (fx.orb). Sin fila de especial, walk ni death (no se sintetizan). fx.slash = 2 arcos rojos aislados (la media luna suelta entre zarpazo 3 y 4, y el arco grande del zarpazo 4 sin la mano), ancla al centro, para dibujar el proyectil de suelo de la embestida. fx.spikes = erupción de sangre del suelo del zarpazo 4 (ancla abajo-centro en la línea de suelo). fx.dust = nube de polvo de dash[3]. La hoja tenía un velo/neblina gris-marrón semitransparente sobre todo el fondo y una sombra difusa alrededor de cada figura, más la mancha gris abajo a la derecha: se eliminaron (se conserva alpha>=228 del cuerpo + 1 px de borde, brillos rojos y polvo claro). Se descartaron adornos de esquina y líneas de panel. ay = línea de suelo de cada fila."
+}
