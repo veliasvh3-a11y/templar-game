@@ -28,7 +28,7 @@ El paisaje sigue la ruta real del trayecto. Sobre el océano y el mar se ve agua
 | Berlín ➜ Milán | Tierra y Alpes |
 | Milán ➜ Constantinopla | Tierra, mar Adriático y tierra |
 
-El vuelo tiene su propia música original. Es una marcha heroica en re menor con aire medieval y chiptune, generada en el navegador. Lleva bajo pulsante, arpegio, una melodía de órgano con cuartas paralelas, caja de marcha y timbal. Respeta el volumen de música, la casilla de música de fondo, el silencio y la pausa. Mientras suena, se calla la música de la misión. Los efectos del vuelo son breves y los avisos principales tienen subtítulo.
+Los nueve vuelos reproducen assets/soundtrack/Minijuego.mp3 en bucle, con ganancia base de 65 %. Cada vuelo o reintento comienza desde el principio; la pausa conserva la posición. Respeta el volumen, el silencio y la música de fondo. La marcha sintetizada original queda como respaldo si falla la carga del MP3. Los efectos y subtítulos del vuelo se conservan.
 
 ## Verificación
 
