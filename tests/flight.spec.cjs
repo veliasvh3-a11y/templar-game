@@ -84,15 +84,15 @@ test('al completar Nueva York el vuelo a Ceuta queda pendiente y Continuar lo ju
   expect(state).toMatchObject({phase: 'travel', mission: 4});
   expect(profile.flights).toEqual({1: true});
   expect(profile.bank).toBe(100 + last.coins);
-  expect(await pending(page, 1)).toBe(false);
+  expect(await pending(page, 1)).toBe(true);
   await expect(page.locator('[data-k="jump"]')).toHaveText('Saltar', {useInnerText: true});
   expect(errors).toEqual([]);
 });
 
-test('no hay vuelo si la ciudad siguiente ya tiene un intento, si ya se voló o si la campaña va más adelante', async ({page}) => {
+test('el vuelo sigue disponible aunque la ciudad siguiente tenga intentos o ya se haya volado', async ({page}) => {
   const checkpoint = {attempt: 'ceuta-uno', phase: 'travel', wave: 2, hp: 80, coins: 3, earned: 3, runSeed: 5, runTime: 20, defeated: 4, supportHealth: {}};
   const errors = await openGame(page, {bank: 100, unlocked: 4, checkpoints: {4: checkpoint}});
-  expect(await pending(page, 1)).toBe(false);
+  expect(await pending(page, 1)).toBe(true);
   await page.locator('#frontEnter').click();
   await page.locator('#frontContinue').click();
   // Continuar retoma el intento guardado en Ceuta sin pasar por el vuelo.
@@ -109,7 +109,7 @@ test('no hay vuelo si la ciudad siguiente ya tiene un intento, si ya se voló o 
   ]) {
     const other = await page.context().newPage();
     await openGame(other, {bank: 50, ...save});
-    expect(await pending(other, 1), JSON.stringify(save)).toBe(false);
+    expect(await pending(other, 1), JSON.stringify(save)).toBe(true);
     await other.close();
   }
   // Solo se aceptan vuelos hacia ciudades ya desbloqueadas.
@@ -119,7 +119,7 @@ test('no hay vuelo si la ciudad siguiente ya tiene un intento, si ya se voló o 
   expect(await pending(other, 2)).toBe(true);
 });
 
-test('el vuelo dura unos 150 s, se juega una vez y la llegada abre la tienda de la nueva ciudad con las monedas en el tesoro', async ({page}) => {
+test('el vuelo dura unos 150 s, se puede repetir y la llegada abre la tienda de la nueva ciudad con las monedas en el tesoro', async ({page}) => {
   test.setTimeout(120000);
   const errors = await openGame(page, {bank: 50, unlocked: 4});
   await openMission(page, 0, 2);
@@ -148,7 +148,7 @@ test('el vuelo dura unos 150 s, se juega una vez y la llegada abre la tienda de 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
   expect((await qaProfile(page)).flights).toEqual({1: true});
-  expect(await pending(page, 1)).toBe(false);
+  expect(await pending(page, 1)).toBe(true);
   await page.locator('#frontEnter').click();
   await page.locator('#frontContinue').click();
   expect(await qaState(page)).toMatchObject({phase: 'travel', mission: 4});
@@ -271,4 +271,27 @@ test('las misiones terrestres y el menú principal siguen funcionando', async ({
   await page.locator('#frontCity').click();
   await expect(page.locator('#frontCitySelect button')).toHaveCount(10);
   expect(errors).toEqual([]);
+});
+
+test('tres derrotas bloquean el vuelo y la ciudad siguiente incluso tras recargar', async ({page}) => {
+  await openGame(page,{bank:50,unlocked:4});
+  await openMission(page,0,3);
+  for(let i=1;i<=3;i++){
+    expect(await flight(page)).toMatchObject({phase:'flight',attempts:i});
+    await page.evaluate(()=>templarQA.skipFlight('down'));
+    await advance(page,.1);
+    expect((await qaProfile(page)).flightFailures[1]).toBe(i);
+    if(i<3) await page.locator('#start').click();
+  }
+  await expect(page.locator('#start')).toHaveText('Repetir misión 3');
+  expect(await pending(page,1)).toBe(false);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-ready','true');
+  expect((await qaProfile(page)).flightFailures[1]).toBe(3);
+  await page.locator('#frontEnter').click();
+  await page.locator('#frontCity').click();
+  await expect(page.locator('#frontCitySelect button').nth(1)).toBeDisabled();
+  await page.locator('#frontCitySelect button').nth(0).click();
+  await expect(page.locator('#frontMissionSelect button').nth(3)).toBeDisabled();
+  await expect(page.locator('#frontMissionSelect button').nth(2)).toBeEnabled();
 });
