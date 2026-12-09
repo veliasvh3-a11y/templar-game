@@ -1612,7 +1612,7 @@
       const middle = i < 5 ? 13 : 16;
       const full = i < 5 ? 16 : 19;
       polygon([[x - middle, y - 5], [x + middle, y - 5], [x + full, y + 7], [x - full, y + 7]],
-        selectedCell === i ? '#b58248b3' : '#37313967', s.slots[i] === null ? '#ac9978' : '#e9b875');
+        selectedCell === i ? '#b58248b3' : '#37313967', padCell === i ? '#e5c16b' : s.slots[i] === null ? '#ac9978' : '#e9b875');
     }
     if (s.phase !== 'deploy') return;
     s.slots.forEach((id, i) => {
@@ -1998,6 +1998,7 @@
   }
 
   let padNav = 0;
+  let padCell = null;
   function controllerMenu(root, direction, confirm, back) {
     const items = Array.from(root.querySelectorAll('button, select, input, summary, a[href]')).filter(el =>
       !el.disabled && !el.closest('[hidden], [inert]') && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
@@ -2040,6 +2041,26 @@
     if (!$('frontMenu').hidden) { controllerMenu($('frontMenu'), direction, edge(0), edge(1)); return; }
     if (edge(9)) { setPause(!s.paused); return; }
     if (s.paused) { controllerMenu($('pauseMenu'), direction, edge(0), edge(1)); return; }
+    if (s.phase !== 'deploy') padCell = null;
+    if (s.phase === 'deploy' && profile.support) {
+      if (edge(5)) { padCell = null; selectedCell = null; $('start').focus(); ui(); return; }
+      if (edge(4)) { padCell = null; selectedCell = null; $('deploySupport').focus(); ui(); return; }
+      const dpad = [12,13,14,15].find(edge);
+      if (dpad !== undefined) {
+        if (padCell === null) padCell = Math.max(0, s.slots.findIndex(id => id !== null));
+        else if (dpad === 12) padCell = Math.max(0, padCell - (padCell >= 5 ? 5 : 0));
+        else if (dpad === 13) padCell = Math.min(9, padCell + (padCell < 5 ? 5 : 0));
+        else if (dpad === 14 && padCell % 5 > 0) padCell--;
+        else if (dpad === 15 && padCell % 5 < 4) padCell++;
+        $('grid').children[padCell]?.focus({preventScroll:true});
+        return;
+      }
+      if (padCell !== null) {
+        if (edge(0)) place(padCell);
+        if (edge(1)) { selectedCell = null; padCell = null; $('start').focus(); ui(); }
+        return;
+      }
+    }
     if (!playing()) { controllerMenu($('gameMain'), direction, edge(0), edge(1)); return; }
     if (flying()) {
       if (pad.axes[0] < -.35 || padButtons[14]) padActions.add('left');
