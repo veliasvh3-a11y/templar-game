@@ -19,6 +19,21 @@ app.whenReady().then(()=>{
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',(event,url)=>{if(!url.startsWith('templar://game/'))event.preventDefault();});
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'TEMPLAR',submenu:[{role:'togglefullscreen'},{role:'quit'}]}]));
-  win.loadURL('templar://game/index.html');
+  if (process.argv.includes('--smoke-test')) {
+    const timeout=setTimeout(()=>app.exit(1),45000);
+    win.webContents.on('render-process-gone',()=>app.exit(1));
+    win.loadURL('templar://game/index.html').then(async()=>{
+      const ok=await win.webContents.executeJavaScript(`(async()=>{
+        const canvas=document.querySelector('canvas');
+        const files=await Promise.all(['game.js','assets/soundtrack/Menu.mp3','assets/intro/TEMPLAR_The_Last_Crusade_Intro.mov'].map(async p=>(await fetch(p,{method:'HEAD'})).ok));
+        localStorage.setItem('desktop-smoke','ok');
+        const saved=localStorage.getItem('desktop-smoke')==='ok';
+        localStorage.removeItem('desktop-smoke');
+        return !!(canvas && document.querySelector('#frontMenu') && window.TemplarAudio && files.every(Boolean) && saved);
+      })()`);
+      clearTimeout(timeout);
+      app.exit(ok?0:1);
+    }).catch(()=>app.exit(1));
+  } else win.loadURL('templar://game/index.html');
 });
 app.on('window-all-closed',()=>app.quit());
