@@ -593,12 +593,6 @@
         burst(bullet.x, bullet.y, '#ffc477', 18);
         audio.play('mine');
       };
-      if (explosive && bullet.vy > 0 && bullet.y >= floor - 5) {
-        bullet.y = floor - 5;
-        explode();
-        bullet.dead = true;
-        continue;
-      }
       const ally = s.allies.find(unit => s.supportHealth[unit.id] > 0 && unitHit(bullet, unit));
       if (ally) {
         bullet.dead = true;
@@ -608,6 +602,10 @@
         bullet.dead = true;
         explode();
         damage(bullet.damage);
+      } else if (explosive && bullet.vy > 0 && bullet.y >= floor - 5) {
+        bullet.y = floor - 5;
+        explode();
+        bullet.dead = true;
       }
     }
   }
