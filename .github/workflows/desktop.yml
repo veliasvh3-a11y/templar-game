@@ -1,0 +1,35 @@
+name: Desktop Windows
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage offline game
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force desktop/game
+          Copy-Item *.js,index.html,style.css desktop/game/
+          Copy-Item assets,docs desktop/game/ -Recurse
+          node --check desktop/main.cjs
+      - name: Package Windows x64
+        shell: pwsh
+        run: |
+          npx --yes @electron/packager@18.3.6 desktop TEMPLAR --platform=win32 --arch=x64 --electron-version=39.8.0 --out=dist --overwrite
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path dist/TEMPLAR-win32-x64/TEMPLAR.exe)) { throw "Executable missing" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEMPLAR-Windows-x64
+          path: dist/TEMPLAR-win32-x64/
+          if-no-files-found: error
