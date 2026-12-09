@@ -1,4 +1,37 @@
-# Créditos de música
+# TEMPLAR: THE LAST CRUSADE — Créditos
+
+## Dirección creativa y desarrollo
+
+**Frater Invictus** — concepto, dirección creativa, diseño y desarrollo del videojuego.
+
+## Banda sonora
+
+### Campaña terrestre
+
+Seis piezas de Charlvera, distribuidas entre las treinta misiones (archivos A.mp3–F.mp3):
+
+- The Emperor’s Will: Blood, Steel and the Holy Covenant
+- The Golden Chalice of Divinity and the Sword of Truth
+- In the Shadow of the Citadel: The Templar’s Last Stand
+- March of the Righteous: To the Walls of the Forgotten City
+- Legends of the Iron Cross: A Symphony of War and Glory
+- Sexta pieza: título y correspondencia exacta de archivos pendientes de confirmar.
+
+### Menú principal
+
+**Gregorian Chant – Private Prayer to Mary** — Nickpanek (Menu.mp3).
+
+### Campaña aérea
+
+**Minijuego.mp3** — tema de los nueve combates aéreos. Título original, autor y licencia pendientes de confirmar.
+
+### Introducción cinematográfica
+
+Audio incorporado al vídeo de introducción. Créditos específicos pendientes de confirmar.
+
+Los datos de licencia y enlaces originales de las nuevas pistas deben verificarse antes de la distribución comercial.
+
+## Música y sonidos adicionales
 
 **Ecce lignum Crucis**, canto gregoriano en modo VI. Interpretación y grabación de **Membeth**, realizada el 14 de agosto de 2010. El autor dedicó la grabación al dominio público mundial. En jurisdicciones donde esa dedicatoria no surta efecto, el autor concede el derecho de usar la grabación para cualquier fin, con las condiciones que exija la ley. La declaración cubre la propia grabación y permite incorporarla y redistribuirla con el videojuego comercial.
 
@@ -16,3 +49,9 @@ Arreglo de dos interpretaciones de percusión acústica grabadas por **ultradust
 - [Nanta Drum loop 1 (112 BPM) · ultradust](https://freesound.org/people/ultradust/sounds/167384/)
 
 El arreglo del juego, `assets/war-drums.mp3`, ajusta el tempo a 92,5 BPM, ecualiza y mezcla las grabaciones, y edita el bucle. Está disponible bajo la misma licencia CC BY 4.0. El MP3 dura unos 21 segundos y está codificado en mono a 44,1 kHz y 64 kbps.
+
+---
+
+**Frater Invictus**
+
+**¡Viva Cristo Rey!**
