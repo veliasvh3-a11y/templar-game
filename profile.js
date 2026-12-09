@@ -17,7 +17,7 @@ const TemplarProfile = (() => {
 
   const fresh = () => ({
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
-    preparedWeapons: {}, retries: {}, cityResets: {}, retryFocus: 0,
+    preparedWeapons: {}, cityWeapons: {}, retries: {}, cityResets: {}, retryFocus: 0,
     slots: Array(cells).fill(null), checkpoints: {}, records: {}, usedInterventions: {}, flights: {}, flightFailures: {},
     settings: { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false, captions: false }
   });
@@ -153,6 +153,18 @@ const TemplarProfile = (() => {
         if (checkpoint) profile.checkpoints[mission] = checkpoint;
         const retries = number(old.retries?.[previousId], 0, 2);
         if (retries) profile.retries[mission] = retries;
+      }
+      for(let i=0;i<TemplarWorld.cities.length;i++) {
+        const savedLoadout=readLoadout(old.cityWeapons?.[i]);
+        if(savedLoadout) profile.cityWeapons[i]=savedLoadout;
+        else if(!old.cityWeapons) {
+          const merged=freshLoadout();
+          for(let m=i*missionsPerCity+1;m<=(i+1)*missionsPerCity;m++) {
+            const previous=profile.preparedWeapons[m] || profile.checkpoints[m]?.loadout;
+            if(previous) for(let u=0;u<unitCount;u++) {merged.weapons[u]=[...new Set([...merged.weapons[u],...previous.weapons[u]])];merged.equipped[u]=previous.equipped[u];}
+          }
+          if(hasPurchasedWeapons(merged)) profile.cityWeapons[i]=merged;
+        }
       }
       // Vuelos entre ciudades completados: clave = índice de la ciudad destino.
       if (old.flights && typeof old.flights === 'object' && !Array.isArray(old.flights)) {
