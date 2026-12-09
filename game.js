@@ -156,11 +156,11 @@
   function flightPending(index) {
     if (!Number.isInteger(index) || index < 1 || index >= world.cities.length) return false;
     const first = firstInCity(index);
-    return !profile.flights[index] && !profile.complete && profile.unlocked === first && !cityAttempted(index);
+    return (profile.complete || profile.unlocked >= first) && !profile.cityResets[firstInCity(index-1)] && (profile.flightFailures[index] || 0) < 3;
   }
 
   const flightReady = index => flightPending(index) && Boolean(flightEngine());
-  const flightFromShop = () => s.phase === 'shop' && s.mission === firstInCity(city()) && flightReady(city());
+  const flightFromShop = () => s.phase === 'shop' && s.mission === firstInCity(city()) && flightReady(city()) && !profile.flights[city()] && !cityAttempted(city());
   const flightFromVictory = () => s.phase === 'victory' && bossMission() && s.mission < store.total && flightReady(city() + 1);
 
   const flightPhrases = ['Escolta derribada', 'Nave derribada', 'Llegada a', 'Despegue', 'Oleada', 'Escolta', 'Lista', 'Listo',
@@ -204,6 +204,7 @@
     const engine = flightEngine();
     const to = fromIndex + 1;
     if (!engine || !Number.isInteger(fromIndex) || fromIndex < 0 || to >= world.cities.length) return false;
+    if (!flightReady(to)) return false;
     if (s.phase !== 'shop' || s.mission !== firstInCity(to)) reset(firstInCity(to));
     let run;
     try {
@@ -221,7 +222,7 @@
     particles.length = 0;
     blasts.length = 0;
     s.flight = run;
-    s.flightMeta = { from: fromIndex, to, after: after === 'mission' ? 'mission' : 'shop', attempts: (s.flightMeta?.attempts || 0) + 1 };
+    s.flightMeta = { from: fromIndex, to, after: after === 'mission' ? 'mission' : 'shop', attempts: (profile.flightFailures[to] || 0) + 1 };
     s.phase = 'flight';
     s.noticeTime = 0;
     audio.setAmbience(false);
@@ -234,7 +235,9 @@
   function retryFlight() {
     const meta = s.flightMeta;
     if (!meta) return reset(s.mission);
-    // Gratis: se vuelve a la tienda de la ciudad destino (sin reiniciarla) y se repite el vuelo.
+    if ((profile.flightFailures[meta.to] || 0) >= 3) {
+      reset(firstInCity(meta.from)+missionsPerCity-1); beginMission(); ui(); return;
+    }
     s.phase = 'shop';
     if (!startFlight(meta.from, meta.after)) leaveFlight(meta, false);
   }
@@ -270,6 +273,7 @@
     const coins = Number.isSafeInteger(result?.coins) && result.coins > 0 ? result.coins : 0;
     recordFlight(result);
     profile.flights[meta.to] = true;
+    delete profile.flightFailures[meta.to];
     profile.bank = Math.min(Number.MAX_SAFE_INTEGER, profile.bank + coins);
     cash();
     audio.play('victory');
@@ -296,6 +300,8 @@
     if (result.outcome === 'arrived') arriveFlight(result);
     else {
       recordFlight(result);
+      profile.flightFailures[s.flightMeta.to]=Math.min(3,(profile.flightFailures[s.flightMeta.to]||0)+1);
+      cash();
       s.phase = 'flight-down';
       clearInputs();
       audio.setFlight?.(false);
@@ -321,7 +327,7 @@
       rect(170, 206, 300, 34, '#241822f2');
       rect(170, 206, 300, 1, '#d8a868');
       rect(170, 239, 300, 1, '#d8a868');
-      label('✚ ' + loc('Reintenta el vuelo gratis').toUpperCase() + ' ✚', 320, 227, 10, '#ffd7b0', 'center');
+      label('✚ ' + ((profile.flightFailures[s.flightMeta.to]||0)>=3 ? 'REPETIR MISIÓN 3' : 'INTENTOS RESTANTES: '+(3-(profile.flightFailures[s.flightMeta.to]||0))) + ' ✚', 320, 227, 10, '#ffd7b0', 'center');
     }
   }
 
@@ -515,6 +521,7 @@
       if (s.mission === store.total) profile.complete = true;
       else profile.unlocked++;
     }
+    if (bossMission() && city()+1<world.cities.length) delete profile.flightFailures[city()+1];
     const first = firstInCity(city());
     if (profile.cityResets[first] === s.mission) {
       const lastInCity = localMission() === missionsPerCity;
@@ -1272,7 +1279,7 @@
   function flightOrderText() {
     const meta = s.flightMeta;
     const destination = world.cities[meta?.to ?? city()]?.name || '';
-    if (s.phase === 'flight-down') return loc('Nave derribada') + ' · ' + loc('Reintenta el vuelo gratis');
+    if (s.phase === 'flight-down') return loc('Nave derribada') + ' · ' + ((profile.flightFailures[meta.to]||0)>=3 ? 'Repite la misión 3' : 'Intentos restantes: '+(3-(profile.flightFailures[meta.to]||0)));
     const state = s.flight?.state || {};
     switch (state.phase) {
       case 'takeoff': return loc('Despegue hacia') + ' ' + destination;
@@ -1399,7 +1406,7 @@
       ? loc('Volar a') + ' ' + world.cities[s.phase === 'victory' ? city() + 1 : city()].name
       : {
         shop: checkpoint ? loc('Empezar de cero') : loc('Iniciar misión'), deploy: (loc('Comenzar horda')+' ') + s.wave, defeat: loc('Empezar de cero'),
-        victory: s.mission === store.total ? loc('Volver a campaña') : loc('Siguiente misión'), 'flight-down': loc('Reintentar vuelo')
+        victory: s.mission === store.total ? loc('Volver a campaña') : loc('Siguiente misión'), 'flight-down': (profile.flightFailures[s.flightMeta?.to]||0)>=3 ? 'Repetir misión 3' : loc('Reintentar vuelo')
       }[s.phase] || loc('Iniciar misión');
     Object.keys(costs).forEach((type, i) => { $(type).disabled = !powerState[i]; });
     $('intervention').disabled = flying() ? !crossReady || s.paused : !interventionReady;
@@ -1785,7 +1792,7 @@
   });
   $('continueCheckpoint').onclick = resumeCheckpoint;
   $('return').onclick = () => {
-    lastMission=s.mission;
+    lastMission=flightScreen()&&s.flightMeta?firstInCity(s.flightMeta.from)+missionsPerCity-1:s.mission;
     try{localStorage.setItem('templar.lastMission',String(lastMission))}catch{}
     if(['travel','deploy'].includes(s.phase))saveCheckpoint(false);
     clearInputs();
@@ -2077,7 +2084,7 @@ function renderCityCards(){
  const scene=[1,2,3,4,5,6,7,8,9,10].map(n=>window.TemplarScenery?.scene(i,n)).find(Boolean);
  if(scene)button.style.backgroundImage='linear-gradient(0deg,#10151aee,#10151a22),url("'+scene.file+'")';
  const name=document.createElement('strong');name.textContent=c.name;
- const progress=document.createElement('span');progress.textContent=(locked?'🔒 ':completed===missionsPerCity?'☧ ':'')+completed+'/'+missionsPerCity;
+ const progress=document.createElement('span');const hasFlight=i+1<world.cities.length;progress.textContent=(locked?'🔒 ':'')+(completed+(hasFlight&&profile.flights[i+1]?1:0))+'/'+(missionsPerCity+(hasFlight?1:0));
  button.append(name,progress);button.onclick=()=>{selectedFrontCity=i;renderCityCards();renderFrontMissions()};host.append(button);
  });
 }
@@ -2085,6 +2092,7 @@ function renderFrontMissions(){
  const host=$('frontMissionSelect');host.replaceChildren();
  const first=firstInCity(selectedFrontCity);
  for(let j=0;j<missionsPerCity;j++){const id=first+j,b=document.createElement('button');b.type='button';b.disabled=!missionIsAvailable(id);b.textContent=String(j+1).padStart(2,'0')+(b.disabled?' 🔒':profile.records[id]?' ★':'');b.onclick=()=>launchFront(id,'select');host.append(b)}
+ if(selectedFrontCity+1<world.cities.length){const from=selectedFrontCity,to=from+1,b=document.createElement('button');b.type='button';b.disabled=!flightReady(to);b.textContent='04 · '+loc('Vuelo')+(b.disabled?' 🔒':profile.flights[to]?' ★':'');b.onclick=()=>{if(!flightReady(to))return;$('frontMenu').hidden=true;$('gameMain').hidden=false;startFlight(from,'shop');translateMenu()};host.append(b)}
 }
 $('frontCity').onclick=()=>{selectedFrontCity=city();renderCityCards();renderFrontMissions();frontPage('frontCities')};
 $('frontGo').onclick=()=>launchFront(cityMissionLimit(selectedFrontCity),'select');
