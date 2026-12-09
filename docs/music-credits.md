@@ -23,7 +23,7 @@ Seis piezas de Charlvera, distribuidas entre las treinta misiones (archivos A.mp
 
 ### Campaña aérea
 
-**Minijuego.mp3** — tema de los nueve combates aéreos. Título original, autor y licencia pendientes de confirmar.
+**The_Mountain** — tema musical de los nueve combates aéreos (Minijuego.mp3). Título original y licencia pendientes de confirmar.
 
 ### Introducción cinematográfica
 
