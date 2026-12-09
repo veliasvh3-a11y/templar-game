@@ -16,6 +16,7 @@ window.TemplarFlight = (() => {
   const BAND_TOP = 230, BAND_BOTTOM = 340;
   const ROLL_TIME = 0.42, DODGE_COOLDOWN = 1.0, ROLL_PUSH = 300;
   const PLAYER_HP = 100, ESCORT_HP = 60;
+  const ENEMY_HP_MULT = 1.33, ENEMY_DAMAGE_MULT = 1.25, SHIELD_HITS = 2;
   const CROSS_KILLS = 18;
   const TAU = Math.PI * 2;
 
@@ -319,7 +320,7 @@ window.TemplarFlight = (() => {
       const kind = elite ? 'cerbero' : item.kind;
       const type = TYPES[kind];
       e.kind = kind; e.elite = elite; e.scale = elite ? 1.4 : 1;
-      e.maxHp = e.hp = elite ? Math.round(14 + difficulty * 8) : Math.round(type.hp * (kind === 'cerbero' ? hpMul : 1));
+      e.maxHp = e.hp = (elite ? Math.round(14 + difficulty * 8) : Math.round(type.hp * (kind === 'cerbero' ? hpMul : 1))) * ENEMY_HP_MULT;
       e.r = sizeOf(kind).r * e.scale;
       e.row = item.row; e.col = item.col; e.wave = item.wave; e.flyby = item.flyby;
       e.speed = (item.flyby ? 210 : type.speed) * (elite ? .8 : 1);
@@ -491,7 +492,7 @@ window.TemplarFlight = (() => {
         sound('flight-hit');
         return true;
       }
-      player.hp = Math.max(0, player.hp - dmg);
+      player.hp = Math.max(0, player.hp - Math.round(dmg * ENEMY_DAMAGE_MULT));
       player.inv = .8; player.flash = 1;
       hitStop = Math.max(hitStop, .08);
       addShake(3.5); addFlash(.28, '#ff3a2e');
@@ -511,7 +512,7 @@ window.TemplarFlight = (() => {
     }
     function damageEscort(dmg) {
       if (!escort.alive || escort.inv > 0 || escort.roll > 0) return false;
-      escort.hp = Math.max(0, escort.hp - dmg);
+      escort.hp = Math.max(0, escort.hp - Math.round(dmg * ENEMY_DAMAGE_MULT));
       escort.inv = .6; escort.flash = 1;
       addFx(escort.x, escort.y, 'spark', 10, .3);
       sound('flight-damage');
@@ -907,7 +908,7 @@ window.TemplarFlight = (() => {
       const f = addFx(x, y, 'spark', 16, .35);
       if (f) f.kind = 'spark';
       if (kind === 'triple') player.triple = 10;
-      else if (kind === 'shield') { st.shield = 3; player.shieldT = 8; }
+      else if (kind === 'shield') { st.shield = SHIELD_HITS; player.shieldT = 8; }
       else if (kind === 'life') {
         if (!escort.alive && player.alive) reviveEscort();
         else if (player.alive) player.hp = Math.min(PLAYER_HP, player.hp + 35);
@@ -1395,7 +1396,7 @@ window.TemplarFlight = (() => {
         drawAlly(g, 'commander', player, thrust);
         if (st.shield > 0) {
           const fade = player.shieldT < 1.5 && !reduced ? (Math.floor(clock * 10) % 2 ? .4 : 1) : 1;
-          drawShieldArt(g, player.x, player.y, st.shield / 3 * fade, 26);
+          drawShieldArt(g, player.x, player.y, st.shield / SHIELD_HITS * fade, 26);
         }
       }
       for (const s of shots) if (s.on) drawProj(g, s.kind, s.x, s.y, s.age, s.angle);
