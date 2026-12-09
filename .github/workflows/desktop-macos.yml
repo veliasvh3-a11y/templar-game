@@ -1,0 +1,38 @@
+name: Desktop macOS Apple Silicon
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop-macos.yml'
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage offline game
+        run: |
+          mkdir -p desktop/game
+          cp *.js index.html style.css desktop/game/
+          cp -R assets docs desktop/game/
+          node --check desktop/main.cjs
+      - name: Package Apple Silicon
+        run: |
+          npx --yes @electron/packager@18.3.6 desktop TEMPLAR --platform=darwin --arch=arm64 --electron-version=39.8.0 --out=dist --overwrite
+          test -x dist/TEMPLAR-darwin-arm64/TEMPLAR.app/Contents/MacOS/TEMPLAR
+          file dist/TEMPLAR-darwin-arm64/TEMPLAR.app/Contents/MacOS/TEMPLAR | grep arm64
+      - name: Sign locally and archive
+        run: |
+          codesign --force --deep --sign - dist/TEMPLAR-darwin-arm64/TEMPLAR.app
+          codesign --verify --deep --strict dist/TEMPLAR-darwin-arm64/TEMPLAR.app
+          ditto -c -k --sequesterRsrc --keepParent dist/TEMPLAR-darwin-arm64/TEMPLAR.app dist/TEMPLAR-macOS-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEMPLAR-macOS-AppleSilicon
+          path: dist/TEMPLAR-macOS-arm64.zip
+          if-no-files-found: error
