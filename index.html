@@ -12,7 +12,7 @@
   <script defer src="world.js?v=0.58.0"></script>
   <script defer src="sprites.js?v=0.58.0"></script>
   <script defer src="art.js?v=0.58.0"></script>
-  <script defer src="audio.js?v=0.58.0"></script>
+  <script defer src="audio.js?v=0.58.0-menu1"></script>
   <script defer src="profile.js?v=0.58.0"></script>
   <script defer src="combat.js?v=0.58.0"></script>
   <script defer src="flight-art.js?v=0.58.0"></script>
@@ -35,8 +35,9 @@
     (() => {
       const overlay=document.getElementById('startupIntro'), video=document.getElementById('introVideo'), play=document.getElementById('introPlay'), sound=document.getElementById('introSound'), skip=document.getElementById('introSkip');
       let active=false, finished=false, timer;
+      window.templarIntroPending=true;
       const menu=()=>document.getElementById('frontMenu');
-      const finish=()=>{if(finished)return;finished=true;active=false;clearTimeout(timer);video.pause();overlay.hidden=true;if(menu())menu().inert=false;video.removeAttribute('src');video.load()};
+      const finish=()=>{if(finished)return;finished=true;active=false;window.templarIntroPending=false;clearTimeout(timer);video.pause();overlay.hidden=true;if(menu())menu().inert=false;video.removeAttribute('src');video.load();void window.TemplarAudio?.unlock()};
       const update=()=>{const left=Math.max(0,Math.ceil(10-video.currentTime));skip.disabled=video.currentTime<10;skip.textContent=skip.disabled?'Saltar intro ('+left+' s)':'Saltar intro · Espacio'};
       const attempt=async()=>{try{await video.play();play.hidden=true}catch(e){if(finished)return;play.hidden=false}};
       video.addEventListener('timeupdate',update);video.addEventListener('ended',finish);video.addEventListener('error',finish);
@@ -47,7 +48,7 @@
       window.addEventListener('keydown',e=>{if(!active)return;e.stopImmediatePropagation();if(e.code==='Space'){e.preventDefault();if(!e.repeat&&video.currentTime>=10)finish();else if(!e.repeat&&!play.hidden)play.click()}},true);
       document.addEventListener('DOMContentLoaded',async()=>{
         const src='assets/intro/TEMPLAR_The_Last_Crusade_Intro.mov';
-        try{const response=await fetch(src,{method:'HEAD'});if(!response.ok||finished)return}catch(e){return}
+        try{const response=await fetch(src,{method:'HEAD'});if(!response.ok||finished){finish();return}}catch(e){finish();return}
         active=true;overlay.hidden=false;menu().inert=true;video.src=src;timer=setTimeout(()=>{if(video.readyState<2)finish()},20000);
         try{await video.play()}catch(e){if(finished)return;video.muted=true;sound.hidden=false;await attempt()}
       });
@@ -159,6 +160,15 @@
       if (document.documentElement.dataset.ready !== 'true') {
         document.querySelector('#bootMessage').textContent = 'El juego no pudo cargar. Recarga la página para volver a intentar.';
       }
+    });
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded',()=>{
+      const menu=document.getElementById('frontMenu'), intro=document.getElementById('startupIntro');
+      const refresh=()=>window.TemplarAudio?.refreshMenuMusic();
+      const observer=new MutationObserver(refresh);
+      for(const el of [menu,intro])if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden']});
+      refresh();
     });
   </script>
 </body>
