@@ -1556,6 +1556,34 @@
     g.restore();
   }
 
+  // Pixel-perfect gold silhouette, isolated from the background and other soldiers.
+  const commanderCanvas = document.createElement('canvas');
+  commanderCanvas.width = commanderCanvas.height = 128;
+  const commanderCtx = commanderCanvas.getContext('2d');
+  const commanderOutline = document.createElement('canvas');
+  commanderOutline.width = commanderOutline.height = 128;
+  const commanderOutlineCtx = commanderOutline.getContext('2d');
+  function drawCommander(x, y, options, visible) {
+    const ctx = commanderCtx, outline = commanderOutlineCtx;
+    ctx.clearRect(0, 0, 128, 128);
+    art.knight(ctx, 64, 80, {...options, firing: false});
+    outline.clearRect(0, 0, 128, 128);
+    for (const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,-1],[-1,1],[1,1]]) {
+      outline.drawImage(commanderCanvas, dx, dy);
+    }
+    outline.globalCompositeOperation = 'source-in';
+    outline.fillStyle = '#ffd34f';
+    outline.fillRect(0, 0, 128, 128);
+    outline.globalCompositeOperation = 'destination-out';
+    outline.drawImage(commanderCanvas, 0, 0);
+    outline.globalCompositeOperation = 'source-over';
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(commanderOutline, Math.round(x)-64, Math.round(y)-80);
+    g.restore();
+    if (visible) art.knight(g, x, y, options);
+  }
+
   function soldierAnimation(unit) {
     return {
       recoil: clamp(((unit.firingUntil ?? s.clock) - s.clock) / .09, 0, 1),
@@ -1731,13 +1759,11 @@
         rect(e.x - 12, barY + 1, Math.max(0, 24 * e.h / e.maxHp), 1.5, '#cb746b');
       }
     }
-    if (profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0) {
-      drawActor(p.x, stage, () => art.knight(g, p.x, p.y, {
-        dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: s.loadout.equipped[0],
-        firing: p.firingUntil > s.clock, reloading: p.firingUntil > s.clock - .22,
-        reducedMotion: profile.settings.reduced, ...soldierAnimation(p)
-      }));
-    }
+    drawActor(p.x, stage, () => drawCommander(p.x, p.y, {
+      dir: p.dir, clock: s.clock, moving: walking, airborne: !s.grounded, weapon: s.loadout.equipped[0],
+      firing: p.firingUntil > s.clock, reloading: p.firingUntil > s.clock - .22,
+      reducedMotion: profile.settings.reduced, ...soldierAnimation(p)
+    }, profile.settings.reduced || s.invulnerable <= 0 || Math.floor(s.clock * 18) % 2 === 0));
     if (s.blessing) {
       const left = p.x > 86;
       art.bishop(g, p.x + (left ? -56 : 56), floor, Math.min(1, s.blessing.age / blessingHealAt), s.clock, {
