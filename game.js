@@ -1236,6 +1236,10 @@
   function beginMission() {
     lastMission=s.mission;try{localStorage.setItem('templar.lastMission',String(s.mission))}catch{}
     delete profile.preparedWeapons[s.mission];
+    // A fresh attempt restores the free intervention; checkpoint resumes do not.
+    delete profile.usedInterventions[s.mission];
+    s.interventionUsed = false;
+    s.intervention = null;
     s.attempt = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
     s.runSeed = seed || 1 + Math.floor(Math.random() * 1000000);
     startRoad();
