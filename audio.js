@@ -37,6 +37,7 @@
   const soundtrack = ['A','B','C','D','E','F'].map(id=>({path:'assets/soundtrack/'+id+'.mp3',gain:.65,offset:0}));
   const missionMusic='DFABCEFAB CDE AFC BED FBA ECD BDF ACE'.replace(/ /g,'');
   const menuTrack={path:'assets/soundtrack/Menu.mp3',gain:.5,offset:0,menu:true};
+  const flightTrack={path:'assets/soundtrack/Minijuego.mp3',gain:.65,offset:0};
   let missionTrack=null;
   let context;
   let master;
@@ -555,8 +556,10 @@
 
   function syncFlight(now) {
     const shouldPlay = context.state === 'running' && flight.wanted && musicEnabled && !paused && !muted && volume > 0 && musicVolume > 0;
-    if (shouldPlay && !flight.session) startFlightMusic(now);
-    else if (!shouldPlay && flight.session) stopFlightMusic(now);
+    syncTrack(flightTrack,shouldPlay && !flightTrack.failed,now);
+    const fallback=shouldPlay && flightTrack.failed;
+    if (fallback && !flight.session) startFlightMusic(now);
+    else if (!fallback && flight.session) stopFlightMusic(now);
   }
 
   function soundscape(key) {
@@ -878,11 +881,11 @@
       const wanted = Boolean(value);
       if (flight.wanted === wanted) return;
       flight.wanted = wanted;
-      if (wanted) flight.step = 0;
+      if (wanted) {flight.step = 0;flightTrack.offset=0;}
       syncMusic();
     },
     get flight() {
-      return { wanted: flight.wanted, playing: Boolean(flight.session), step: flight.step, bar: Math.floor(flight.step / 16) + 1, bars: flightBars, tempo: flightTempo };
+      return { wanted: flight.wanted, playing: Boolean(flightTrack.playback || flight.session), track: flightTrack.path, step: flight.step, bar: Math.floor(flight.step / 16) + 1, bars: flightBars, tempo: flightTempo };
     },
     setScene(index, state) {
       const nextCity = Number.isInteger(index) && index >= 0 && index < sceneTones.length ? index : 0;
