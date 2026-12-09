@@ -317,3 +317,11 @@ button:focus, select:focus, input:focus, summary:focus, a:focus {
 .front-menu button:not(.city-card):focus {
   box-shadow: inset 0 0 0 5px #ffe2a4,inset 0 0 0 8px #171a20;
 }
+
+/* Compact controller legend, including handheld layouts. */
+.controller-guide:not([hidden]) { display:flex; flex-wrap:wrap; justify-content:center; gap:5px 12px; padding:6px 8px; border:1px solid #554638; border-radius:5px; font-size:.72rem; color:var(--ink); }
+.controller-guide:not([hidden]) > span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.controller-guide kbd { border:1px solid #8a7658; border-radius:4px; padding:1px 4px; color:#f5dfad; font:inherit; font-weight:700; }
+.controller-guide kbd[data-button="A"] { background:#285a36; color:white; }
+.controller-guide:not([hidden]) ~ span { display:none !important; }
+.pause-control-guide { font-size:.72rem; line-height:1.5; color:var(--dim); max-width:32rem; }
