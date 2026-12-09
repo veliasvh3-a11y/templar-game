@@ -586,12 +586,27 @@
   function hostileDamage() {
     for (const bullet of s.hostile) {
       if (bullet.dead || bullet.life <= 0) continue;
+      const explosive = /^boss\d+-(orb|meteor)$/.test(bullet.art || '');
+      const explode = () => {
+        if (!explosive) return;
+        blast(bullet.x, bullet.y, 30, .65);
+        burst(bullet.x, bullet.y, '#ffc477', 18);
+        audio.play('mine');
+      };
+      if (explosive && bullet.vy > 0 && bullet.y >= floor - 5) {
+        bullet.y = floor - 5;
+        explode();
+        bullet.dead = true;
+        continue;
+      }
       const ally = s.allies.find(unit => s.supportHealth[unit.id] > 0 && unitHit(bullet, unit));
       if (ally) {
         bullet.dead = true;
+        explode();
         damageSupport(ally, bullet.damage);
       } else if (unitHit(bullet, s.player)) {
         bullet.dead = true;
+        explode();
         damage(bullet.damage);
       }
     }
