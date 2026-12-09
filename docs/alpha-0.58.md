@@ -33,3 +33,7 @@ Los nueve vuelos reproducen assets/soundtrack/Minijuego.mp3 en bucle, con gananc
 ## Verificación
 
 `tests/flight.spec.cjs` comprueba con `?qa=1` que el vuelo queda pendiente al completar la primera ciudad. También comprueba que el vuelo sigue disponible después de completarlo y que tres derrotas bloquean el acceso incluso después de recargar. Mide una duración cercana a 150 s con `templarQA.advance`. Verifica que la llegada abre la tienda de la ciudad nueva con las monedas en el tesoro, que una derrota permite reintentar gratis y que la ruta marca mar o tierra según el trayecto. Para pruebas manuales, `templarQA.startFlight(origen)`, `templarQA.flight()` y `templarQA.skipFlight(fase)` inician, inspeccionan y adelantan el vuelo.
+
+## Ajuste de dificultad
+
+Los enemigos disparan con mayor frecuencia (12–15 %), sus proyectiles son aproximadamente un 10 % más rápidos y los ataques en picado son más frecuentes. Se mantienen la salud, el daño de los proyectiles, las ocho oleadas y las tres oportunidades. El equilibrio queda pendiente de validación de jugabilidad.
