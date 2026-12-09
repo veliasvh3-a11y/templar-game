@@ -19,7 +19,7 @@ const TemplarProfile = (() => {
     bank: 45, mobile: 0, support: 0, unlocked: 1, complete: false,
     preparedWeapons: {}, cityWeapons: {}, retries: {}, cityResets: {}, retryFocus: 0,
     slots: Array(cells).fill(null), checkpoints: {}, records: {}, usedInterventions: {}, flights: {}, flightFailures: {},
-    settings: { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: false, captions: false }
+    settings: { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, gamepad: true, captions: false }
   });
 
   function repairSlots(profile, candidate) {
