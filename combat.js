@@ -17,8 +17,8 @@ window.TemplarCombat = (() => {
     titan:  { hp: 35, width: 46, height: 69, speed: 30, touchDamage: 22 },
     wizard: { hp: 16, width: 29, height: 43, speed: 54, touchDamage: 7 },
     // Alpha 0.59: la caja del jefe sube de 78 a 150 de alto para cubrir el sprite grande (~165).
-    // Ancho, vida, velocidad y daño por contacto no cambian.
-    boss:   { hp: 170, width: 58, height: 150, speed: 25, touchDamage: 25 }
+    // Vida base aumentada un 40%; ancho, velocidad y daño por contacto sin cambios.
+    boss:   { hp: 238, width: 58, height: 150, speed: 25, touchDamage: 25 }
   };
 
   const hordeHealth = { merc: 1.8, goblin: 1.65, pig: 1.55, demon: 1.75, titan: 1.55, boss: 1.38 };
