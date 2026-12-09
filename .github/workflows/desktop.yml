@@ -28,6 +28,12 @@ jobs:
           npx --yes @electron/packager@18.3.6 desktop TEMPLAR --platform=win32 --arch=x64 --electron-version=39.8.0 --out=dist --overwrite
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path dist/TEMPLAR-win32-x64/TEMPLAR.exe)) { throw "Executable missing" }
+      - name: Launch packaged game and verify startup
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist/TEMPLAR-win32-x64/TEMPLAR.exe -ArgumentList '--smoke-test' -PassThru
+          if (!$p.WaitForExit(60000)) { Stop-Process -Id $p.Id -Force; throw "Startup timed out" }
+          if ($p.ExitCode -ne 0) { throw "Desktop startup failed: $($p.ExitCode)" }
       - uses: actions/upload-artifact@v4
         with:
           name: TEMPLAR-Windows-x64
