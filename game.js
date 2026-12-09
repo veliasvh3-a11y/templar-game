@@ -32,6 +32,7 @@
   const interventionStrikeAt = 1.15;
   const interventionSpeed = .30;
   const dragonKeys = ['j', 'k', 'l', 'u', 'i', 'o'];
+  const dragonPadKeys = ['a','b','x','y','lb','rb','lt','rt'];
   const dragonWindow = 2;
   const dragonImpactAt = .6;
   const dragonDuration = { success: 2.2, failure: 1.4 };
@@ -946,12 +947,14 @@
   }
 
   function startDragon() {
-    const pool = dragonKeys.slice();
+    const controller = !!padName;
+    const keys = controller ? dragonPadKeys : dragonKeys;
+    const pool = keys.slice();
     const combo = Array.from({ length: 3 }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     s.dragonSeen = true;
-    s.dragon = { phase: 'challenge', age: 0, combo, index: 0 };
+    s.dragon = { phase: 'challenge', age: 0, combo, index: 0, controller };
     clearInputs();
-    $('dragonKeys').replaceChildren(...dragonKeys.filter(key => combo.includes(key)).map(key => {
+    $('dragonKeys').replaceChildren(...keys.filter(key => combo.includes(key)).map(key => {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.dragonKey = key;
@@ -2073,7 +2076,15 @@
       if (edge(3) || edge(8)) flightEdges.special = true;
       return;
     }
-    if (!active.includes(s.phase) || s.dragon) return;
+    if (s.dragon) {
+      if (s.dragon.phase === 'challenge' && s.dragon.controller) {
+        const pressed = dragonPadKeys.filter((key,index)=>edge(index));
+        if (pressed.length > 1) resolveDragon('failure');
+        else if (pressed.length === 1) pressDragonKey(pressed[0]);
+      }
+      return;
+    }
+    if (!active.includes(s.phase)) return;
     if (pad.axes[0] < -.35 || padButtons[14]) padActions.add('left');
     if (pad.axes[0] > .35 || padButtons[15]) padActions.add('right');
     if (padButtons[0]) padActions.add('jump');
