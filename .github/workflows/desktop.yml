@@ -28,14 +28,27 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force desktop/game
           Copy-Item *.js,index.html,style.css desktop/game/
-          Copy-Item assets,docs desktop/game/ -Recurse
+          Copy-Item assets desktop/game/ -Recurse
+          New-Item -ItemType Directory -Force desktop/game/docs | Out-Null
+          Copy-Item docs/music-credits.md desktop/game/docs/
+          Get-ChildItem desktop/game -Recurse -Filter README.md | Remove-Item
+          $patterns = @('veliasvh3','v\.eliasvh3','v[aá]zquez','v[ií]ctor\s+el[ií]as')
+          $hits = Get-ChildItem desktop -Recurse -File -Include *.js,*.cjs,*.html,*.css,*.json,*.md,*.txt,*.map | Select-String -Pattern $patterns
+          if ($hits) { throw 'Personal identity reference in staged application' }
           node --check desktop/main.cjs
       - name: Package Windows x64
         shell: pwsh
         run: |
-          npx --yes @electron/packager@18.3.6 desktop TEMPLAR --platform=win32 --arch=x64 --electron-version=39.8.0 --out=dist --overwrite
+          npx --yes @electron/packager@18.3.6 desktop TEMPLAR --platform=win32 --arch=x64 --electron-version=39.8.0 --out=dist --overwrite --win32metadata.CompanyName="Frater Invictus" --win32metadata.FileDescription="TEMPLAR The Last Crusade" --win32metadata.ProductName="TEMPLAR The Last Crusade"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path dist/TEMPLAR-win32-x64/TEMPLAR.exe)) { throw "Executable missing" }
+      - name: Verify executable identity metadata
+        shell: pwsh
+        run: |
+          $v = (Get-Item dist/TEMPLAR-win32-x64/TEMPLAR.exe).VersionInfo
+          $v | Format-List CompanyName,FileDescription,ProductName,LegalCopyright,OriginalFilename
+          if ($v.CompanyName -ne "Frater Invictus") { throw "Unexpected executable publisher metadata" }
+          if (($v | Out-String) -match "veliasvh3|v[aá]zquez|v[ií]ctor\s+el[ií]as") { throw "Personal identity reference in executable metadata" }
       - name: Launch packaged game and verify startup
         shell: pwsh
         run: |
