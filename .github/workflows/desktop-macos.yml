@@ -27,7 +27,11 @@ jobs:
         run: |
           mkdir -p desktop/game
           cp *.js index.html style.css desktop/game/
-          cp -R assets docs desktop/game/
+          cp -R assets desktop/game/
+          mkdir -p desktop/game/docs
+          cp docs/music-credits.md desktop/game/docs/
+          find desktop/game -name README.md -type f -delete
+          if find desktop -type f \( -name '*.js' -o -name '*.cjs' -o -name '*.html' -o -name '*.css' -o -name '*.json' -o -name '*.md' -o -name '*.txt' -o -name '*.map' \) -exec grep -iEl 'veliasvh3|v\.eliasvh3|v[aá]zquez|v[ií]ctor[[:space:]]+el[ií]as' {} + | grep -q .; then echo 'Personal identity reference in staged application'; exit 1; fi
           node --check desktop/main.cjs
       - name: Package Apple Silicon
         run: |
