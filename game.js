@@ -254,10 +254,10 @@
       s.flightMeta = null;
       s.phase = 'shop';
       beginMission();
-      if (arrived) say(loc('Llegada a') + ' ' + world.cities[meta.to].name + ' · +' + coins + ' ' + loc('monedas'));
+      if (arrived) say(loc('Llegada a') + ' ' + loc(world.cities[meta.to].name) + ' · +' + coins + ' ' + loc('monedas'));
     } else {
       reset(firstInCity(meta.to));
-      if (arrived) say(loc('Llegada a') + ' ' + world.cities[meta.to].name + ' · +' + coins + ' ' + loc('monedas'));
+      if (arrived) say(loc('Llegada a') + ' ' + loc(world.cities[meta.to].name) + ' · +' + coins + ' ' + loc('monedas'));
     }
     lastView = '';
     ui();
@@ -1287,7 +1287,7 @@
     ui();
   }
 
-  const unitName = id => id === 0 ? 'Comandante' : id < 3 ? 'Acompañante ' + id : 'Apoyo ' + (id - 2);
+  const unitName = id => id === 0 ? loc('Comandante') : id < 3 ? loc('Acompañante')+' ' + id : loc('Apoyo')+' ' + (id - 2);
 
   function options(select, choices, value) {
     const signature = JSON.stringify(choices);
@@ -1310,7 +1310,7 @@
 
   function flightOrderText() {
     const meta = s.flightMeta;
-    const destination = world.cities[meta?.to ?? city()]?.name || '';
+    const destination = loc(world.cities[meta?.to ?? city()]?.name || '');
     if (s.phase === 'flight-down') return loc('Nave derribada') + ' · ' + ((profile.flightFailures[meta.to]||0)>=3 ? 'Repite la misión 3' : 'Intentos restantes: '+(3-(profile.flightFailures[meta.to]||0)));
     const state = s.flight?.state || {};
     switch (state.phase) {
@@ -1338,7 +1338,7 @@
         if (checkpoint?.retryRequired) return 'Escuadrón derrotado · Tesoro ' + profile.bank + ' · Reintento ' + nextRetry + '/' + retriesBeforeReset;
         return 'Escuadrón derrotado · Reinicia la misión desde el comienzo';
       }
-      default: return 'Prepara el escuadrón';
+      default: return loc('Prepara el escuadrón');
     }
   }
 
@@ -1407,8 +1407,8 @@
     $('record').textContent = record ? 'Récord · ' + record.medal + ' · ' + record.health + '% de salud · ' +
       formatTime(record.time) + ' · ' + record.coins + (' '+loc('monedas')) : '';
     $('sector').textContent = flightScreen() && s.flightMeta
-      ? loc('Vuelo') + ' · ' + world.cities[s.flightMeta.from].name + ' ➜ ' + world.cities[s.flightMeta.to].name
-      : world.cities[city()].name + (' · '+loc('MISIÓN')+' ') + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
+      ? loc('Vuelo') + ' · ' + loc(world.cities[s.flightMeta.from].name) + ' ➜ ' + loc(world.cities[s.flightMeta.to].name)
+      : loc(world.cities[city()].name) + (' · '+loc('MISIÓN')+' ') + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
     $('status').textContent = status || '';
     $('error').textContent = balanceWarning;
     $('shop').hidden = !inShop && !inDeploy;
@@ -1456,17 +1456,17 @@
     $('continueCheckpoint').textContent = paidRetry && nextRetry === retriesBeforeReset
       ? 'Reiniciar ciudad · ' + retryPrice + (' '+loc('monedas'))
       : checkpoint
-        ? 'Retomar horda ' + checkpoint.wave + (paidRetry ? ' · ' + retryPrice + (' '+loc('monedas')) : '')
-        : 'Retomar misión';
+        ? loc('Retomar horda')+' ' + checkpoint.wave + (paidRetry ? ' · ' + retryPrice + (' '+loc('monedas')) : '')
+        : loc('Retomar misión');
     const retryNotice = paidRetry
       ? ' · Reintento ' + nextRetry + '/' + retriesBeforeReset + (nextRetry === retriesBeforeReset ? ' reinicia la ciudad' : '')
       : '';
     $('checkpointNote').hidden = !checkpoint && !(inShop && pendingFlight);
-    $('checkpointNote').textContent = checkpoint ? 'Punto guardado · horda ' + checkpoint.wave + ' · ' +
-      (checkpoint.phase === 'deploy' ? 'despliegue' : 'inicio del recorrido') + retryNotice
-      : inShop && pendingFlight ? loc('Vuelo pendiente') + ' · ' + world.cities[city() - 1].name + ' ➜ ' + world.cities[city()].name : '';
+    $('checkpointNote').textContent = checkpoint ? loc('Punto guardado')+' · '+loc('horda')+' ' + checkpoint.wave + ' · ' +
+      (checkpoint.phase === 'deploy' ? loc('despliegue') : loc('inicio del recorrido')) + retryNotice
+      : inShop && pendingFlight ? loc('Vuelo pendiente') + ' · ' + loc(world.cities[city() - 1].name) + ' ➜ ' + loc(world.cities[city()].name) : '';
     $('start').textContent = pendingFlight
-      ? loc('Volar a') + ' ' + world.cities[s.phase === 'victory' ? city() + 1 : city()].name
+      ? loc('Volar a') + ' ' + loc(world.cities[s.phase === 'victory' ? city() + 1 : city()].name)
       : {
         shop: checkpoint ? loc('Empezar de cero') : loc('Iniciar misión'), deploy: (loc('Comenzar horda')+' ') + s.wave, defeat: loc('Empezar de cero'),
         victory: s.mission === store.total ? loc('Volver a campaña') : loc('Siguiente misión'), 'flight-down': (profile.flightFailures[s.flightMeta?.to]||0)>=3 ? 'Repetir misión 3' : loc('Reintentar vuelo')
@@ -1480,15 +1480,15 @@
     if (inShop) {
       options($('city'), world.cities.map((entry, i) => {
         const locked = !missionIsAvailable(firstInCity(i));
-        return [i, entry.name + (locked ? ' · Bloqueada' : ''), locked];
+        return [i, loc(entry.name) + (locked ? ' · '+loc('Bloqueada') : ''), locked];
       }), city());
       options($('mission'), Array.from({ length: missionsPerCity }, (_, i) => {
         const id = firstInCity(city()) + i;
         const cityReset = profile.cityResets[firstInCity(city())];
         const done = cityReset ? id < cityReset : id < profile.unlocked || profile.complete;
         const locked = !missionIsAvailable(id);
-        const title = 'Misión ' + (i + 1) + (i + 1 === missionsPerCity ? ' · Jefe' : '');
-        return [id, title + (done ? ' · Completada' : locked ? ' · Bloqueada' : ''), locked];
+        const title = loc('Misión')+' ' + (i + 1) + (i + 1 === missionsPerCity ? ' · '+loc('Jefe') : '');
+        return [id, title + (done ? ' · '+loc('Completada') : locked ? ' · '+loc('Bloqueada') : ''), locked];
       }), s.mission);
       $('progress').textContent = completedMissions() + '/' + store.total + (' '+loc('misiones completadas'));
     }
@@ -1496,15 +1496,15 @@
       $('bank').textContent = (profile.bank + (inDeploy?s.coins:0)) + (' '+loc('monedas'));
       $('recruit').disabled = profile.mobile === 2 || profile.bank < 30 || s.paused;
       $('support').disabled = profile.support === supportMax || profile.bank < supportPrice || s.paused;
-      $('shopNote').textContent = profile.mobile + '/2 móviles · ' + profile.support + '/7 apoyos';
+      $('shopNote').textContent = profile.mobile + '/2 '+loc('móviles')+' · ' + profile.support + '/7 '+loc('apoyos');
       const units = [0, ...Array.from({ length: profile.mobile }, (_, i) => i + 1),
         ...Array.from({ length: profile.support }, (_, i) => i + 3)];
       if(!units.includes(unitSelect)){unitSelect=0;weaponSelect=s.loadout.equipped[0];}
       options($('unit'), units.map(id => [id, unitName(id)]), unitSelect);
-      options($('weapon'), combat.weapons.map((spec, i) => [i, spec.name +
-        (s.loadout.equipped[unitSelect] === i ? ' · Equipada' : s.loadout.weapons[unitSelect].includes(i) ? ' · Comprada' : ' · ' + weaponPrice(spec))]), weaponSelect);
-      $('weaponDetails').textContent = combat.weapons[weaponSelect].description || '';
-      $('armoryScope').textContent = 'Armas −10 % · válidas para las tres misiones de esta ciudad.';
+      options($('weapon'), combat.weapons.map((spec, i) => [i, loc(spec.name) +
+        (s.loadout.equipped[unitSelect] === i ? ' · '+loc('Equipada') : s.loadout.weapons[unitSelect].includes(i) ? ' · '+loc('Comprada') : ' · ' + weaponPrice(spec))]), weaponSelect);
+      $('weaponDetails').textContent = loc(combat.weapons[weaponSelect].description || '');
+      $('armoryScope').textContent = loc('Armas −10 % · válidas para las tres misiones de esta ciudad.');
       const owns = s.loadout.weapons[unitSelect].includes(weaponSelect);
       $('equip').textContent = owns ? loc('Equipar') : loc('Comprar y equipar');
       $('equip').disabled = s.paused || s.loadout.equipped[unitSelect] === weaponSelect || (!owns && profile.bank + (inDeploy?s.coins:0) < weaponPrice(combat.weapons[weaponSelect]));
@@ -1861,7 +1861,7 @@
       label('+' + s.payout + ' MONEDAS AL TESORO', 320, 119, 11, '#f7c476', 'center');
       art.flag(g, 307, stage?.groundY ?? 271, s.banner, s.clock, profile.settings.reduced);
       if (bossMission()) label(completedMissions() === store.total ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
-      if (flightFromVictory()) label((loc('Volar a') + ' ' + world.cities[city() + 1].name).toUpperCase() + ' ✚', 320, 158, 10, '#9fd3ff', 'center');
+      if (flightFromVictory()) label((loc('Volar a') + ' ' + loc(world.cities[city() + 1].name)).toUpperCase() + ' ✚', 320, 158, 10, '#9fd3ff', 'center');
     } else if (s.phase === 'defeat') {
       rect(145, 117, 350, 78, '#241822e8');
       label('ESCUADRÓN DERROTADO', 320, 154, 19, '#ffa18c', 'center');
@@ -2238,9 +2238,10 @@ try{language=localStorage.getItem('templar.language')||'es';lastMission=Number(l
 if(!langs[language])language='es';
 const tr=i=>langs[language].split('|')[i];
 const localeRows=[["Saltar","Jump","Sauter","Saltar","Salta","Sari","Springen","ジャンプ","跳跃"],["Fuego","Fire","Tirer","Disparar","Spara","Trage","Feuer","射撃","射击"],["Escudo","Shield","Bouclier","Escudo","Scudo","Scut","Schild","シールド","护盾"],["Dron","Drone","Drone","Drone","Drone","Dronă","Drohne","ドローン","无人机"],["Aéreo","Air strike","Frappe aérienne","Ataque aéreo","Attacco aereo","Atac aerian","Luftangriff","空爆","空袭"],["Bendición","Blessing","Bénédiction","Bênção","Benedizione","Binecuvântare","Segen","祝福","祝福"],["Intervención celestial","Divine intervention","Intervention divine","Intervenção divina","Intervento divino","Intervenție divină","Göttlicher Eingriff","神の介入","神圣干预"],["Gratis","Free","Gratuit","Grátis","Gratis","Gratuit","Kostenlos","無料","免费"],["Usada","Used","Utilisée","Usada","Usata","Folosită","Verbraucht","使用済み","已使用"],["Campaña","Campaign","Campagne","Campanha","Campagna","Campanie","Kampagne","キャンペーン","战役"],["Ciudad","City","Ville","Cidade","Città","Oraș","Stadt","都市","城市"],["Misión","Mission","Mission","Missão","Missione","Misiune","Mission","ミッション","任务"],["Tienda militar","Armory","Armurerie","Arsenal","Armeria","Arsenal","Waffenkammer","武器庫","军械库"],["Soldado","Soldier","Soldat","Soldado","Soldato","Soldat","Soldat","兵士","士兵"],["Arma","Weapon","Arme","Arma","Arma","Armă","Waffe","武器","武器"],["Apoyo","Support","Soutien","Apoio","Supporto","Sprijin","Unterstützung","支援","支援"],["Acompañante","Companion","Compagnon","Companheiro","Compagno","Însoțitor","Begleiter","仲間","队友"],["Iniciar misión","Start mission","Lancer la mission","Iniciar missão","Avvia missione","Începe misiunea","Mission starten","任務開始","开始任务"],["Empezar de cero","Start over","Recommencer","Recomeçar","Ricomincia","Reîncepe","Neu beginnen","最初から","重新开始"],["Comenzar horda","Start wave","Lancer la vague","Iniciar horda","Avvia ondata","Începe valul","Welle starten","ウェーブ開始","开始敌潮"],["Siguiente misión","Next mission","Mission suivante","Próxima missão","Missione successiva","Misiunea următoare","Nächste Mission","次の任務","下一任务"],["Volver a campaña","Return to campaign","Retour à la campagne","Voltar à campanha","Torna alla campagna","Înapoi la campanie","Zurück zur Kampagne","戦役に戻る","返回战役"],["Equipar","Equip","Équiper","Equipar","Equipaggia","Echipează","Ausrüsten","装備","装备"],["Comprar y equipar","Buy and equip","Acheter et équiper","Comprar e equipar","Compra ed equipaggia","Cumpără și echipează","Kaufen und ausrüsten","購入して装備","购买并装备"],["Despliegue terrestre","Ground deployment","Déploiement terrestre","Mobilização terrestre","Schieramento terrestre","Desfășurare terestră","Bodeneinsatz","地上配置","地面部署"],["Comprar apoyo","Buy support","Acheter du soutien","Comprar apoio","Compra supporto","Cumpără sprijin","Unterstützung kaufen","支援購入","购买支援"],["Restaurar formación","Reset formation","Rétablir la formation","Restaurar formação","Ripristina formazione","Refă formația","Formation zurücksetzen","陣形リセット","重置阵型"],["Balance de misión","Mission results","Bilan de mission","Resultados da missão","Risultati missione","Rezultate misiune","Missionsergebnis","任務結果","任务结果"],["Enemigos eliminados","Enemies defeated","Ennemis vaincus","Inimigos derrotados","Nemici sconfitti","Inamici învinși","Besiegte Gegner","撃破数","击败敌人"],["Salud final","Final health","Santé finale","Saúde final","Salute finale","Sănătate finală","Restgesundheit","残り体力","剩余生命"],["Monedas ingresadas","Coins banked","Pièces déposées","Moedas guardadas","Monete depositate","Monede economisite","Gesparte Münzen","貯蓄コイン","存入金币"],["Objetivo","Objective","Objectif","Objetivo","Obiettivo","Obiectiv","Ziel","目標","目标"],["Recorrido","Route","Parcours","Percurso","Percorso","Traseu","Route","経路","路线"],["Consejo táctico","Tactical advice","Conseil tactique","Conselho tático","Consiglio tattico","Sfat tactic","Taktischer Hinweis","戦術助言","战术建议"],["Ajustes de juego","Game settings","Paramètres du jeu","Configurações","Impostazioni","Setări joc","Spieleinstellungen","ゲーム設定","游戏设置"],["Volumen","Volume","Volume","Volume","Volume","Volum","Lautstärke","音量","音量"],["HORDA","WAVE","VAGUE","HORDA","ONDATA","VAL","WELLE","ウェーブ","敌潮"],["MONEDAS","COINS","PIÈCES","MOEDAS","MONETE","MONEDE","MÜNZEN","コイン","金币"],["MISIÓN","MISSION","MISSION","MISSÃO","MISSIONE","MISIUNE","MISSION","任務","任务"],["monedas","coins","pièces","moedas","monete","monede","Münzen","コイン","金币"],["misiones completadas","missions completed","missions terminées","missões concluídas","missioni completate","misiuni finalizate","Missionen abgeschlossen","任務完了","已完成任务"],["Esquivar", "Dodge", "Esquiver", "Esquivar", "Schiva", "Eschivează", "Ausweichen", "回避", "闪避"],["Triple Cruz", "Triple Cross", "Triple Croix", "Cruz Tripla", "Tripla Croce", "Cruce Triplă", "Dreifachkreuz", "トリプルクロス", "三重十字"],["Vuelo", "Flight", "Vol", "Voo", "Volo", "Zbor", "Flug", "飛行", "飞行"],["Volar a", "Fly to", "Voler vers", "Voar para", "Vola verso", "Zboară spre", "Fliegen nach", "飛行先:", "飞往"],["Reintentar vuelo", "Retry flight", "Réessayer le vol", "Repetir voo", "Riprova il volo", "Reîncearcă zborul", "Flug wiederholen", "飛行をやり直す", "重试飞行"],["Lista", "Ready", "Prête", "Pronta", "Pronta", "Gata", "Bereit", "準備完了", "就绪"],["Listo", "Ready", "Prêt", "Pronto", "Pronto", "Gata", "Bereit", "準備完了", "就绪"],["Despegue hacia", "Takeoff for", "Décollage vers", "Decolagem para", "Decollo verso", "Decolare spre", "Start nach", "離陸・目的地", "起飞前往"],["Despegue", "Takeoff", "Décollage", "Decolagem", "Decollo", "Decolare", "Start", "離陸", "起飞"],["Oleada", "Wave", "Vague", "Onda", "Ondata", "Val", "Welle", "ウェーブ", "波次"],["Impulso final", "Final boost", "Poussée finale", "Impulso final", "Spinta finale", "Impuls final", "Endschub", "最終加速", "最终加速"],["Impulso", "Boost", "Poussée", "Impulso", "Spinta", "Impuls", "Schub", "加速", "加速"],["Llegada a", "Arrival at", "Arrivée à", "Chegada a", "Arrivo a", "Sosire la", "Ankunft in", "到着:", "抵达"],["Nave derribada", "Ship shot down", "Vaisseau abattu", "Nave abatida", "Nave abbattuta", "Navă doborâtă", "Schiff abgeschossen", "撃墜された", "战舰被击落"],["Escolta derribada", "Escort shot down", "Escorte abattue", "Escolta abatida", "Scorta abbattuta", "Escortă doborâtă", "Eskorte abgeschossen", "護衛機撃墜", "护卫舰被击落"],["Escolta", "Escort", "Escorte", "Escolta", "Scorta", "Escortă", "Eskorte", "護衛機", "护卫舰"],["Derribado", "Shot down", "Abattu", "Abatido", "Abbattuto", "Doborât", "Abgeschossen", "撃墜", "被击落"],["Derribada", "Shot down", "Abattue", "Abatida", "Abbattuta", "Doborâtă", "Abgeschossen", "撃墜", "被击落"],["Bajas", "Kills", "Victimes", "Abates", "Abbattimenti", "Doborâri", "Abschüsse", "撃墜数", "击落"],["Monedas", "Coins", "Pièces", "Moedas", "Monete", "Monede", "Münzen", "コイン", "金币"],["Esquiva", "Dodge", "Esquive", "Esquiva", "Schivata", "Eschivă", "Ausweichen", "回避", "闪避"],["Reintenta el vuelo gratis", "Retry the flight for free", "Réessayez le vol gratuitement", "Tente o voo de novo, grátis", "Riprova il volo gratis", "Reîncearcă zborul gratuit", "Flug kostenlos wiederholen", "無料で飛行に再挑戦", "免费重试飞行"],["Vuelo pendiente", "Pending flight", "Vol en attente", "Voo pendente", "Volo in sospeso", "Zbor în așteptare", "Ausstehender Flug", "未完了の飛行", "待完成飞行"],["Defiende la escuadra", "Protect the squadron", "Protégez l'escadrille", "Proteja a esquadra", "Proteggi la squadriglia", "Apără escadrila", "Schütze die Staffel", "編隊を守れ", "保护编队"],["Vuelo: flechas o WASD · F fuego · Espacio o Shift esquiva · 5 Triple Cruz · Esc pausa", "Flight: arrows or WASD · F fire · Space or Shift dodge · 5 Triple Cross · Esc pause", "Vol : flèches ou WASD · F tirer · Espace ou Maj esquiver · 5 Triple Croix · Échap pause", "Voo: setas ou WASD · F disparar · Espaço ou Shift esquivar · 5 Cruz Tripla · Esc pausa", "Volo: frecce o WASD · F spara · Spazio o Shift schiva · 5 Tripla Croce · Esc pausa", "Zbor: săgeți sau WASD · F foc · Spațiu sau Shift eschivă · 5 Cruce Triplă · Esc pauză", "Flug: Pfeile oder WASD · F Feuer · Leertaste oder Umschalt ausweichen · 5 Dreifachkreuz · Esc Pause", "飛行: 矢印キー/WASD · F 射撃 · Space/Shift 回避 · 5 トリプルクロス · Esc 一時停止", "飞行：方向键或 WASD · F 射击 · 空格或 Shift 闪避 · 5 三重十字 · Esc 暂停"]];
+localeRows.push(...[["Nueva York","New York","New York","Nova York","New York","New York","New York","ニューヨーク","纽约"],["Londres","London","Londres","Londres","Londra","Londra","London","ロンドン","伦敦"],["París","Paris","Paris","Paris","Parigi","Paris","Paris","パリ","巴黎"],["Marsella","Marseille","Marseille","Marselha","Marsiglia","Marsilia","Marseille","マルセイユ","马赛"],["Berlín","Berlin","Berlin","Berlim","Berlino","Berlin","Berlin","ベルリン","柏林"],["Milán","Milan","Milan","Milão","Milano","Milano","Mailand","ミラノ","米兰"],["Constantinopla","Constantinople","Constantinople","Constantinopla","Costantinopoli","Constantinopol","Konstantinopel","コンスタンティノープル","君士坦丁堡"],["Ceuta","Ceuta","Ceuta","Ceuta","Ceuta","Ceuta","Ceuta","セウタ","休达"],["Barcelona","Barcelona","Barcelone","Barcelona","Barcellona","Barcelona","Barcelona","バルセロナ","巴塞罗那"],["Birmingham","Birmingham","Birmingham","Birmingham","Birmingham","Birmingham","Birmingham","バーミンガム","伯明翰"],["Comandante","Commander","Commandant","Comandante","Comandante","Comandant","Kommandant","司令官","指挥官"],["Fusil","Rifle","Fusil","Fuzil","Fucile","Pușcă","Gewehr","ライフル","步枪"],["Ametralladora","Machine gun","Mitrailleuse","Metralhadora","Mitragliatrice","Mitralieră","Maschinengewehr","機関銃","机枪"],["Bazuca","Bazooka","Bazooka","Bazuca","Bazooka","Bazooka","Panzerfaust","バズーカ","火箭筒"],["Lanzallamas","Flamethrower","Lance-flammes","Lança-chamas","Lanciafiamme","Aruncător de flăcări","Flammenwerfer","火炎放射器","火焰喷射器"],["Disparo preciso de largo alcance.","Accurate long-range fire.","Tir précis à longue portée.","Tiro preciso de longo alcance.","Tiro preciso a lunga distanza.","Foc precis la distanță mare.","Präzises Feuer auf große Distanz.","長距離精密射撃。","精准远程射击。"],["Cadencia alta y fuego de supresión. Frena a la infantería.","High rate of fire and suppression. Slows infantry.","Cadence élevée et tir de suppression. Ralentit l'infanterie.","Alta cadência e fogo de supressão. Retarda a infantaria.","Cadenza elevata e fuoco di soppressione. Rallenta la fanteria.","Cadență mare și foc de suprimare. Încetinește infanteria.","Hohe Feuerrate und Sperrfeuer. Verlangsamt Infanterie.","高連射と制圧射撃。歩兵を減速させる。","高射速压制火力，减缓步兵。"],["Estallido de área contra grupos. Recarga lenta.","Area blast against groups. Slow reload.","Explosion de zone contre les groupes. Rechargement lent.","Explosão em área contra grupos. Recarga lenta.","Esplosione ad area contro gruppi. Ricarica lenta.","Explozie zonală contra grupurilor. Reîncărcare lentă.","Flächenschaden gegen Gruppen. Langsames Nachladen.","集団への範囲爆発。装填が遅い。","对群体造成范围爆炸，装填缓慢。"],["Cono de corto alcance que deja al objetivo ardiendo.","Short-range cone that sets targets ablaze.","Cône à courte portée qui enflamme la cible.","Cone de curto alcance que incendeia o alvo.","Cono a corto raggio che incendia il bersaglio.","Con la distanță mică ce incendiază ținta.","Kurzer Feuerkegel, der Ziele entzündet.","短距離の扇状攻撃で敵を燃やす。","近距离锥形攻击，点燃目标。"],["Equipada","Equipped","Équipée","Equipada","Equipaggiata","Echipată","Ausgerüstet","装備中","已装备"],["Comprada","Purchased","Achetée","Comprada","Acquistata","Cumpărată","Gekauft","購入済み","已购买"],["Bloqueada","Locked","Verrouillée","Bloqueada","Bloccata","Blocată","Gesperrt","ロック中","未解锁"],["Completada","Completed","Terminée","Concluída","Completata","Finalizată","Abgeschlossen","クリア済み","已完成"],["Jefe","Boss","Boss","Chefe","Boss","Șef","Boss","ボス","首领"],["Prepara el escuadrón","Prepare the squad","Préparez l'escouade","Prepare o esquadrão","Prepara la squadra","Pregătește echipa","Bereite den Trupp vor","部隊を準備せよ","准备小队"],["Retomar horda","Resume wave","Reprendre la vague","Retomar horda","Riprendi ondata","Reia valul","Welle fortsetzen","ウェーブ再開","继续敌潮"],["Retomar misión","Resume mission","Reprendre la mission","Retomar missão","Riprendi missione","Reia misiunea","Mission fortsetzen","任務再開","继续任务"],["Punto guardado","Checkpoint saved","Point de contrôle sauvegardé","Ponto salvo","Checkpoint salvato","Punct salvat","Kontrollpunkt gespeichert","チェックポイント保存済み","检查点已保存"],["horda","wave","vague","horda","ondata","val","Welle","ウェーブ","敌潮"],["despliegue","deployment","déploiement","mobilização","schieramento","desfășurare","Aufstellung","配置","部署"],["inicio del recorrido","route start","début du parcours","início do percurso","inizio percorso","începutul traseului","Streckenbeginn","ルート開始","路线起点"],["móviles","mobile units","mobiles","móveis","mobili","mobile","mobile Einheiten","機動兵","机动单位"],["apoyos","support units","soutiens","apoios","supporti","sprijin","Unterstützung","支援兵","支援单位"],["Armas −10 % · válidas para las tres misiones de esta ciudad.","Weapons −10% · valid for all three missions in this city.","Armes −10 % · valables pour les trois missions de cette ville.","Armas −10% · válidas nas três missões desta cidade.","Armi −10% · valide per le tre missioni della città.","Arme −10% · valabile în toate cele trei misiuni ale orașului.","Waffen −10 % · für alle drei Missionen dieser Stadt gültig.","武器10%割引・この都市の3任務で有効。","武器九折 · 适用于本城市三项任务。"],["Créditos del videojuego","Game credits","Crédits du jeu","Créditos do jogo","Crediti del gioco","Creditele jocului","Spielmitwirkende","ゲームクレジット","游戏制作人员"],["concepto, dirección creativa, diseño y desarrollo.","concept, creative direction, design and development.","concept, direction créative, conception et développement.","conceito, direção criativa, design e desenvolvimento.","concept, direzione creativa, design e sviluppo.","concept, direcție creativă, design și dezvoltare.","Konzept, kreative Leitung, Design und Entwicklung.","企画、クリエイティブディレクション、デザイン、開発。","概念、创意指导、设计和开发。"],["Banda sonora:","Soundtrack:","Bande originale :","Trilha sonora:","Colonna sonora:","Coloană sonoră:","Soundtrack:","サウンドトラック：","原声音乐："],["Percusión de asedio:","Siege percussion:","Percussions de siège :","Percussão de cerco:","Percussioni d'assedio:","Percuție de asediu:","Belagerungstrommeln:","攻城戦の打楽器：","攻城打击乐："],["Fuente y derechos","Source and rights","Source et droits","Fonte e direitos","Fonte e diritti","Sursă și drepturi","Quelle und Rechte","出典と権利","来源与权利"],["Fuente 1","Source 1","Source 1","Fonte 1","Fonte 1","Sursă 1","Quelle 1","出典1","来源1"],["Fuente 2","Source 2","Source 2","Fonte 2","Fonte 2","Sursă 2","Quelle 2","出典2","来源2"]]);
 const localeIndex=()=>['es','en','fr','pt','it','ro','de','ja','zh'].indexOf(language);
 function loc(value){const row=localeRows.find(r=>r[0]===value);return row?row[localeIndex()]:value;}
-function localizeStatic(){const root=$('gameMain');const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const original=node._templarOriginal??node.nodeValue;const trimmed=original.trim();if(localeRows.some(r=>r[0]===trimmed)){node._templarOriginal=original;node.nodeValue=original.replace(trimmed,loc(trimmed));}}}
+function localizeStatic(){const root=document.body;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const original=node._templarOriginal??node.nodeValue;const trimmed=original.trim();if(localeRows.some(r=>r[0]===trimmed)){node._templarOriginal=original;node.nodeValue=original.replace(trimmed,loc(trimmed));}}}
 
 function translateMenu(){const creditsLabel=({es:'Créditos',en:'Credits',fr:'Crédits',pt:'Créditos',it:'Crediti',ro:'Credite',de:'Mitwirkende',ja:'クレジット',zh:'制作人员'})[language]||'Credits';$('frontCreditsButton').textContent=creditsLabel;$('frontCreditsTitle').textContent=creditsLabel; $('return').textContent=({es:'Salir al menú principal',en:'Exit to main menu',fr:'Quitter vers le menu principal',pt:'Sair para o menu principal',it:'Torna al menu principale',ro:'Ieșire la meniul principal',de:'Zum Hauptmenü',ja:'メインメニューへ戻る',zh:'返回主菜单'})[language]||'Exit to main menu';localizeStatic();document.documentElement.lang=language;for(const el of document.querySelectorAll('[data-menu]'))el.textContent=tr(Number(el.dataset.menu));$('resume').textContent=tr(9);$('restart').textContent=tr(2);$('pause').textContent=tr(10);$('mute').textContent=tr(audio.muted?12:11);$('pauseTitle').textContent=tr(10);$('frontLanguageSelect').value=language}
 function frontPage(id){for(const k of ['frontEnter','frontOptions','frontCities','frontLanguages','frontStore','frontCredits'])$(k).hidden=k!==id;$('frontBank').textContent=profile.bank;translateMenu()}
@@ -2258,7 +2259,7 @@ function renderCityCards(){
  const button=document.createElement('button');button.type='button';button.className='city-card';button.disabled=locked;button.setAttribute('aria-pressed',String(i===selectedFrontCity));
  const scene=[1,2,3,4,5,6,7,8,9,10].map(n=>window.TemplarScenery?.scene(i,n)).find(Boolean);
  if(scene)button.style.backgroundImage='linear-gradient(0deg,#10151aee,#10151a22),url("'+scene.file+'")';
- const name=document.createElement('strong');name.textContent=c.name;
+ const name=document.createElement('strong');name.textContent=loc(c.name);
  const progress=document.createElement('span');const hasFlight=i+1<world.cities.length;progress.textContent=(locked?'🔒 ':'')+(completed+(hasFlight&&profile.flights[i+1]?1:0))+'/'+(missionsPerCity+(hasFlight?1:0));
  button.append(name,progress);button.onclick=()=>{selectedFrontCity=i;renderCityCards();renderFrontMissions()};host.append(button);
  });
