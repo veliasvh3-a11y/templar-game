@@ -54,4 +54,4 @@ El arreglo del juego, `assets/war-drums.mp3`, ajusta el tempo a 92,5 BPM, ecuali
 
 **Frater Invictus**
 
-**¡Viva Cristo Rey!**
+**VIVAT CHRISTUS REX** · **AD MAIOREM DEI GLORIAM**
