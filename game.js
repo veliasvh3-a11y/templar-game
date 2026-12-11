@@ -1404,13 +1404,13 @@
       $('resultMedal').textContent = s.medal || '—';
     }
     $('record').hidden = !record;
-    $('record').textContent = record ? 'Récord · ' + record.medal + ' · ' + record.health + '% de salud · ' +
+    $('record').textContent = record ? loc('Récord')+' · ' + record.medal + ' · ' + record.health + '% '+loc('de salud')+' · ' +
       formatTime(record.time) + ' · ' + record.coins + (' '+loc('monedas')) : '';
     $('sector').textContent = flightScreen() && s.flightMeta
       ? loc('Vuelo') + ' · ' + loc(world.cities[s.flightMeta.from].name) + ' ➜ ' + loc(world.cities[s.flightMeta.to].name)
       : loc(world.cities[city()].name) + (' · '+loc('MISIÓN')+' ') + String(localMission()).padStart(2, '0') + '/' + String(missionsPerCity).padStart(2, '0');
     $('status').textContent = status || '';
-    $('error').textContent = balanceWarning;
+    $('error').textContent = loc(balanceWarning);
     $('shop').hidden = !inShop && !inDeploy;
     $('shop').querySelector('.campaign').hidden = !inShop;
     $('recruit').hidden = !inShop;
@@ -1518,18 +1518,18 @@
       const replacement = $('replaceSupport');
       replacement.hidden = replacementCell < 0;
       replacement.disabled = s.paused || replacementCell < 0 || profile.bank + s.coins < supportPrice;
-      if (replacementCell >= 0) $('replaceSupportLabel').textContent = 'Reponer ' + unitName(s.slots[replacementCell]).toLowerCase();
+      if (replacementCell >= 0) $('replaceSupportLabel').textContent = loc('Reponer')+' ' + unitName(s.slots[replacementCell]).toLowerCase();
       $('deploySupport').disabled = s.paused || profile.support >= supportMax || profile.bank + s.coins < supportPrice;
       $('deployFunds').textContent = loc('Tesoro')+' ' + profile.bank + ' · '+loc('En misión')+' ' + s.coins + ' · ' + profile.support + '/' + supportMax + ' '+loc('apoyos');
       $('unitAssignment').textContent = selectedCell === null ? '' : unitName(s.slots[selectedCell]) + ' '+loc('seleccionado');
       for (const [i, button] of [...$('grid').children].entries()) {
         const id = s.slots[i];
-        const cell = (i < 5 ? 'Fondo ' : 'Frente ') + (i % 5 + 1);
+        const cell = (i < 5 ? loc('Fondo')+' ' : loc('Frente')+' ') + (i % 5 + 1);
         const eliminated = id !== null && s.supportHealth[id] === 0;
         button.textContent = id === null ? '·' : 'A' + (id - 2) + (eliminated ? ' ×' : '');
         button.classList.toggle('knockout', eliminated);
         button.title = id === null ? cell : cell + ' · ' + unitName(id) +
-          (eliminated ? ' eliminado' : ' · ' + s.supportHealth[id] + ' de salud');
+          (eliminated ? ' '+loc('eliminado') : ' · ' + s.supportHealth[id] + ' '+loc('de salud'));
         button.setAttribute('aria-label', button.title);
         button.setAttribute('aria-pressed', String(i === selectedCell));
         button.disabled = s.paused || !profile.support;
@@ -1676,21 +1676,21 @@
     rect(x - 35, 228, 62, 1, '#715749');
     polygon([[x + 23, 214], [x + 28, 214], [x + 33, 219], [x + 28, 224], [x + 23, 224], [x + 28, 219]], '#e6ae6e');
     rect(x - 32, 219, 2, 2, '#c19e77');
-    label('PUESTO ' + s.wave, x - 4, 223, 8, '#ffe4bd', 'center');
+    label(loc('Puesto').toUpperCase()+' ' + s.wave, x - 4, 223, 8, '#ffe4bd', 'center');
   }
 
   function stageHud() {
     const wave = s.wave + '/' + wavesPerMission;
     rect(230, 10, 180, 34, '#14131adc');
     if (s.phase === 'travel') {
-      label('RECORRIDO ' + wave, 320, 22, 12, '#ffe8d0', 'center');
-      label(travelEnd - s.world <= approachDistance ? 'PUESTO A LA VISTA' :
+      label(loc('RECORRIDO')+' ' + wave, 320, 22, 12, '#ffe8d0', 'center');
+      label(travelEnd - s.world <= approachDistance ? loc('PUESTO A LA VISTA') :
         s.obstacles.filter(o => s.world > o.x).length + '/' + s.obstacles.length + ' OBSTÁCULOS', 320, 34, 8, '#e1c0ae', 'center');
       rect(242, 40, 156, 2, '#59434b');
       rect(242, 40, 156 * (s.world / travelEnd), 2, '#e3b279');
     } else if (s.phase === 'deploy') {
-      label('PUESTO ' + wave, 320, 22, 12, '#f7c476', 'center');
-      label('PREPARA LA DEFENSA', 320, 34, 8, '#ffe8d0', 'center');
+      label(loc('Puesto').toUpperCase()+' ' + wave, 320, 22, 12, '#f7c476', 'center');
+      label(loc('PREPARA LA DEFENSA'), 320, 34, 8, '#ffe8d0', 'center');
     } else if (s.phase === 'combat') {
       label((loc('HORDA')+' ') + wave, 320, 22, 12, '#ffe8d0', 'center');
       const subtitle = s.clear ? 'RECOGE LAS MONEDAS' : s.encounter === 0 ? 'ENEMIGOS EN APROXIMACIÓN' :
@@ -1764,7 +1764,7 @@
         supportBar(ally.x, ally.y, ally.id);
         if (s.clock < s.supportSilencedUntil) {
           art.wizardSeal(g, ally.x, ally.y, s.clock, profile.settings.reduced);
-          label('SELLADO', ally.x, ally.y - 44, 7, '#ecb4ff', 'center');
+          label(loc('SELLADO'), ally.x, ally.y - 44, 7, '#ecb4ff', 'center');
         }
       }
     }
@@ -1775,13 +1775,13 @@
       if (place) {
         // Alpha 0.59: rótulo, barra y retrato sobre la cabeza del jefe grande.
         const { top, barX } = place;
-        label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), clamp(e.x, 100, width - 100), top - 11, 10, '#ffd89f', 'center');
+        label(loc(e.title || 'Jefe') + ' · '+loc('FASE')+' ' + (e.stage || 1), clamp(e.x, 100, width - 100), top - 11, 10, '#ffd89f', 'center');
         rect(barX - 36, top - 7, 72, 5, '#322430');
         rect(barX - 35, top - 6, 70 * Math.max(0, e.h) / e.maxHp, 3, e.stage === 2 ? '#e2524a' : '#d27565');
         if (place.face) bossSprites.drawFace(g, e.city, barX - 49, top - 4.5, 17, stage ? stage.yScale : 1);
       } else if (e.kind === 'boss') {
         const nameX = clamp(e.x, 100, width - 100);
-        label((e.title || 'Jefe') + ' · FASE ' + (e.stage || 1), nameX, e.y - 94, 10, '#ffd89f', 'center');
+        label(loc(e.title || 'Jefe') + ' · '+loc('FASE')+' ' + (e.stage || 1), nameX, e.y - 94, 10, '#ffd89f', 'center');
         rect(e.x - 26, e.y - 86, 52, 4, '#322430');
         rect(e.x - 25, e.y - 85, 50 * Math.max(0, e.h) / e.maxHp, 2, '#d27565');
       } else if (e.flash > 0 && (e.kind === 'pig' || e.kind === 'titan')) {
@@ -1843,29 +1843,29 @@
     if (s.enemies.some(e => e.kind === 'goblin' && e.fromRear && e.x < 0)) {
       rect(8, 217, 92, 23, '#201021e8');
       polygon([[13, 228], [22, 222], [22, 234]], '#ffb578');
-      label('DUENDE', 29, 232, 10, '#ffc094');
+      label(loc('DUENDE'), 29, 232, 10, '#ffc094');
     }
     if (s.phase !== 'shop') {
       rect(10, 10, 114, 29, '#14131adc');
-      label('VITALIDAD', 18, 22, 9);
+      label(loc('VITALIDAD'), 18, 22, 9);
       rect(18, 28, 98, 5, '#53333b');
       rect(18, 28, Math.round(.98 * s.hp), 5, '#d25559');
       stageHud();
       rect(495, 10, 135, 29, '#14131adc');
       label(s.coins + (' '+loc('MONEDAS')), 621, 22, 12, '#f7c476', 'right');
-      label('CAPTADAS ' + s.earned, 621, 34, 8, '#e1c0ae', 'right');
+      label(loc('CAPTADAS')+' ' + s.earned, 621, 34, 8, '#e1c0ae', 'right');
     }
     if (s.phase === 'victory') {
       rect(125, 68, 390, 137, '#18131ce8');
-      label('MISIÓN CUMPLIDA', 320, 98, 23, '#f6d5aa', 'center');
-      label('+' + s.payout + ' MONEDAS AL TESORO', 320, 119, 11, '#f7c476', 'center');
+      label(loc('Misión cumplida').toUpperCase(), 320, 98, 23, '#f6d5aa', 'center');
+      label('+' + s.payout + ' '+loc('MONEDAS AL TESORO'), 320, 119, 11, '#f7c476', 'center');
       art.flag(g, 307, stage?.groundY ?? 271, s.banner, s.clock, profile.settings.reduced);
-      if (bossMission()) label(completedMissions() === store.total ? 'CAMPAÑA COMPLETADA' : 'CIUDAD CONQUISTADA', 320, 140, 11, '#ffe6d0', 'center');
+      if (bossMission()) label(completedMissions() === store.total ? loc('CAMPAÑA COMPLETADA') : loc('CIUDAD CONQUISTADA'), 320, 140, 11, '#ffe6d0', 'center');
       if (flightFromVictory()) label((loc('Volar a') + ' ' + loc(world.cities[city() + 1].name)).toUpperCase() + ' ✚', 320, 158, 10, '#9fd3ff', 'center');
     } else if (s.phase === 'defeat') {
       rect(145, 117, 350, 78, '#241822e8');
-      label('ESCUADRÓN DERROTADO', 320, 154, 19, '#ffa18c', 'center');
-      label('REAGRÚPATE EN EL PUESTO DE MANDO', 320, 175, 9, '#ffe6d0', 'center');
+      label(loc('Escuadrón derrotado').toUpperCase(), 320, 154, 19, '#ffa18c', 'center');
+      label(loc('REAGRÚPATE EN EL PUESTO DE MANDO'), 320, 175, 9, '#ffe6d0', 'center');
     }
   }
 
@@ -2241,6 +2241,7 @@ const localeRows=[["Saltar","Jump","Sauter","Saltar","Salta","Sari","Springen","
 localeRows.push(...[["Nueva York","New York","New York","Nova York","New York","New York","New York","ニューヨーク","纽约"],["Londres","London","Londres","Londres","Londra","Londra","London","ロンドン","伦敦"],["París","Paris","Paris","Paris","Parigi","Paris","Paris","パリ","巴黎"],["Marsella","Marseille","Marseille","Marselha","Marsiglia","Marsilia","Marseille","マルセイユ","马赛"],["Berlín","Berlin","Berlin","Berlim","Berlino","Berlin","Berlin","ベルリン","柏林"],["Milán","Milan","Milan","Milão","Milano","Milano","Mailand","ミラノ","米兰"],["Constantinopla","Constantinople","Constantinople","Constantinopla","Costantinopoli","Constantinopol","Konstantinopel","コンスタンティノープル","君士坦丁堡"],["Ceuta","Ceuta","Ceuta","Ceuta","Ceuta","Ceuta","Ceuta","セウタ","休达"],["Barcelona","Barcelona","Barcelone","Barcelona","Barcellona","Barcelona","Barcelona","バルセロナ","巴塞罗那"],["Birmingham","Birmingham","Birmingham","Birmingham","Birmingham","Birmingham","Birmingham","バーミンガム","伯明翰"],["Comandante","Commander","Commandant","Comandante","Comandante","Comandant","Kommandant","司令官","指挥官"],["Fusil","Rifle","Fusil","Fuzil","Fucile","Pușcă","Gewehr","ライフル","步枪"],["Ametralladora","Machine gun","Mitrailleuse","Metralhadora","Mitragliatrice","Mitralieră","Maschinengewehr","機関銃","机枪"],["Bazuca","Bazooka","Bazooka","Bazuca","Bazooka","Bazooka","Panzerfaust","バズーカ","火箭筒"],["Lanzallamas","Flamethrower","Lance-flammes","Lança-chamas","Lanciafiamme","Aruncător de flăcări","Flammenwerfer","火炎放射器","火焰喷射器"],["Disparo preciso de largo alcance.","Accurate long-range fire.","Tir précis à longue portée.","Tiro preciso de longo alcance.","Tiro preciso a lunga distanza.","Foc precis la distanță mare.","Präzises Feuer auf große Distanz.","長距離精密射撃。","精准远程射击。"],["Cadencia alta y fuego de supresión. Frena a la infantería.","High rate of fire and suppression. Slows infantry.","Cadence élevée et tir de suppression. Ralentit l'infanterie.","Alta cadência e fogo de supressão. Retarda a infantaria.","Cadenza elevata e fuoco di soppressione. Rallenta la fanteria.","Cadență mare și foc de suprimare. Încetinește infanteria.","Hohe Feuerrate und Sperrfeuer. Verlangsamt Infanterie.","高連射と制圧射撃。歩兵を減速させる。","高射速压制火力，减缓步兵。"],["Estallido de área contra grupos. Recarga lenta.","Area blast against groups. Slow reload.","Explosion de zone contre les groupes. Rechargement lent.","Explosão em área contra grupos. Recarga lenta.","Esplosione ad area contro gruppi. Ricarica lenta.","Explozie zonală contra grupurilor. Reîncărcare lentă.","Flächenschaden gegen Gruppen. Langsames Nachladen.","集団への範囲爆発。装填が遅い。","对群体造成范围爆炸，装填缓慢。"],["Cono de corto alcance que deja al objetivo ardiendo.","Short-range cone that sets targets ablaze.","Cône à courte portée qui enflamme la cible.","Cone de curto alcance que incendeia o alvo.","Cono a corto raggio che incendia il bersaglio.","Con la distanță mică ce incendiază ținta.","Kurzer Feuerkegel, der Ziele entzündet.","短距離の扇状攻撃で敵を燃やす。","近距离锥形攻击，点燃目标。"],["Equipada","Equipped","Équipée","Equipada","Equipaggiata","Echipată","Ausgerüstet","装備中","已装备"],["Comprada","Purchased","Achetée","Comprada","Acquistata","Cumpărată","Gekauft","購入済み","已购买"],["Bloqueada","Locked","Verrouillée","Bloqueada","Bloccata","Blocată","Gesperrt","ロック中","未解锁"],["Completada","Completed","Terminée","Concluída","Completata","Finalizată","Abgeschlossen","クリア済み","已完成"],["Jefe","Boss","Boss","Chefe","Boss","Șef","Boss","ボス","首领"],["Prepara el escuadrón","Prepare the squad","Préparez l'escouade","Prepare o esquadrão","Prepara la squadra","Pregătește echipa","Bereite den Trupp vor","部隊を準備せよ","准备小队"],["Retomar horda","Resume wave","Reprendre la vague","Retomar horda","Riprendi ondata","Reia valul","Welle fortsetzen","ウェーブ再開","继续敌潮"],["Retomar misión","Resume mission","Reprendre la mission","Retomar missão","Riprendi missione","Reia misiunea","Mission fortsetzen","任務再開","继续任务"],["Punto guardado","Checkpoint saved","Point de contrôle sauvegardé","Ponto salvo","Checkpoint salvato","Punct salvat","Kontrollpunkt gespeichert","チェックポイント保存済み","检查点已保存"],["horda","wave","vague","horda","ondata","val","Welle","ウェーブ","敌潮"],["despliegue","deployment","déploiement","mobilização","schieramento","desfășurare","Aufstellung","配置","部署"],["inicio del recorrido","route start","début du parcours","início do percurso","inizio percorso","începutul traseului","Streckenbeginn","ルート開始","路线起点"],["móviles","mobile units","mobiles","móveis","mobili","mobile","mobile Einheiten","機動兵","机动单位"],["apoyos","support units","soutiens","apoios","supporti","sprijin","Unterstützung","支援兵","支援单位"],["Armas −10 % · válidas para las tres misiones de esta ciudad.","Weapons −10% · valid for all three missions in this city.","Armes −10 % · valables pour les trois missions de cette ville.","Armas −10% · válidas nas três missões desta cidade.","Armi −10% · valide per le tre missioni della città.","Arme −10% · valabile în toate cele trei misiuni ale orașului.","Waffen −10 % · für alle drei Missionen dieser Stadt gültig.","武器10%割引・この都市の3任務で有効。","武器九折 · 适用于本城市三项任务。"],["Créditos del videojuego","Game credits","Crédits du jeu","Créditos do jogo","Crediti del gioco","Creditele jocului","Spielmitwirkende","ゲームクレジット","游戏制作人员"],["concepto, dirección creativa, diseño y desarrollo.","concept, creative direction, design and development.","concept, direction créative, conception et développement.","conceito, direção criativa, design e desenvolvimento.","concept, direzione creativa, design e sviluppo.","concept, direcție creativă, design și dezvoltare.","Konzept, kreative Leitung, Design und Entwicklung.","企画、クリエイティブディレクション、デザイン、開発。","概念、创意指导、设计和开发。"],["Banda sonora:","Soundtrack:","Bande originale :","Trilha sonora:","Colonna sonora:","Coloană sonoră:","Soundtrack:","サウンドトラック：","原声音乐："],["Percusión de asedio:","Siege percussion:","Percussions de siège :","Percussão de cerco:","Percussioni d'assedio:","Percuție de asediu:","Belagerungstrommeln:","攻城戦の打楽器：","攻城打击乐："],["Fuente y derechos","Source and rights","Source et droits","Fonte e direitos","Fonte e diritti","Sursă și drepturi","Quelle und Rechte","出典と権利","来源与权利"],["Fuente 1","Source 1","Source 1","Fonte 1","Fonte 1","Sursă 1","Quelle 1","出典1","来源1"],["Fuente 2","Source 2","Source 2","Fonte 2","Fonte 2","Sursă 2","Quelle 2","出典2","来源2"]]);
 localeRows.push(...[["Charlvera (campaña terrestre); Nickpanek — Gregorian Chant – Private Prayer to Mary (menú); The_Mountain (campaña aérea).","Charlvera (ground campaign); Nickpanek — Gregorian Chant – Private Prayer to Mary (menu); The_Mountain (air campaign).","Charlvera (campagne terrestre); Nickpanek — Gregorian Chant – Private Prayer to Mary (menu); The_Mountain (campagne aérienne).","Charlvera (campanha terrestre); Nickpanek — Gregorian Chant – Private Prayer to Mary (menu); The_Mountain (campanha aérea).","Charlvera (campagna terrestre); Nickpanek — Gregorian Chant – Private Prayer to Mary (menu); The_Mountain (campagna aerea).","Charlvera (campanie terestră); Nickpanek — Gregorian Chant – Private Prayer to Mary (meniu); The_Mountain (campanie aeriană).","Charlvera (Bodenkampagne); Nickpanek — Gregorian Chant – Private Prayer to Mary (Menü); The_Mountain (Luftkampagne).","Charlvera（地上戦）；Nickpanek — Gregorian Chant – Private Prayer to Mary（メニュー）；The_Mountain（空中戦）。","Charlvera（地面战役）；Nickpanek — Gregorian Chant – Private Prayer to Mary（菜单）；The_Mountain（空中战役）。"],["Membeth, grabación de 2010 dedicada al dominio público.","Membeth, 2010 recording dedicated to the public domain.","Membeth, enregistrement de 2010 dédié au domaine public.","Membeth, gravação de 2010 dedicada ao domínio público.","Membeth, registrazione del 2010 dedicata al pubblico dominio.","Membeth, înregistrare din 2010 dedicată domeniului public.","Membeth, Aufnahme von 2010, der Gemeinfreiheit gewidmet.","Membeth、2010年録音、パブリックドメインに提供。","Membeth，2010年录音，献予公有领域。"],["ultradust — Frame Drum Loop 2 y Nanta Drum loop 1; tempo ajustado, ecualización, mezcla y edición del bucle.","ultradust — Frame Drum Loop 2 and Nanta Drum loop 1; tempo adjustment, equalization, mixing and loop editing.","ultradust — Frame Drum Loop 2 et Nanta Drum loop 1 ; tempo ajusté, égalisation, mixage et montage de boucle.","ultradust — Frame Drum Loop 2 e Nanta Drum loop 1; ajuste de tempo, equalização, mistura e edição do loop.","ultradust — Frame Drum Loop 2 e Nanta Drum loop 1; tempo adattato, equalizzazione, missaggio e montaggio del loop.","ultradust — Frame Drum Loop 2 și Nanta Drum loop 1; tempo ajustat, egalizare, mixaj și editarea buclei.","ultradust — Frame Drum Loop 2 und Nanta Drum loop 1; Tempoanpassung, Equalizer, Mischung und Loop-Bearbeitung.","ultradust — Frame Drum Loop 2 と Nanta Drum loop 1；テンポ調整、イコライザー、ミックス、ループ編集。","ultradust — Frame Drum Loop 2 和 Nanta Drum loop 1；节奏调整、均衡、混音及循环编辑。"]]);
 localeRows.push(...[["Reintento","Retry","Nouvel essai","Nova tentativa","Tentativo","Reîncercare","Versuch","再試行","重试"],["reinicia la ciudad","resets the city","réinitialise la ville","reinicia a cidade","riavvia la città","resetează orașul","setzt die Stadt zurück","都市をリセット","重置城市"],["Reiniciar ciudad","Restart city","Recommencer la ville","Reiniciar cidade","Riavvia città","Repornește orașul","Stadt neu starten","都市を再開","重启城市"],["Repetir misión 3","Replay mission 3","Rejouer la mission 3","Repetir missão 3","Ripeti missione 3","Repetă misiunea 3","Mission 3 wiederholen","任務3を再プレイ","重玩任务3"],["Puesto","Outpost","Poste","Posto","Postazione","Post","Posten","拠点","据点"],["a la vista. Avanza hasta la señal.","in sight. Advance to the marker.","en vue. Avancez jusqu'au repère.","à vista. Avance até o sinal.","in vista. Avanza fino al segnale.","în vedere. Avansează până la marcaj.","in Sicht. Gehe bis zur Markierung.","発見。目印まで進め。","已发现。前进至标记。"],["Avanza hasta el puesto de defensa","Advance to defense outpost","Avancez jusqu'au poste de défense","Avance até o posto de defesa","Avanza alla postazione difensiva","Avansează până la postul defensiv","Rücke zum Verteidigungsposten vor","防衛拠点へ進め","前往防御据点"],["alcanzado. Prepara la defensa.","reached. Prepare the defense.","atteint. Préparez la défense.","alcançado. Prepare a defesa.","raggiunta. Prepara la difesa.","atins. Pregătește apărarea.","erreicht. Bereite die Verteidigung vor.","到着。防衛を準備せよ。","已抵达。准备防御。"],["Horda superada. Recoge las monedas.","Wave cleared. Collect the coins.","Vague repoussée. Ramassez les pièces.","Horda superada. Recolha as moedas.","Ondata superata. Raccogli le monete.","Val respins. Adună monedele.","Welle besiegt. Sammle die Münzen.","ウェーブ突破。コインを集めよ。","敌潮已击退。收集金币。"],["Horda","Wave","Vague","Horda","Ondata","Val","Welle","ウェーブ","敌潮"],["en curso. Defiende la posición.","in progress. Defend the position.","en cours. Défendez la position.","em curso. Defenda a posição.","in corso. Difendi la posizione.","în curs. Apără poziția.","läuft. Verteidige die Position.","進行中。陣地を守れ。","进行中。守住阵地。"],["de","of","sur","de","di","din","von","/","/"],["Misión cumplida","Mission accomplished","Mission accomplie","Missão cumprida","Missione compiuta","Misiune îndeplinită","Mission erfüllt","任務達成","任务完成"],["monedas ingresadas","coins banked","pièces déposées","moedas depositadas","monete depositate","monede depuse","Münzen eingezahlt","コイン入金","金币入库"],["Escuadrón derrotado","Squad defeated","Escouade vaincue","Esquadrão derrotado","Squadra sconfitta","Echipă învinsă","Trupp besiegt","部隊敗北","小队战败"],["Tesoro","Treasury","Trésor","Tesouro","Tesoro","Tezaur","Schatzkammer","宝庫","金库"],["Reinicia la misión desde el comienzo","Restart the mission from the beginning","Recommencez la mission depuis le début","Reinicie a missão do início","Riavvia la missione dall'inizio","Repornește misiunea de la început","Starte die Mission von vorn","任務を最初から再開","从头重启任务"],["Toca un soldado y después su nueva casilla.","Select a soldier, then their new slot.","Sélectionnez un soldat puis sa nouvelle case.","Selecione um soldado e depois sua nova posição.","Seleziona un soldato e poi la nuova casella.","Selectează un soldat, apoi noua poziție.","Wähle einen Soldaten und dann sein neues Feld.","兵士を選び、移動先を選択。","选择士兵，再选择新位置。"],["Puedes comprar un apoyo o comenzar la horda sin él.","Buy a support unit or start the wave without one.","Achetez un soutien ou lancez la vague sans lui.","Compre um apoio ou inicie a horda sem ele.","Acquista un supporto o avvia l'ondata senza.","Cumpără sprijin sau începe valul fără el.","Kaufe Unterstützung oder starte die Welle ohne sie.","支援兵を購入するか、そのまま開始。","购买支援单位或直接开始敌潮。"],["Mover cursor","Move cursor","Déplacer le curseur","Mover cursor","Sposta cursore","Mută cursorul","Cursor bewegen","カーソル移動","移动光标"],["Seleccionar / colocar","Select / place","Sélectionner / placer","Selecionar / posicionar","Seleziona / posiziona","Selectează / plasează","Auswählen / platzieren","選択／配置","选择／放置"],["Cancelar","Cancel","Annuler","Cancelar","Annulla","Anulează","Abbrechen","キャンセル","取消"],["Mover","Move","Déplacer","Mover","Muovi","Mișcă","Bewegen","移動","移动"],["En misión","In mission","En mission","Em missão","In missione","În misiune","In Mission","任務中","任务中"],["seleccionado","selected","sélectionné","selecionado","selezionato","selectat","ausgewählt","選択済み","已选择"]]);
+localeRows.push(...[["RECORRIDO","ROUTE","PARCOURS","PERCURSO","PERCORSO","TRASEU","STRECKE","ルート","路线"],["PUESTO A LA VISTA","OUTPOST IN SIGHT","POSTE EN VUE","POSTO À VISTA","POSTAZIONE IN VISTA","POST ÎN VEDERE","POSTEN IN SICHT","拠点発見","发现据点"],["PREPARA LA DEFENSA","PREPARE THE DEFENSE","PRÉPAREZ LA DÉFENSE","PREPARE A DEFESA","PREPARA LA DIFESA","PREGĂTEȘTE APĂRAREA","VERTEIDIGUNG VORBEREITEN","防衛準備","准备防御"],["SELLADO","SEALED","SCELLÉ","SELADO","SIGILLATO","SIGILAT","VERSIEGELT","封印","封印"],["FASE","PHASE","PHASE","FASE","FASE","FAZĂ","PHASE","段階","阶段"],["DUENDE","GOBLIN","GOBELIN","DUENDE","GOBLIN","SPIRIDUȘ","KOBOLD","ゴブリン","哥布林"],["VITALIDAD","VITALITY","VITALITÉ","VITALIDADE","VITALITÀ","VITALITATE","VITALITÄT","生命力","生命值"],["CAPTADAS","COLLECTED","COLLECTÉES","RECOLHIDAS","RACCOLTE","COLECTATE","GESAMMELT","収集","已收集"],["MONEDAS AL TESORO","COINS TO TREASURY","PIÈCES AU TRÉSOR","MOEDAS AO TESOURO","MONETE AL TESORO","MONEDE ÎN TEZAUR","MÜNZEN IN DIE SCHATZKAMMER","宝庫へコイン","金币入库"],["CAMPAÑA COMPLETADA","CAMPAIGN COMPLETE","CAMPAGNE TERMINÉE","CAMPANHA CONCLUÍDA","CAMPAGNA COMPLETATA","CAMPANIE FINALIZATĂ","KAMPAGNE ABGESCHLOSSEN","戦役完了","战役完成"],["CIUDAD CONQUISTADA","CITY CONQUERED","VILLE CONQUISE","CIDADE CONQUISTADA","CITTÀ CONQUISTATA","ORAȘ CUCERIT","STADT EROBERT","都市制圧","城市已攻占"],["REAGRÚPATE EN EL PUESTO DE MANDO","REGROUP AT COMMAND POST","REGROUPEZ-VOUS AU POSTE DE COMMANDEMENT","REAGRUPA NO POSTO DE COMANDO","RAGGRUPPATI AL POSTO DI COMANDO","REGRUPEAZĂ-TE LA POSTUL DE COMANDĂ","AM KOMMANDOPOSTEN SAMMELN","司令部で再編成","在指挥所重整"],["Récord","Record","Record","Recorde","Record","Record","Rekord","記録","纪录"],["de salud","health","de santé","de saúde","di salute","sănătate","Gesundheit","体力","生命值"],["El navegador no pudo guardar los cambios.","The browser could not save changes.","Le navigateur n’a pas pu enregistrer les modifications.","O navegador não conseguiu salvar as alterações.","Il browser non ha potuto salvare le modifiche.","Browserul nu a putut salva modificările.","Der Browser konnte die Änderungen nicht speichern.","変更を保存できませんでした。","浏览器无法保存更改。"],["Reponer","Replace","Remplacer","Repor","Sostituire","Înlocuiește","Ersetzen","補充","补充"],["Fondo","Rear","Arrière","Retaguarda","Retrovia","Spate","Hinten","後列","后排"],["Frente","Front","Avant","Frente","Fronte","Față","Vorne","前列","前排"],["eliminado","eliminated","éliminé","eliminado","eliminato","eliminat","ausgeschaltet","戦闘不能","已消灭"]]);
 const localeIndex=()=>['es','en','fr','pt','it','ro','de','ja','zh'].indexOf(language);
 function loc(value){const row=localeRows.find(r=>r[0]===value);return row?row[localeIndex()]:value;}
 function localizeStatic(){const root=document.body;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){const original=node._templarOriginal??node.nodeValue;const trimmed=original.trim();const key=trimmed.startsWith('— ')?trimmed.slice(2):trimmed;if(localeRows.some(r=>r[0]===key)){node._templarOriginal=original;node.nodeValue=original.replace(key,loc(key));}}}
