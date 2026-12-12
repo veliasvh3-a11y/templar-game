@@ -40,7 +40,8 @@
       window.templarIntroPending=true;
       const menu=()=>document.getElementById('frontMenu');
       const finish=()=>{if(finished)return;finished=true;active=false;window.templarIntroPending=false;clearTimeout(timer);video.pause();overlay.hidden=true;if(menu())menu().inert=false;video.removeAttribute('src');video.load();void window.TemplarAudio?.unlock()};
-      const update=()=>{const left=Math.max(0,Math.ceil(10-video.currentTime));skip.disabled=video.currentTime<10;skip.textContent=skip.disabled?'Saltar intro ('+left+' s)':'Saltar intro · Espacio'};
+      const t=value=>window.TemplarLocalize?.(value)??value;
+      const update=()=>{const left=Math.max(0,Math.ceil(10-video.currentTime));skip.disabled=video.currentTime<10;skip.textContent=t('Saltar intro')+(skip.disabled?' ('+left+' s)':' · '+t('Espacio'));};
       const attempt=async()=>{try{await video.play();play.hidden=true}catch(e){if(finished)return;play.hidden=false}};
       video.addEventListener('timeupdate',update);video.addEventListener('ended',finish);video.addEventListener('error',finish);
       video.addEventListener('playing',()=>clearTimeout(timer));
@@ -51,7 +52,7 @@
       document.addEventListener('DOMContentLoaded',async()=>{
         const src='assets/intro/TEMPLAR_The_Last_Crusade_Intro.mov';
         try{const response=await fetch(src,{method:'HEAD'});if(!response.ok||finished){finish();return}}catch(e){finish();return}
-        active=true;overlay.hidden=false;menu().inert=true;video.src=src;timer=setTimeout(()=>{if(video.readyState<2)finish()},20000);
+        active=true;play.textContent=t('Reproducir intro');sound.textContent=t('Activar sonido');update();overlay.hidden=false;menu().inert=true;video.src=src;timer=setTimeout(()=>{if(video.readyState<2)finish()},20000);
         try{await video.play()}catch(e){if(finished)return;video.muted=true;sound.hidden=false;await attempt()}
       });
     })();
